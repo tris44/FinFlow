@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PersonalFinance.Domain/PersonalFinance.Domain.csproj" />
+    <Project Path="src/PersonalFinance.Infrastructure/PersonalFinance.Infrastructure.csproj" />
+    <Project Path="src/PersonalFinance.Services/PersonalFinance.Services.csproj" />
+    <Project Path="src/PersonalFinance.WinForms/PersonalFinance.WinForms.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PersonalFinance.Tests/PersonalFinance.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,42 @@
+# Coding convention chung cho toàn solution (Visual Studio / Rider / VS Code đều đọc file này)
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,csproj,slnx,props}]
+indent_size = 2
+
+[*.cs]
+# Namespace dạng file-scoped: "namespace A.B;" thay vì bọc ngoặc nhọn
+csharp_style_namespace_declarations = file_scoped:warning
+# using System.* đứng trước
+dotnet_sort_system_directives_first = true
+# Luôn có ngoặc nhọn cho if/else/for
+csharp_prefer_braces = true:warning
+
+# Trường private đặt tên _camelCase
+dotnet_naming_rule.private_fields_underscore.symbols = private_fields
+dotnet_naming_rule.private_fields_underscore.style = underscore_camel
+dotnet_naming_rule.private_fields_underscore.severity = warning
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel.required_prefix = _
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+
+# Interface bắt đầu bằng chữ I
+dotnet_naming_rule.interfaces_prefix_i.symbols = interfaces
+dotnet_naming_rule.interfaces_prefix_i.style = prefix_i
+dotnet_naming_rule.interfaces_prefix_i.severity = warning
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_style.prefix_i.required_prefix = I
+dotnet_naming_style.prefix_i.capitalization = pascal_case
+
+# File do Designer sinh ra không áp quy tắc đặt tên
+[*.Designer.cs]
+generated_code = true
