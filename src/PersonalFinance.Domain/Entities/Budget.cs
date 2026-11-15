@@ -3,7 +3,7 @@ using PersonalFinance.Domain.Exceptions;
 namespace PersonalFinance.Domain.Entities;
 
 /// <summary>Hạn mức chi cho một danh mục trong một tháng.</summary>
-public class Budget
+public class Budget : IEntity
 {
     public Budget(Guid id, Category category, int year, int month, decimal limit, decimal warningThreshold = 0.8m)
     {

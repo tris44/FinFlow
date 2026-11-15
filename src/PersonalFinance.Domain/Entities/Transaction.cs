@@ -6,7 +6,7 @@ namespace PersonalFinance.Domain.Entities;
 /// Một lần tiền vào, ra hoặc chuyển giữa các tài khoản.
 /// Lớp trừu tượng: mỗi loại giao dịch tự quyết định nó tác động lên số dư thế nào.
 /// </summary>
-public abstract class Transaction
+public abstract class Transaction : IEntity
 {
     protected Transaction(Guid id, DateOnly date, decimal amount, string? note)
     {

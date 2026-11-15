@@ -6,7 +6,7 @@ namespace PersonalFinance.Domain.Entities;
 /// Tài khoản tiền nói chung. Lớp trừu tượng: không tạo trực tiếp được,
 /// chỉ tạo được loại cụ thể (tiền mặt, ngân hàng, tín dụng).
 /// </summary>
-public abstract class Account
+public abstract class Account : IEntity
 {
     protected Account(Guid id, string name, decimal balance)
     {

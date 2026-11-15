@@ -3,7 +3,7 @@ using PersonalFinance.Domain.Exceptions;
 namespace PersonalFinance.Domain.Entities;
 
 /// <summary>Danh mục thu/chi do người dùng đặt, ví dụ "Lương", "Ăn uống".</summary>
-public class Category
+public class Category : IEntity
 {
     public Category(Guid id, string name, CategoryKind kind)
     {
