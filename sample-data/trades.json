@@ -1,0 +1,52 @@
+[
+  {
+    "Id": "695055be-96b6-4c96-abe2-a9196c5ff26c",
+    "Date": "2026-09-15",
+    "Side": "Buy",
+    "HoldingId": "8701ab6c-a37f-4fbc-85b5-b4413433472c",
+    "AccountId": "c64757a1-4d6c-4708-888a-d50e7ef18d51",
+    "Quantity": 100,
+    "UnitPrice": 95000,
+    "RealizedProfit": 0
+  },
+  {
+    "Id": "cccb8a7b-23fc-4a8c-91ac-4034d69def36",
+    "Date": "2026-09-20",
+    "Side": "Buy",
+    "HoldingId": "9181d865-c7dd-473b-83bb-fc47d1426e16",
+    "AccountId": "c64757a1-4d6c-4708-888a-d50e7ef18d51",
+    "Quantity": 2,
+    "UnitPrice": 8200000,
+    "RealizedProfit": 0
+  },
+  {
+    "Id": "23c4d9f7-616b-490e-88e5-9266e094b872",
+    "Date": "2026-10-12",
+    "Side": "Buy",
+    "HoldingId": "8701ab6c-a37f-4fbc-85b5-b4413433472c",
+    "AccountId": "c64757a1-4d6c-4708-888a-d50e7ef18d51",
+    "Quantity": 100,
+    "UnitPrice": 110000,
+    "RealizedProfit": 0
+  },
+  {
+    "Id": "96ebd697-6137-4560-abcc-db5c52333e35",
+    "Date": "2026-10-15",
+    "Side": "Buy",
+    "HoldingId": "23cdc928-759c-4e03-ae1a-0b506eb48a25",
+    "AccountId": "c64757a1-4d6c-4708-888a-d50e7ef18d51",
+    "Quantity": 500.5,
+    "UnitPrice": 25000,
+    "RealizedProfit": 0
+  },
+  {
+    "Id": "0ff27506-2bb4-408c-98c1-3f1d4cb43262",
+    "Date": "2026-11-11",
+    "Side": "Sell",
+    "HoldingId": "8701ab6c-a37f-4fbc-85b5-b4413433472c",
+    "AccountId": "c64757a1-4d6c-4708-888a-d50e7ef18d51",
+    "Quantity": 50,
+    "UnitPrice": 118000,
+    "RealizedProfit": 1150000
+  }
+]

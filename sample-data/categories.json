@@ -1,0 +1,47 @@
+[
+  {
+    "Id": "31c99dbc-7803-4d13-be4d-9e2819f240d5",
+    "Name": "Lương",
+    "Kind": "Income"
+  },
+  {
+    "Id": "f72c2752-f106-4715-ab64-829a1659f108",
+    "Name": "Thưởng",
+    "Kind": "Income"
+  },
+  {
+    "Id": "a443158e-d1e9-414b-a066-890e7645c33c",
+    "Name": "Thu nhập khác",
+    "Kind": "Income"
+  },
+  {
+    "Id": "f2e0636e-0943-47ff-9dcc-c4a375aef2a5",
+    "Name": "Ăn uống",
+    "Kind": "Expense"
+  },
+  {
+    "Id": "cfe4680a-5d81-458f-b633-7c455c7d8328",
+    "Name": "Đi lại",
+    "Kind": "Expense"
+  },
+  {
+    "Id": "1f1aeccd-c374-4b7d-9763-43abb42d66b7",
+    "Name": "Nhà ở",
+    "Kind": "Expense"
+  },
+  {
+    "Id": "06a89c59-2c30-4590-a22f-f3cf692b4b9e",
+    "Name": "Mua sắm",
+    "Kind": "Expense"
+  },
+  {
+    "Id": "3489f7ef-f60a-4512-9cec-0b37dc63916b",
+    "Name": "Giải trí",
+    "Kind": "Expense"
+  },
+  {
+    "Id": "10559fcd-5db0-428c-ac41-1deffa4374b0",
+    "Name": "Chi phí khác",
+    "Kind": "Expense"
+  }
+]

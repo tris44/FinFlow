@@ -1,0 +1,49 @@
+[
+  {
+    "Id": "8701ab6c-a37f-4fbc-85b5-b4413433472c",
+    "Kind": "Stock",
+    "Symbol": "FPT",
+    "Name": "Công ty CP FPT",
+    "CurrentPrice": 120000,
+    "Lots": [
+      {
+        "Date": "2026-09-15",
+        "Quantity": 50,
+        "UnitCost": 95000
+      },
+      {
+        "Date": "2026-10-12",
+        "Quantity": 100,
+        "UnitCost": 110000
+      }
+    ]
+  },
+  {
+    "Id": "9181d865-c7dd-473b-83bb-fc47d1426e16",
+    "Kind": "Gold",
+    "Symbol": "SJC",
+    "Name": "Vàng miếng SJC",
+    "CurrentPrice": 8500000,
+    "Lots": [
+      {
+        "Date": "2026-09-20",
+        "Quantity": 2,
+        "UnitCost": 8200000
+      }
+    ]
+  },
+  {
+    "Id": "23cdc928-759c-4e03-ae1a-0b506eb48a25",
+    "Kind": "Fund",
+    "Symbol": "VESAF",
+    "Name": "Quỹ cổ phiếu VESAF",
+    "CurrentPrice": 24000,
+    "Lots": [
+      {
+        "Date": "2026-10-15",
+        "Quantity": 500.5,
+        "UnitCost": 25000
+      }
+    ]
+  }
+]
