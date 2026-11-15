@@ -6,4 +6,5 @@ public enum AccountKind
     Cash,
     Bank,
     Credit,
+    EWallet,
 }
