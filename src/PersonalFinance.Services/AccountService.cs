@@ -1,6 +1,7 @@
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Exceptions;
 using PersonalFinance.Domain.Factories;
+using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Repositories;
 
 namespace PersonalFinance.Services;
@@ -10,11 +11,14 @@ public class AccountService
 {
     private readonly IRepository<Account> _accounts;
     private readonly IRepository<Transaction> _transactions;
+    private readonly IRepository<Trade> _trades;
 
-    public AccountService(IRepository<Account> accounts, IRepository<Transaction> transactions)
+    public AccountService(
+        IRepository<Account> accounts, IRepository<Transaction> transactions, IRepository<Trade> trades)
     {
         _accounts = accounts;
         _transactions = transactions;
+        _trades = trades;
     }
 
     public IReadOnlyList<Account> GetAll()
@@ -37,7 +41,7 @@ public class AccountService
         _accounts.Update(account);
     }
 
-    /// <summary>Quy tắc: không xoá tài khoản đã có giao dịch, để lịch sử không bị mất gốc.</summary>
+    /// <summary>Quy tắc: không xoá tài khoản đã có giao dịch hoặc lệnh đầu tư, để lịch sử không bị mất gốc.</summary>
     public void Delete(Guid accountId)
     {
         Account account = _accounts.Require(accountId, "tài khoản");
@@ -50,6 +54,14 @@ public class AccountService
                 {
                     throw new DomainException($"Không thể xoá tài khoản '{account.Name}' vì đã có giao dịch.");
                 }
+            }
+        }
+
+        foreach (Trade trade in _trades.GetAll())
+        {
+            if (trade.Account.Id == accountId)
+            {
+                throw new DomainException($"Không thể xoá tài khoản '{account.Name}' vì đã có lệnh đầu tư.");
             }
         }
 

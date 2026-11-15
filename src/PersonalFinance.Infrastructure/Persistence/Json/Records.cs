@@ -1,4 +1,5 @@
 using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Investments;
 
 namespace PersonalFinance.Infrastructure.Persistence.Json;
 
@@ -61,4 +62,47 @@ internal sealed record BudgetRecord
     public decimal Limit { get; init; }
 
     public decimal WarningThreshold { get; init; }
+}
+
+internal sealed record LotRecord
+{
+    public DateOnly Date { get; init; }
+
+    public decimal Quantity { get; init; }
+
+    public decimal UnitCost { get; init; }
+}
+
+internal sealed record HoldingRecord
+{
+    public Guid Id { get; init; }
+
+    public AssetKind Kind { get; init; }
+
+    public string Symbol { get; init; } = string.Empty;
+
+    public string Name { get; init; } = string.Empty;
+
+    public decimal CurrentPrice { get; init; }
+
+    public List<LotRecord> Lots { get; init; } = [];
+}
+
+internal sealed record TradeRecord
+{
+    public Guid Id { get; init; }
+
+    public DateOnly Date { get; init; }
+
+    public TradeSide Side { get; init; }
+
+    public Guid HoldingId { get; init; }
+
+    public Guid AccountId { get; init; }
+
+    public decimal Quantity { get; init; }
+
+    public decimal UnitPrice { get; init; }
+
+    public decimal RealizedProfit { get; init; }
 }

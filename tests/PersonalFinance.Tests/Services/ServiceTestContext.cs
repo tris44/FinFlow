@@ -1,4 +1,6 @@
 using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Investments;
+using PersonalFinance.Domain.Investments.CostBasis;
 using PersonalFinance.Infrastructure.Persistence;
 using PersonalFinance.Services;
 using PersonalFinance.Services.Alerts;
@@ -13,10 +15,13 @@ internal sealed class ServiceTestContext
     public ServiceTestContext()
     {
         BudgetMonitor = new BudgetMonitor(Budgets, Transactions);
-        AccountService = new AccountService(Accounts, Transactions);
+        AccountService = new AccountService(Accounts, Transactions, Trades);
         CategoryService = new CategoryService(Categories, Transactions, Budgets);
         TransactionService = new TransactionService(Accounts, Categories, Transactions, BudgetMonitor);
         BudgetService = new BudgetService(Budgets, Categories, Transactions, warningThreshold: 0.8m);
+        PortfolioService = new PortfolioService(
+            Holdings, Trades, Accounts, [new AverageCostStrategy(), new FifoCostStrategy()]);
+        ReportService = new ReportService(Accounts, Transactions, Holdings, Trades);
     }
 
     public InMemoryRepository<Account> Accounts { get; } = new();
@@ -27,6 +32,10 @@ internal sealed class ServiceTestContext
 
     public InMemoryRepository<Budget> Budgets { get; } = new();
 
+    public InMemoryRepository<Holding> Holdings { get; } = new();
+
+    public InMemoryRepository<Trade> Trades { get; } = new();
+
     public BudgetMonitor BudgetMonitor { get; }
 
     public AccountService AccountService { get; }
@@ -36,6 +45,10 @@ internal sealed class ServiceTestContext
     public TransactionService TransactionService { get; }
 
     public BudgetService BudgetService { get; }
+
+    public PortfolioService PortfolioService { get; }
+
+    public ReportService ReportService { get; }
 }
 
 /// <summary>Người quan sát giả: chỉ ghi lại các cảnh báo nhận được để test kiểm tra.</summary>

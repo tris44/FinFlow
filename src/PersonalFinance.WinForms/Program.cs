@@ -1,3 +1,4 @@
+using PersonalFinance.Domain.Investments.CostBasis;
 using PersonalFinance.Domain.Repositories;
 using PersonalFinance.Infrastructure.Configuration;
 using PersonalFinance.Infrastructure.Persistence;
@@ -49,18 +50,32 @@ internal static class Program
 
         // 2. Các service (tầng Services) chỉ nhận interface IRepository, không biết kho là JSON.
         var budgetMonitor = new BudgetMonitor(store.Budgets, store.Transactions);
-        var accountService = new AccountService(store.Accounts, store.Transactions);
+        var accountService = new AccountService(store.Accounts, store.Transactions, store.Trades);
         var categoryService = new CategoryService(store.Categories, store.Transactions, store.Budgets);
         var transactionService = new TransactionService(
             store.Accounts, store.Categories, store.Transactions, budgetMonitor);
         var budgetService = new BudgetService(
             store.Budgets, store.Categories, store.Transactions, config.BudgetWarningThreshold);
 
+        // Mẫu Strategy: cách tính giá vốn mặc định lấy từ cấu hình, đứng đầu danh sách.
+        ICostBasisStrategy[] strategies = config.UsesFifoByDefault
+            ? [new FifoCostStrategy(), new AverageCostStrategy()]
+            : [new AverageCostStrategy(), new FifoCostStrategy()];
+        var portfolioService = new PortfolioService(store.Holdings, store.Trades, store.Accounts, strategies);
+        var reportService = new ReportService(store.Accounts, store.Transactions, store.Holdings, store.Trades);
+
         categoryService.CreateDefaultsIfEmpty();
 
         // 3. Giao diện (tầng Presentation) chỉ nhận các service.
         return new MainForm(
-            accountService, categoryService, transactionService, budgetService, budgetMonitor, config.DataDirectory);
+            accountService,
+            categoryService,
+            transactionService,
+            budgetService,
+            portfolioService,
+            reportService,
+            budgetMonitor,
+            config.DataDirectory);
     }
 
     private static void ShowUnexpectedError(Exception? exception)

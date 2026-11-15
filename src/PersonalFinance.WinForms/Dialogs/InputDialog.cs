@@ -113,6 +113,18 @@ internal abstract class InputDialog : Form
         };
     }
 
+    protected static NumericUpDown CreateQuantityBox()
+    {
+        return new NumericUpDown
+        {
+            Minimum = 0m,
+            Maximum = 999_999_999m,
+            DecimalPlaces = 2,
+            ThousandsSeparator = true,
+            TextAlign = HorizontalAlignment.Right,
+        };
+    }
+
     protected static void Fill<T>(ComboBox combo, IEnumerable<ComboItem<T>> items)
     {
         combo.Items.Clear();

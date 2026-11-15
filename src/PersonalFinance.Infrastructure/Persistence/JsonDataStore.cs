@@ -1,4 +1,5 @@
 using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Repositories;
 using PersonalFinance.Infrastructure.Persistence.Json;
 
@@ -14,12 +15,16 @@ public sealed class JsonDataStore
         IRepository<Account> accounts,
         IRepository<Category> categories,
         IRepository<Transaction> transactions,
-        IRepository<Budget> budgets)
+        IRepository<Budget> budgets,
+        IRepository<Holding> holdings,
+        IRepository<Trade> trades)
     {
         Accounts = accounts;
         Categories = categories;
         Transactions = transactions;
         Budgets = budgets;
+        Holdings = holdings;
+        Trades = trades;
     }
 
     public IRepository<Account> Accounts { get; }
@@ -29,6 +34,10 @@ public sealed class JsonDataStore
     public IRepository<Transaction> Transactions { get; }
 
     public IRepository<Budget> Budgets { get; }
+
+    public IRepository<Holding> Holdings { get; }
+
+    public IRepository<Trade> Trades { get; }
 
     /// <summary>
     /// Đọc dữ liệu từ <paramref name="dataDirectory"/> (tạo thư mục nếu chưa có).
@@ -61,6 +70,12 @@ public sealed class JsonDataStore
         var budgets = new JsonRepository<Budget, BudgetRecord>(
             Path.Combine(dataDirectory, "budgets.json"), new BudgetMapper(categories));
 
-        return new JsonDataStore(accounts, categories, transactions, budgets);
+        var holdings = new JsonRepository<Holding, HoldingRecord>(
+            Path.Combine(dataDirectory, "holdings.json"), new HoldingMapper());
+
+        var trades = new JsonRepository<Trade, TradeRecord>(
+            Path.Combine(dataDirectory, "trades.json"), new TradeMapper(holdings, accounts));
+
+        return new JsonDataStore(accounts, categories, transactions, budgets, holdings, trades);
     }
 }

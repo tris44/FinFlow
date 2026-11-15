@@ -22,6 +22,8 @@ public partial class MainForm : Form, IBudgetObserver
         CategoryService categoryService,
         TransactionService transactionService,
         BudgetService budgetService,
+        PortfolioService portfolioService,
+        ReportService reportService,
         BudgetMonitor budgetMonitor,
         string dataDirectory)
     {
@@ -35,6 +37,9 @@ public partial class MainForm : Form, IBudgetObserver
         AddTab("Tài khoản", new AccountsView(accountService));
         AddTab("Giao dịch", new TransactionsView(transactionService, accountService, categoryService));
         AddTab("Ngân sách", new BudgetsView(budgetService, categoryService));
+        AddTab("Đầu tư", new PortfolioView(portfolioService, accountService));
+        AddTab("Lịch sử đầu tư", new TradesView(portfolioService));
+        AddTab("Báo cáo", new ReportView(reportService));
         AddTab("Danh mục", new CategoriesView(categoryService));
 
         Controls.Add(_tabs);

@@ -1,5 +1,6 @@
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Factories;
+using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Repositories;
 
 namespace PersonalFinance.Infrastructure.Persistence.Json;
@@ -148,5 +149,74 @@ internal sealed class BudgetMapper : IEntityMapper<Budget, BudgetRecord>
                 $"Ngân sách {record.Id} tham chiếu tới danh mục {record.CategoryId} không tồn tại.");
 
         return new Budget(record.Id, category, record.Year, record.Month, record.Limit, record.WarningThreshold);
+    }
+}
+
+/// <summary>Vị thế được lưu kèm thông tin tài sản và các lô của nó trong cùng một bản ghi.</summary>
+internal sealed class HoldingMapper : IEntityMapper<Holding, HoldingRecord>
+{
+    public HoldingRecord ToRecord(Holding entity)
+    {
+        return new HoldingRecord
+        {
+            Id = entity.Id,
+            Kind = entity.Asset.Kind,
+            Symbol = entity.Asset.Symbol,
+            Name = entity.Asset.Name,
+            CurrentPrice = entity.Asset.CurrentPrice,
+            Lots = entity.Lots
+                .Select(lot => new LotRecord { Date = lot.Date, Quantity = lot.Quantity, UnitCost = lot.UnitCost })
+                .ToList(),
+        };
+    }
+
+    public Holding ToEntity(HoldingRecord record)
+    {
+        Asset asset = AssetFactory.Create(record.Kind, record.Symbol, record.Name, record.CurrentPrice);
+        IEnumerable<Lot> lots = record.Lots.Select(lot => new Lot(lot.Date, lot.Quantity, lot.UnitCost));
+
+        return new Holding(record.Id, asset, lots);
+    }
+}
+
+internal sealed class TradeMapper : IEntityMapper<Trade, TradeRecord>
+{
+    private readonly IRepository<Holding> _holdings;
+    private readonly IRepository<Account> _accounts;
+
+    public TradeMapper(IRepository<Holding> holdings, IRepository<Account> accounts)
+    {
+        _holdings = holdings;
+        _accounts = accounts;
+    }
+
+    public TradeRecord ToRecord(Trade entity)
+    {
+        return new TradeRecord
+        {
+            Id = entity.Id,
+            Date = entity.Date,
+            Side = entity.Side,
+            HoldingId = entity.Holding.Id,
+            AccountId = entity.Account.Id,
+            Quantity = entity.Quantity,
+            UnitPrice = entity.UnitPrice,
+            RealizedProfit = entity.RealizedProfit,
+        };
+    }
+
+    public Trade ToEntity(TradeRecord record)
+    {
+        Holding holding = _holdings.FindById(record.HoldingId)
+            ?? throw new RepositoryException(
+                $"Lệnh {record.Id} tham chiếu tới vị thế {record.HoldingId} không tồn tại.");
+
+        Account account = _accounts.FindById(record.AccountId)
+            ?? throw new RepositoryException(
+                $"Lệnh {record.Id} tham chiếu tới tài khoản {record.AccountId} không tồn tại.");
+
+        return new Trade(
+            record.Id, record.Date, record.Side, holding, account,
+            record.Quantity, record.UnitPrice, record.RealizedProfit);
     }
 }

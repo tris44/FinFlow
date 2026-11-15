@@ -27,6 +27,7 @@ public static class AppConfigLoader
         AppConfig config = File.Exists(path) ? ReadFile(path) : new AppConfig();
 
         Validate(config, path);
+        ValidateCostBasisMethod(config, path);
 
         return config with { DataDirectory = ResolveDirectory(baseDirectory, config.DataDirectory) };
     }
@@ -61,6 +62,18 @@ public static class AppConfigLoader
         {
             throw new AppConfigException(
                 $"'{nameof(AppConfig.BudgetWarningThreshold)}' trong '{path}' phải lớn hơn 0 và không quá 1.");
+        }
+    }
+
+    private static void ValidateCostBasisMethod(AppConfig config, string path)
+    {
+        bool known = string.Equals(config.CostBasisMethod, "Average", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(config.CostBasisMethod, "Fifo", StringComparison.OrdinalIgnoreCase);
+
+        if (!known)
+        {
+            throw new AppConfigException(
+                $"'{nameof(AppConfig.CostBasisMethod)}' trong '{path}' phải là \"Average\" hoặc \"Fifo\".");
         }
     }
 

@@ -1,5 +1,6 @@
 using System.Globalization;
 using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Investments;
 
 namespace PersonalFinance.WinForms.Common;
 
@@ -18,6 +19,33 @@ internal static class DisplayText
     public static string Date(DateOnly date)
     {
         return date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Số lượng tài sản: tối đa 2 chữ số lẻ, không in số 0 thừa.</summary>
+    public static string Quantity(decimal quantity)
+    {
+        return quantity.ToString("#,0.##", Vietnamese);
+    }
+
+    public static string Percent(decimal ratio)
+    {
+        return ratio.ToString("P1", Vietnamese);
+    }
+
+    public static string Of(AssetKind kind)
+    {
+        return kind switch
+        {
+            AssetKind.Stock => "Cổ phiếu",
+            AssetKind.Fund => "Chứng chỉ quỹ",
+            AssetKind.Gold => "Vàng",
+            _ => kind.ToString(),
+        };
+    }
+
+    public static string Of(TradeSide side)
+    {
+        return side == TradeSide.Buy ? "Mua" : "Bán";
     }
 
     public static string Of(AccountKind kind)

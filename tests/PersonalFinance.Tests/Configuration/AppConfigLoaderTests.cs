@@ -77,6 +77,18 @@ public sealed class AppConfigLoaderTests : IDisposable
     }
 
     [Fact]
+    public void Load_ReadsCostBasisMethod_AndRejectsUnknownValue()
+    {
+        Assert.False(AppConfigLoader.Load(_directory).UsesFifoByDefault);
+
+        WriteConfig("""{ "CostBasisMethod": "fifo" }""");
+        Assert.True(AppConfigLoader.Load(_directory).UsesFifoByDefault);
+
+        WriteConfig("""{ "CostBasisMethod": "Lifo" }""");
+        Assert.Throws<AppConfigException>(() => AppConfigLoader.Load(_directory));
+    }
+
+    [Fact]
     public void Load_WhenDataDirectoryBlank_ThrowsAppConfigException()
     {
         WriteConfig("""{ "DataDirectory": "   " }""");

@@ -1,4 +1,6 @@
 using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Investments;
+using PersonalFinance.Domain.Investments.CostBasis;
 using PersonalFinance.Domain.Repositories;
 using PersonalFinance.Infrastructure.Persistence;
 
@@ -29,6 +31,8 @@ public class JsonDataStoreTests : IDisposable
         Assert.Empty(store.Categories.GetAll());
         Assert.Empty(store.Transactions.GetAll());
         Assert.Empty(store.Budgets.GetAll());
+        Assert.Empty(store.Holdings.GetAll());
+        Assert.Empty(store.Trades.GetAll());
     }
 
     [Fact]
@@ -114,6 +118,36 @@ public class JsonDataStoreTests : IDisposable
         Account reloaded = JsonDataStore.Open(_directory).Accounts.FindById(wallet.Id)!;
 
         Assert.Equal(460_000m, reloaded.Balance);
+    }
+
+    [Fact]
+    public void Reopen_RestoresHoldingsWithLotsAndTradesLinkedToThem()
+    {
+        JsonDataStore store = JsonDataStore.Open(_directory);
+        var bank = new BankAccount(Guid.NewGuid(), "Đầu tư", 5_000_000m, "BIDV");
+        var holding = new Holding(Guid.NewGuid(), new Stock("FPT", "FPT Corp", 30_000m));
+        holding.Buy(new DateOnly(2026, 1, 10), 100m, 10_000m);
+        holding.Buy(new DateOnly(2026, 2, 10), 100m, 20_000m);
+        decimal profit = holding.Sell(new DateOnly(2026, 3, 10), 50m, 30_000m, new FifoCostStrategy());
+        store.Accounts.Add(bank);
+        store.Holdings.Add(holding);
+        store.Trades.Add(new Trade(
+            Guid.NewGuid(), new DateOnly(2026, 3, 10), TradeSide.Sell, holding, bank, 50m, 30_000m, profit));
+
+        JsonDataStore reopened = JsonDataStore.Open(_directory);
+        Holding reloaded = Assert.Single(reopened.Holdings.GetAll());
+        Trade trade = Assert.Single(reopened.Trades.GetAll());
+
+        Assert.IsType<Stock>(reloaded.Asset);
+        Assert.Equal("FPT", reloaded.Asset.Symbol);
+        Assert.Equal(30_000m, reloaded.Asset.CurrentPrice);
+        Assert.Equal(2, reloaded.Lots.Count);
+        Assert.Equal(150m, reloaded.Quantity);
+        Assert.Equal(2_500_000m, reloaded.CostBasis);
+        Assert.Equal(TradeSide.Sell, trade.Side);
+        Assert.Equal(1_000_000m, trade.RealizedProfit);
+        Assert.Same(reloaded, trade.Holding);
+        Assert.Same(reopened.Accounts.FindById(bank.Id), trade.Account);
     }
 
     [Fact]
