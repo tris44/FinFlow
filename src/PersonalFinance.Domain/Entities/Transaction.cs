@@ -44,6 +44,9 @@ public abstract class Transaction : IEntity
 
     public abstract TransactionKind Kind { get; }
 
+    /// <summary>Các tài khoản bị thay đổi số dư bởi giao dịch này (cần lưu lại sau khi thực hiện).</summary>
+    public abstract IReadOnlyList<Account> AffectedAccounts { get; }
+
     /// <summary>Thực hiện giao dịch: cập nhật số dư các tài khoản liên quan.</summary>
     public abstract void Apply();
 

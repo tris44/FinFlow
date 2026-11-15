@@ -1,0 +1,98 @@
+using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Factories;
+using PersonalFinance.Domain.Repositories;
+using PersonalFinance.Services.Alerts;
+
+namespace PersonalFinance.Services;
+
+/// <summary>Use case "Ghi thu / chi / chuyển khoản" và xoá giao dịch.</summary>
+public class TransactionService
+{
+    private readonly IRepository<Account> _accounts;
+    private readonly IRepository<Category> _categories;
+    private readonly IRepository<Transaction> _transactions;
+    private readonly BudgetMonitor _budgetMonitor;
+
+    public TransactionService(
+        IRepository<Account> accounts,
+        IRepository<Category> categories,
+        IRepository<Transaction> transactions,
+        BudgetMonitor budgetMonitor)
+    {
+        _accounts = accounts;
+        _categories = categories;
+        _transactions = transactions;
+        _budgetMonitor = budgetMonitor;
+    }
+
+    /// <summary>Mọi giao dịch, mới nhất đứng trước.</summary>
+    public IReadOnlyList<Transaction> GetAll()
+    {
+        return _transactions.GetAll().OrderByDescending(transaction => transaction.Date).ToList();
+    }
+
+    public Transaction AddIncome(DateOnly date, decimal amount, Guid accountId, Guid categoryId, string? note = null)
+    {
+        Account account = _accounts.Require(accountId, "tài khoản");
+        Category category = _categories.Require(categoryId, "danh mục");
+
+        return Record(TransactionFactory.Create(
+            TransactionKind.Income, Guid.NewGuid(), date, amount, account, category, note: note));
+    }
+
+    public Transaction AddExpense(DateOnly date, decimal amount, Guid accountId, Guid categoryId, string? note = null)
+    {
+        Account account = _accounts.Require(accountId, "tài khoản");
+        Category category = _categories.Require(categoryId, "danh mục");
+
+        return Record(TransactionFactory.Create(
+            TransactionKind.Expense, Guid.NewGuid(), date, amount, account, category, note: note));
+    }
+
+    public Transaction AddTransfer(
+        DateOnly date, decimal amount, Guid fromAccountId, Guid toAccountId, string? note = null)
+    {
+        Account from = _accounts.Require(fromAccountId, "tài khoản nguồn");
+        Account to = _accounts.Require(toAccountId, "tài khoản đích");
+
+        return Record(TransactionFactory.Create(
+            TransactionKind.Transfer, Guid.NewGuid(), date, amount, from, toAccount: to, note: note));
+    }
+
+    /// <summary>Xoá giao dịch: hoàn tác tác động lên số dư rồi mới xoá khỏi kho.</summary>
+    public void Delete(Guid transactionId)
+    {
+        Transaction transaction = _transactions.Require(transactionId, "giao dịch");
+
+        transaction.Revert();
+        _transactions.Remove(transactionId);
+        SaveAffectedAccounts(transaction);
+    }
+
+    /// <summary>
+    /// Các bước chung cho mọi loại giao dịch. Nhờ đa hình, phương thức này không cần biết
+    /// đang xử lý khoản thu, khoản chi hay chuyển khoản.
+    /// </summary>
+    private Transaction Record(Transaction transaction)
+    {
+        // 1. Thực hiện: nếu vi phạm quy tắc (không đủ tiền...) thì ngoại lệ ném ra ở đây, chưa có gì được lưu.
+        transaction.Apply();
+
+        // 2. Lưu giao dịch và số dư mới của các tài khoản liên quan.
+        _transactions.Add(transaction);
+        SaveAffectedAccounts(transaction);
+
+        // 3. Báo cho bộ theo dõi ngân sách.
+        _budgetMonitor.CheckAfter(transaction);
+
+        return transaction;
+    }
+
+    private void SaveAffectedAccounts(Transaction transaction)
+    {
+        foreach (Account account in transaction.AffectedAccounts)
+        {
+            _accounts.Update(account);
+        }
+    }
+}

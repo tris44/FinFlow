@@ -29,6 +29,8 @@ public class TransferTransaction : Transaction
 
     public override TransactionKind Kind => TransactionKind.Transfer;
 
+    public override IReadOnlyList<Account> AffectedAccounts => [FromAccount, ToAccount];
+
     public override void Apply()
     {
         // Rút trước: nếu nguồn không đủ tiền thì ngoại lệ ném ra ở đây và đích chưa bị đụng tới.

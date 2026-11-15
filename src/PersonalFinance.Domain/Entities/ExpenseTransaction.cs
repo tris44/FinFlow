@@ -28,6 +28,8 @@ public class ExpenseTransaction : Transaction
 
     public override TransactionKind Kind => TransactionKind.Expense;
 
+    public override IReadOnlyList<Account> AffectedAccounts => [Account];
+
     public override void Apply()
     {
         // Không tự kiểm tra số dư ở đây: giao việc đó cho Account.Withdraw.

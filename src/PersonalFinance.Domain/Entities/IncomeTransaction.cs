@@ -28,6 +28,8 @@ public class IncomeTransaction : Transaction
 
     public override TransactionKind Kind => TransactionKind.Income;
 
+    public override IReadOnlyList<Account> AffectedAccounts => [Account];
+
     public override void Apply()
     {
         Account.Deposit(Amount);

@@ -1,0 +1,50 @@
+using PersonalFinance.Domain.Entities;
+using PersonalFinance.Infrastructure.Persistence;
+using PersonalFinance.Services;
+using PersonalFinance.Services.Alerts;
+
+namespace PersonalFinance.Tests.Services;
+
+/// <summary>Dựng đủ bộ service trên kho bộ nhớ, dùng chung cho các lớp test của tầng Services.</summary>
+internal sealed class ServiceTestContext
+{
+    public static readonly DateOnly SomeDay = new(2026, 10, 15);
+
+    public ServiceTestContext()
+    {
+        BudgetMonitor = new BudgetMonitor(Budgets, Transactions);
+        AccountService = new AccountService(Accounts, Transactions);
+        CategoryService = new CategoryService(Categories, Transactions, Budgets);
+        TransactionService = new TransactionService(Accounts, Categories, Transactions, BudgetMonitor);
+        BudgetService = new BudgetService(Budgets, Categories, Transactions, warningThreshold: 0.8m);
+    }
+
+    public InMemoryRepository<Account> Accounts { get; } = new();
+
+    public InMemoryRepository<Category> Categories { get; } = new();
+
+    public InMemoryRepository<Transaction> Transactions { get; } = new();
+
+    public InMemoryRepository<Budget> Budgets { get; } = new();
+
+    public BudgetMonitor BudgetMonitor { get; }
+
+    public AccountService AccountService { get; }
+
+    public CategoryService CategoryService { get; }
+
+    public TransactionService TransactionService { get; }
+
+    public BudgetService BudgetService { get; }
+}
+
+/// <summary>Người quan sát giả: chỉ ghi lại các cảnh báo nhận được để test kiểm tra.</summary>
+internal sealed class RecordingObserver : IBudgetObserver
+{
+    public List<BudgetAlert> Alerts { get; } = [];
+
+    public void OnBudgetAlert(BudgetAlert alert)
+    {
+        Alerts.Add(alert);
+    }
+}
