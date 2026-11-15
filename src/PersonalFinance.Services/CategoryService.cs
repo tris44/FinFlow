@@ -24,6 +24,25 @@ public class CategoryService
         return _categories.GetAll();
     }
 
+    /// <summary>Lần chạy đầu tiên chưa có danh mục nào: tạo sẵn một bộ danh mục thông dụng.</summary>
+    public void CreateDefaultsIfEmpty()
+    {
+        if (_categories.GetAll().Count > 0)
+        {
+            return;
+        }
+
+        foreach (string name in new[] { "Lương", "Thưởng", "Thu nhập khác" })
+        {
+            Create(name, CategoryKind.Income);
+        }
+
+        foreach (string name in new[] { "Ăn uống", "Đi lại", "Nhà ở", "Mua sắm", "Giải trí", "Chi phí khác" })
+        {
+            Create(name, CategoryKind.Expense);
+        }
+    }
+
     public Category Create(string name, CategoryKind kind)
     {
         var category = new Category(Guid.NewGuid(), name, kind);

@@ -1,4 +1,9 @@
+using PersonalFinance.Domain.Repositories;
 using PersonalFinance.Infrastructure.Configuration;
+using PersonalFinance.Infrastructure.Persistence;
+using PersonalFinance.Services;
+using PersonalFinance.Services.Alerts;
+using PersonalFinance.WinForms.Common;
 
 namespace PersonalFinance.WinForms;
 
@@ -17,23 +22,45 @@ internal static class Program
 
         ApplicationConfiguration.Initialize();
 
-        AppConfig config;
+        MainForm mainForm;
         try
         {
-            config = AppConfigLoader.Load(AppContext.BaseDirectory);
-            Directory.CreateDirectory(config.DataDirectory);
+            mainForm = BuildMainForm();
         }
-        catch (Exception ex) when (ex is AppConfigException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is AppConfigException or RepositoryException)
         {
             MessageBox.Show(
                 $"Không khởi động được chương trình.\n\n{ex.Message}",
-                "Lỗi cấu hình",
+                "Lỗi khởi động",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
             return;
         }
 
-        Application.Run(new MainForm(config.DataDirectory));
+        Application.Run(mainForm);
+    }
+
+    private static MainForm BuildMainForm()
+    {
+        // 1. Cấu hình và kho dữ liệu (tầng Infrastructure).
+        AppConfig config = AppConfigLoader.Load(AppContext.BaseDirectory);
+        JsonDataStore store = JsonDataStore.Open(config.DataDirectory);
+        DisplayText.CurrencyCode = config.CurrencyCode;
+
+        // 2. Các service (tầng Services) chỉ nhận interface IRepository, không biết kho là JSON.
+        var budgetMonitor = new BudgetMonitor(store.Budgets, store.Transactions);
+        var accountService = new AccountService(store.Accounts, store.Transactions);
+        var categoryService = new CategoryService(store.Categories, store.Transactions, store.Budgets);
+        var transactionService = new TransactionService(
+            store.Accounts, store.Categories, store.Transactions, budgetMonitor);
+        var budgetService = new BudgetService(
+            store.Budgets, store.Categories, store.Transactions, config.BudgetWarningThreshold);
+
+        categoryService.CreateDefaultsIfEmpty();
+
+        // 3. Giao diện (tầng Presentation) chỉ nhận các service.
+        return new MainForm(
+            accountService, categoryService, transactionService, budgetService, budgetMonitor, config.DataDirectory);
     }
 
     private static void ShowUnexpectedError(Exception? exception)

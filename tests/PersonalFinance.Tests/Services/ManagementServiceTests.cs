@@ -57,6 +57,18 @@ public class ManagementServiceTests
     }
 
     [Fact]
+    public void CategoryService_CreateDefaultsIfEmpty_SeedsOnlyOnce()
+    {
+        _context.CategoryService.CreateDefaultsIfEmpty();
+        int count = _context.CategoryService.GetAll().Count;
+
+        _context.CategoryService.CreateDefaultsIfEmpty();
+
+        Assert.Equal(9, count);
+        Assert.Equal(9, _context.CategoryService.GetAll().Count);
+    }
+
+    [Fact]
     public void CategoryService_Create_DuplicateName_Throws()
     {
         _context.CategoryService.Create("Ăn uống", CategoryKind.Expense);
