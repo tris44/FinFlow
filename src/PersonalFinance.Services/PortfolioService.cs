@@ -4,6 +4,7 @@ using PersonalFinance.Domain.Factories;
 using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Investments.CostBasis;
 using PersonalFinance.Domain.Repositories;
+using PersonalFinance.Domain.Time;
 
 namespace PersonalFinance.Services;
 
@@ -13,13 +14,15 @@ public class PortfolioService
     private readonly IRepository<Holding> _holdings;
     private readonly IRepository<Trade> _trades;
     private readonly IRepository<Account> _accounts;
+    private readonly IClock _clock;
 
     /// <param name="strategies">Các cách tính giá vốn được hỗ trợ; phần tử đầu là cách mặc định.</param>
     public PortfolioService(
         IRepository<Holding> holdings,
         IRepository<Trade> trades,
         IRepository<Account> accounts,
-        IReadOnlyList<ICostBasisStrategy> strategies)
+        IReadOnlyList<ICostBasisStrategy> strategies,
+        IClock clock)
     {
         ArgumentNullException.ThrowIfNull(strategies);
 
@@ -31,6 +34,7 @@ public class PortfolioService
         _holdings = holdings;
         _trades = trades;
         _accounts = accounts;
+        _clock = clock;
         AvailableStrategies = strategies;
         Strategy = strategies[0];
     }
@@ -99,6 +103,7 @@ public class PortfolioService
         Account account = _accounts.Require(accountId, "tài khoản");
 
         // 1. Kiểm tra trước những điều có thể kiểm tra mà chưa thay đổi gì.
+        _clock.EnsureNotInFuture(date, "Ngày mua");
         holding.Asset.EnsureValidQuantity(quantity);
         decimal total = quantity * unitPrice;
 
@@ -109,7 +114,7 @@ public class PortfolioService
                 + $"chỉ được chi tối đa {account.AvailableToSpend:N0}.");
         }
 
-        // 2. Thêm lô (có thể bị từ chối vì ngày hoặc giá không hợp lệ; khi đó tiền chưa bị trừ).
+        // 2. Thêm lô (có thể bị từ chối vì giá không hợp lệ; khi đó tiền chưa bị trừ).
         holding.Buy(date, quantity, unitPrice);
 
         // 3. Trừ tiền: chắc chắn thành công vì đã kiểm tra ở bước 1.
@@ -126,8 +131,10 @@ public class PortfolioService
         Holding holding = _holdings.Require(holdingId, "tài sản");
         Account account = _accounts.Require(accountId, "tài khoản");
 
+        _clock.EnsureNotInFuture(date, "Ngày bán");
+
         // Bị từ chối (bán quá số đang có...) thì ngoại lệ ném ra ở đây, tiền chưa được cộng.
-        decimal realizedProfit = holding.Sell(date, quantity, unitPrice, Strategy);
+        decimal realizedProfit = holding.Sell(quantity, unitPrice, Strategy);
 
         account.Deposit(quantity * unitPrice);
 

@@ -1,10 +1,9 @@
 using PersonalFinance.Domain.Exceptions;
-using PersonalFinance.Domain.Repositories;
 
 namespace PersonalFinance.WinForms.Common;
 
 /// <summary>
-/// Nơi duy nhất tầng giao diện bắt lỗi nghiệp vụ và lỗi lưu trữ rồi đổi thành hộp thoại thông báo.
+/// Nơi duy nhất tầng giao diện bắt các ngoại lệ thuộc cây AppException rồi đổi thành hộp thoại thông báo.
 /// </summary>
 internal static class UiActions
 {
@@ -21,9 +20,10 @@ internal static class UiActions
             MessageBox.Show(owner, ex.Message, "Không thực hiện được", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
-        catch (RepositoryException ex)
+        catch (AppException ex)
         {
-            MessageBox.Show(owner, ex.Message, "Lỗi lưu dữ liệu", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            // Các lỗi còn lại trong cây ngoại lệ của chương trình: lỗi đọc/ghi dữ liệu, cấu hình...
+            MessageBox.Show(owner, ex.Message, "Lỗi dữ liệu", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
     }

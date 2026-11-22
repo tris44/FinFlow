@@ -29,6 +29,10 @@ public class TransferTransaction : Transaction
 
     public override TransactionKind Kind => TransactionKind.Transfer;
 
+    public override Account MainAccount => FromAccount;
+
+    public override string CounterpartyName => ToAccount.Name;
+
     public override IReadOnlyList<Account> AffectedAccounts => [FromAccount, ToAccount];
 
     public override void Apply()

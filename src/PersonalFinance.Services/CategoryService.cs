@@ -73,14 +73,7 @@ public class CategoryService
 
         foreach (Transaction transaction in _transactions.GetAll())
         {
-            bool used = transaction switch
-            {
-                IncomeTransaction income => income.Category.Id == categoryId,
-                ExpenseTransaction expense => expense.Category.Id == categoryId,
-                _ => false,
-            };
-
-            if (used)
+            if (transaction.Category?.Id == categoryId)
             {
                 throw new DomainException($"Không thể xoá danh mục '{category.Name}' vì đã có giao dịch.");
             }

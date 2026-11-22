@@ -11,6 +11,6 @@ internal static class RepositoryExtensions
         where T : class, IEntity
     {
         return repository.FindById(id)
-            ?? throw new DomainException($"Không tìm thấy {label} đã chọn.");
+            ?? throw new EntityNotFoundException(label, id);
     }
 }

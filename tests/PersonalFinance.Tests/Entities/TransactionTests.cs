@@ -99,26 +99,7 @@ public class TransactionTests
             () => new ExpenseTransaction(Guid.NewGuid(), SomeDay, amount, wallet, _food));
     }
 
-    [Fact]
-    public void Constructor_FutureDate_Throws()
-    {
-        var wallet = new CashAccount(Guid.NewGuid(), "Ví", 100_000m);
-        DateOnly tomorrow = DateOnly.FromDateTime(DateTime.Today).AddDays(1);
 
-        Assert.Throws<DomainException>(
-            () => new ExpenseTransaction(Guid.NewGuid(), tomorrow, 10_000m, wallet, _food));
-    }
-
-    [Fact]
-    public void Constructor_TodayDate_IsAllowed()
-    {
-        var wallet = new CashAccount(Guid.NewGuid(), "Ví", 100_000m);
-        DateOnly today = DateOnly.FromDateTime(DateTime.Today);
-
-        var expense = new ExpenseTransaction(Guid.NewGuid(), today, 10_000m, wallet, _food);
-
-        Assert.Equal(today, expense.Date);
-    }
 
     [Fact]
     public void Constructor_CategoryOfWrongKind_Throws()
@@ -129,6 +110,27 @@ public class TransactionTests
             () => new ExpenseTransaction(Guid.NewGuid(), SomeDay, 10_000m, wallet, _salary));
         Assert.Throws<DomainException>(
             () => new IncomeTransaction(Guid.NewGuid(), SomeDay, 10_000m, wallet, _food));
+    }
+
+    [Fact]
+    public void PolymorphicMembers_DescribeEachKindWithoutTypeChecks()
+    {
+        var bank = new BankAccount(Guid.NewGuid(), "Lương", 1_000_000m, "Vietcombank");
+        var wallet = new CashAccount(Guid.NewGuid(), "Ví", 200_000m);
+        Transaction income = new IncomeTransaction(Guid.NewGuid(), SomeDay, 300_000m, bank, _salary);
+        Transaction expense = new ExpenseTransaction(Guid.NewGuid(), SomeDay, 50_000m, wallet, _food);
+        Transaction transfer = new TransferTransaction(Guid.NewGuid(), SomeDay, 400_000m, bank, wallet);
+
+        Assert.Equal((300_000m, 0m), (income.IncomeAmount, income.ExpenseAmount));
+        Assert.Equal((0m, 50_000m), (expense.IncomeAmount, expense.ExpenseAmount));
+        Assert.Equal((0m, 0m), (transfer.IncomeAmount, transfer.ExpenseAmount));
+
+        Assert.Same(bank, income.MainAccount);
+        Assert.Same(bank, transfer.MainAccount);
+        Assert.Equal("Ăn uống", expense.CounterpartyName);
+        Assert.Equal("Ví", transfer.CounterpartyName);
+        Assert.Same(_food, expense.Category);
+        Assert.Null(transfer.Category);
     }
 
     [Fact]

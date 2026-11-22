@@ -65,7 +65,7 @@ public class PortfolioServiceTests
     [Fact]
     public void Buy_WhenDateInFuture_ChangesNothing()
     {
-        DateOnly tomorrow = DateOnly.FromDateTime(DateTime.Today).AddDays(1);
+        DateOnly tomorrow = ServiceTestContext.Today.AddDays(1);
 
         Assert.Throws<DomainException>(() => Service.Buy(_fpt.Id, _bank.Id, tomorrow, 10m, 10_000m));
 
@@ -108,6 +108,19 @@ public class PortfolioServiceTests
         Service.Buy(_fpt.Id, _bank.Id, January, 100m, 10_000m);
 
         Assert.Throws<DomainException>(() => Service.Sell(_fpt.Id, _bank.Id, March, 101m, 30_000m));
+
+        Assert.Equal(9_000_000m, _bank.Balance);
+        Assert.Equal(100m, _fpt.Quantity);
+        Assert.Single(Service.GetTrades());
+    }
+
+    [Fact]
+    public void Sell_WhenDateInFuture_ChangesNothing()
+    {
+        Service.Buy(_fpt.Id, _bank.Id, January, 100m, 10_000m);
+        DateOnly tomorrow = ServiceTestContext.Today.AddDays(1);
+
+        Assert.Throws<DomainException>(() => Service.Sell(_fpt.Id, _bank.Id, tomorrow, 10m, 30_000m));
 
         Assert.Equal(9_000_000m, _bank.Balance);
         Assert.Equal(100m, _fpt.Quantity);

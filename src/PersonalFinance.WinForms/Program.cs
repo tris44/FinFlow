@@ -1,7 +1,8 @@
+using PersonalFinance.Domain.Exceptions;
 using PersonalFinance.Domain.Investments.CostBasis;
-using PersonalFinance.Domain.Repositories;
 using PersonalFinance.Infrastructure.Configuration;
 using PersonalFinance.Infrastructure.Persistence;
+using PersonalFinance.Infrastructure.Time;
 using PersonalFinance.Services;
 using PersonalFinance.Services.Alerts;
 using PersonalFinance.WinForms.Common;
@@ -28,7 +29,7 @@ internal static class Program
         {
             mainForm = BuildMainForm();
         }
-        catch (Exception ex) when (ex is AppConfigException or RepositoryException)
+        catch (AppException ex)
         {
             MessageBox.Show(
                 $"Không khởi động được chương trình.\n\n{ex.Message}",
@@ -47,13 +48,14 @@ internal static class Program
         AppConfig config = AppConfigLoader.Load(AppContext.BaseDirectory);
         JsonDataStore store = JsonDataStore.Open(config.DataDirectory);
         DisplayText.CurrencyCode = config.CurrencyCode;
+        var clock = new SystemClock();
 
         // 2. Các service (tầng Services) chỉ nhận interface IRepository, không biết kho là JSON.
         var budgetMonitor = new BudgetMonitor(store.Budgets, store.Transactions);
         var accountService = new AccountService(store.Accounts, store.Transactions, store.Trades);
         var categoryService = new CategoryService(store.Categories, store.Transactions, store.Budgets);
         var transactionService = new TransactionService(
-            store.Accounts, store.Categories, store.Transactions, budgetMonitor);
+            store.Accounts, store.Categories, store.Transactions, budgetMonitor, clock);
         var budgetService = new BudgetService(
             store.Budgets, store.Categories, store.Transactions, config.BudgetWarningThreshold);
 
@@ -61,7 +63,7 @@ internal static class Program
         ICostBasisStrategy[] strategies = config.UsesFifoByDefault
             ? [new FifoCostStrategy(), new AverageCostStrategy()]
             : [new AverageCostStrategy(), new FifoCostStrategy()];
-        var portfolioService = new PortfolioService(store.Holdings, store.Trades, store.Accounts, strategies);
+        var portfolioService = new PortfolioService(store.Holdings, store.Trades, store.Accounts, strategies, clock);
         var reportService = new ReportService(store.Accounts, store.Transactions, store.Holdings, store.Trades);
 
         categoryService.CreateDefaultsIfEmpty();

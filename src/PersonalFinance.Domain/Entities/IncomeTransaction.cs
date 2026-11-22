@@ -24,9 +24,15 @@ public class IncomeTransaction : Transaction
     /// <summary>Tài khoản nhận tiền.</summary>
     public Account Account { get; }
 
-    public Category Category { get; }
+    public override Category Category { get; }
 
     public override TransactionKind Kind => TransactionKind.Income;
+
+    public override Account MainAccount => Account;
+
+    public override string CounterpartyName => Category.Name;
+
+    public override decimal IncomeAmount => Amount;
 
     public override IReadOnlyList<Account> AffectedAccounts => [Account];
 

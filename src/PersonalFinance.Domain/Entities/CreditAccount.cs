@@ -1,3 +1,4 @@
+using System.Globalization;
 using PersonalFinance.Domain.Exceptions;
 
 namespace PersonalFinance.Domain.Entities;
@@ -30,6 +31,9 @@ public class CreditAccount : Account
     public decimal Debt => Balance < 0m ? -Balance : 0m;
 
     public override AccountKind Kind => AccountKind.Credit;
+
+    public override string DetailText =>
+        $"Hạn mức {CreditLimit.ToString("N0", CultureInfo.GetCultureInfo("vi-VN"))}";
 
     /// <summary>Ghi đè: thẻ tín dụng được chi tới số dư cộng hạn mức.</summary>
     public override decimal AvailableToSpend => Balance + CreditLimit;

@@ -38,7 +38,8 @@ public class BudgetMonitor
     /// <summary>Gọi sau khi một giao dịch đã được ghi nhận. Chỉ khoản chi mới ảnh hưởng tới ngân sách.</summary>
     public void CheckAfter(Transaction transaction)
     {
-        if (transaction is not ExpenseTransaction expense)
+        // Đa hình: chỉ giao dịch có phần chi mới ảnh hưởng tới ngân sách.
+        if (transaction.ExpenseAmount == 0m || transaction.Category is null)
         {
             return;
         }
@@ -47,7 +48,7 @@ public class BudgetMonitor
 
         foreach (Budget budget in _budgets.GetAll())
         {
-            if (budget.Category.Id != expense.Category.Id || !budget.Covers(expense.Date))
+            if (budget.Category.Id != transaction.Category.Id || !budget.Covers(transaction.Date))
             {
                 continue;
             }

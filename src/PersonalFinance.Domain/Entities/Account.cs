@@ -38,6 +38,9 @@ public abstract class Account : IEntity
     /// </summary>
     public virtual decimal AvailableToSpend => Balance;
 
+    /// <summary>Thông tin riêng của từng loại tài khoản để hiển thị. Mặc định rỗng.</summary>
+    public virtual string DetailText => string.Empty;
+
     public void Rename(string newName)
     {
         Name = NormalizeName(newName);

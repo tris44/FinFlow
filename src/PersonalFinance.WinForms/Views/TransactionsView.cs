@@ -38,29 +38,17 @@ internal sealed class TransactionsView : EntityListView
 
         foreach (Transaction transaction in _transactionService.GetAll())
         {
-            (string account, string target) = Describe(transaction);
-
             AddRow(
                 transaction.Id,
                 DisplayText.Date(transaction.Date),
                 DisplayText.Of(transaction.Kind),
                 DisplayText.Money(transaction.Amount),
-                account,
-                target,
+                transaction.MainAccount.Name,
+                transaction.CounterpartyName,
                 transaction.Note);
         }
     }
 
-    private static (string Account, string Target) Describe(Transaction transaction)
-    {
-        return transaction switch
-        {
-            IncomeTransaction income => (income.Account.Name, income.Category.Name),
-            ExpenseTransaction expense => (expense.Account.Name, expense.Category.Name),
-            TransferTransaction transfer => (transfer.FromAccount.Name, transfer.ToAccount.Name),
-            _ => (string.Empty, string.Empty),
-        };
-    }
 
     private void AddTransaction()
     {

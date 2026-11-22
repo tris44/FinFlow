@@ -1,6 +1,7 @@
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Factories;
 using PersonalFinance.Domain.Repositories;
+using PersonalFinance.Domain.Time;
 using PersonalFinance.Services.Alerts;
 
 namespace PersonalFinance.Services;
@@ -12,17 +13,20 @@ public class TransactionService
     private readonly IRepository<Category> _categories;
     private readonly IRepository<Transaction> _transactions;
     private readonly BudgetMonitor _budgetMonitor;
+    private readonly IClock _clock;
 
     public TransactionService(
         IRepository<Account> accounts,
         IRepository<Category> categories,
         IRepository<Transaction> transactions,
-        BudgetMonitor budgetMonitor)
+        BudgetMonitor budgetMonitor,
+        IClock clock)
     {
         _accounts = accounts;
         _categories = categories;
         _transactions = transactions;
         _budgetMonitor = budgetMonitor;
+        _clock = clock;
     }
 
     /// <summary>Mọi giao dịch, mới nhất đứng trước.</summary>
@@ -33,6 +37,7 @@ public class TransactionService
 
     public Transaction AddIncome(DateOnly date, decimal amount, Guid accountId, Guid categoryId, string? note = null)
     {
+        _clock.EnsureNotInFuture(date, "Ngày giao dịch");
         Account account = _accounts.Require(accountId, "tài khoản");
         Category category = _categories.Require(categoryId, "danh mục");
 
@@ -42,6 +47,7 @@ public class TransactionService
 
     public Transaction AddExpense(DateOnly date, decimal amount, Guid accountId, Guid categoryId, string? note = null)
     {
+        _clock.EnsureNotInFuture(date, "Ngày giao dịch");
         Account account = _accounts.Require(accountId, "tài khoản");
         Category category = _categories.Require(categoryId, "danh mục");
 
@@ -52,6 +58,7 @@ public class TransactionService
     public Transaction AddTransfer(
         DateOnly date, decimal amount, Guid fromAccountId, Guid toAccountId, string? note = null)
     {
+        _clock.EnsureNotInFuture(date, "Ngày giao dịch");
         Account from = _accounts.Require(fromAccountId, "tài khoản nguồn");
         Account to = _accounts.Require(toAccountId, "tài khoản đích");
 

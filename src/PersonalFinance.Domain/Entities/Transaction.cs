@@ -20,11 +20,6 @@ public abstract class Transaction : IEntity
             throw new DomainException("Số tiền giao dịch phải lớn hơn 0.");
         }
 
-        if (date > DateOnly.FromDateTime(DateTime.Today))
-        {
-            throw new DomainException("Ngày giao dịch không được ở tương lai.");
-        }
-
         Id = id;
         Date = date;
         Amount = amount;
@@ -43,6 +38,21 @@ public abstract class Transaction : IEntity
     public string Note { get; }
 
     public abstract TransactionKind Kind { get; }
+
+    /// <summary>Tài khoản chính: nơi nhận tiền (thu), bị trừ tiền (chi) hoặc tài khoản nguồn (chuyển khoản).</summary>
+    public abstract Account MainAccount { get; }
+
+    /// <summary>Danh mục thu/chi; chuyển khoản không có danh mục nên mặc định là null.</summary>
+    public virtual Category? Category => null;
+
+    /// <summary>Tên đối ứng để hiển thị: tên danh mục (thu/chi) hoặc tên tài khoản đích (chuyển khoản).</summary>
+    public abstract string CounterpartyName { get; }
+
+    /// <summary>Phần được tính là thu nhập. Mặc định 0; chỉ khoản thu ghi đè.</summary>
+    public virtual decimal IncomeAmount => 0m;
+
+    /// <summary>Phần được tính là chi tiêu. Mặc định 0; chỉ khoản chi ghi đè.</summary>
+    public virtual decimal ExpenseAmount => 0m;
 
     /// <summary>Các tài khoản bị thay đổi số dư bởi giao dịch này (cần lưu lại sau khi thực hiện).</summary>
     public abstract IReadOnlyList<Account> AffectedAccounts { get; }

@@ -89,12 +89,10 @@ public class InvestmentTests
     }
 
     [Fact]
-    public void Buy_FutureDateOrNonPositivePrice_Throws()
+    public void Buy_NonPositivePrice_Throws()
     {
         var holding = new Holding(Guid.NewGuid(), new Stock("FPT", "FPT Corp", 30_000m));
-        DateOnly tomorrow = DateOnly.FromDateTime(DateTime.Today).AddDays(1);
 
-        Assert.Throws<DomainException>(() => holding.Buy(tomorrow, 10m, 10_000m));
         Assert.Throws<DomainException>(() => holding.Buy(January, 10m, 0m));
         Assert.Empty(holding.Lots);
     }
@@ -104,7 +102,7 @@ public class InvestmentTests
     {
         Holding holding = HoldingWithTwoLots();
 
-        Assert.Throws<DomainException>(() => holding.Sell(February, 201m, 30_000m, new FifoCostStrategy()));
+        Assert.Throws<DomainException>(() => holding.Sell(201m, 30_000m, new FifoCostStrategy()));
         Assert.Equal(200m, holding.Quantity);
         Assert.Equal(2, holding.Lots.Count);
     }
@@ -114,7 +112,7 @@ public class InvestmentTests
     {
         Holding holding = HoldingWithTwoLots();
 
-        decimal profit = holding.Sell(February, 50m, 30_000m, new AverageCostStrategy());
+        decimal profit = holding.Sell(50m, 30_000m, new AverageCostStrategy());
 
         // Giá vốn bình quân 15.000; bán 50 với giá 30.000: lãi 50 x (30.000 - 15.000).
         Assert.Equal(750_000m, profit);
@@ -130,7 +128,7 @@ public class InvestmentTests
     {
         Holding holding = HoldingWithTwoLots();
 
-        decimal profit = holding.Sell(February, 50m, 30_000m, new FifoCostStrategy());
+        decimal profit = holding.Sell(50m, 30_000m, new FifoCostStrategy());
 
         // Lô cũ nhất giá 10.000 được bán trước: lãi 50 x (30.000 - 10.000).
         Assert.Equal(1_000_000m, profit);
@@ -146,7 +144,7 @@ public class InvestmentTests
     {
         Holding holding = HoldingWithTwoLots();
 
-        decimal profit = holding.Sell(February, 150m, 30_000m, new FifoCostStrategy());
+        decimal profit = holding.Sell(150m, 30_000m, new FifoCostStrategy());
 
         // Giá vốn: 100 x 10.000 + 50 x 20.000 = 2.000.000; tiền bán 4.500.000.
         Assert.Equal(2_500_000m, profit);
@@ -161,8 +159,8 @@ public class InvestmentTests
         Holding averageHolding = HoldingWithTwoLots();
         Holding fifoHolding = HoldingWithTwoLots();
 
-        decimal averageProfit = averageHolding.Sell(February, 200m, 30_000m, new AverageCostStrategy());
-        decimal fifoProfit = fifoHolding.Sell(February, 200m, 30_000m, new FifoCostStrategy());
+        decimal averageProfit = averageHolding.Sell(200m, 30_000m, new AverageCostStrategy());
+        decimal fifoProfit = fifoHolding.Sell(200m, 30_000m, new FifoCostStrategy());
 
         Assert.Equal(3_000_000m, averageProfit);
         Assert.Equal(averageProfit, fifoProfit);
@@ -171,22 +169,13 @@ public class InvestmentTests
         Assert.Equal(0m, averageHolding.AverageCost);
     }
 
-    [Fact]
-    public void Sell_FutureDate_ThrowsAndKeepsLots()
-    {
-        Holding holding = HoldingWithTwoLots();
-        DateOnly tomorrow = DateOnly.FromDateTime(DateTime.Today).AddDays(1);
-
-        Assert.Throws<DomainException>(() => holding.Sell(tomorrow, 10m, 30_000m, new FifoCostStrategy()));
-        Assert.Equal(200m, holding.Quantity);
-    }
 
     [Fact]
     public void Sell_AtLowerPrice_ReturnsLoss()
     {
         Holding holding = HoldingWithTwoLots();
 
-        decimal profit = holding.Sell(February, 100m, 12_000m, new AverageCostStrategy());
+        decimal profit = holding.Sell(100m, 12_000m, new AverageCostStrategy());
 
         Assert.Equal(-300_000m, profit);
     }

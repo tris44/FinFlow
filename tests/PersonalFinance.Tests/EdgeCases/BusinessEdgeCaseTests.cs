@@ -85,10 +85,10 @@ public class BusinessEdgeCaseTests
         var strategy = new AverageCostStrategy();
 
         // Giá bình quân là 500/3, một số thập phân vô hạn.
-        holding.Sell(new DateOnly(2026, 3, 10), 1m, 300m, strategy);
+        holding.Sell(1m, 300m, strategy);
         Assert.Equal(2m, holding.Quantity);
 
-        holding.Sell(new DateOnly(2026, 3, 11), 2m, 300m, strategy);
+        holding.Sell(2m, 300m, strategy);
         Assert.Equal(0m, holding.Quantity);
         Assert.Empty(holding.Lots);
     }
@@ -105,9 +105,9 @@ public class BusinessEdgeCaseTests
     [Fact]
     public void UnknownIds_AreRejectedWithBusinessError_NotCrash()
     {
-        Assert.Throws<DomainException>(() => _context.AccountService.Delete(Guid.NewGuid()));
-        Assert.Throws<DomainException>(() => _context.TransactionService.Delete(Guid.NewGuid()));
-        Assert.Throws<DomainException>(() => _context.BudgetService.ChangeLimit(Guid.NewGuid(), 1m));
-        Assert.Throws<DomainException>(() => _context.PortfolioService.UpdatePrice(Guid.NewGuid(), 1m));
+        Assert.Throws<EntityNotFoundException>(() => _context.AccountService.Delete(Guid.NewGuid()));
+        Assert.Throws<EntityNotFoundException>(() => _context.TransactionService.Delete(Guid.NewGuid()));
+        Assert.Throws<EntityNotFoundException>(() => _context.BudgetService.ChangeLimit(Guid.NewGuid(), 1m));
+        Assert.Throws<EntityNotFoundException>(() => _context.PortfolioService.UpdatePrice(Guid.NewGuid(), 1m));
     }
 }

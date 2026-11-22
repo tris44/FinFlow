@@ -4,6 +4,7 @@ using PersonalFinance.Domain.Investments.CostBasis;
 using PersonalFinance.Infrastructure.Persistence;
 using PersonalFinance.Services;
 using PersonalFinance.Services.Alerts;
+using PersonalFinance.Tests.Fakes;
 
 namespace PersonalFinance.Tests.Services;
 
@@ -12,17 +13,22 @@ internal sealed class ServiceTestContext
 {
     public static readonly DateOnly SomeDay = new(2026, 10, 15);
 
+    /// <summary>"Hôm nay" cố định của mọi test tầng Services.</summary>
+    public static readonly DateOnly Today = new(2026, 11, 20);
+
     public ServiceTestContext()
     {
         BudgetMonitor = new BudgetMonitor(Budgets, Transactions);
         AccountService = new AccountService(Accounts, Transactions, Trades);
         CategoryService = new CategoryService(Categories, Transactions, Budgets);
-        TransactionService = new TransactionService(Accounts, Categories, Transactions, BudgetMonitor);
+        TransactionService = new TransactionService(Accounts, Categories, Transactions, BudgetMonitor, Clock);
         BudgetService = new BudgetService(Budgets, Categories, Transactions, warningThreshold: 0.8m);
         PortfolioService = new PortfolioService(
-            Holdings, Trades, Accounts, [new AverageCostStrategy(), new FifoCostStrategy()]);
+            Holdings, Trades, Accounts, [new AverageCostStrategy(), new FifoCostStrategy()], Clock);
         ReportService = new ReportService(Accounts, Transactions, Holdings, Trades);
     }
+
+    public FakeClock Clock { get; } = new(Today);
 
     public InMemoryRepository<Account> Accounts { get; } = new();
 

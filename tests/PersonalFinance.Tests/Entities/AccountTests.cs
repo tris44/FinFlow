@@ -109,6 +109,14 @@ public class AccountTests
         }
     }
 
+    [Fact]
+    public void DetailText_IsSpecificToEachAccountKind()
+    {
+        Assert.Equal(string.Empty, new CashAccount(Guid.NewGuid(), "Ví", 0m).DetailText);
+        Assert.Equal("BIDV", new BankAccount(Guid.NewGuid(), "Lương", 0m, "BIDV").DetailText);
+        Assert.Equal("Hạn mức 5.000.000", new CreditAccount(Guid.NewGuid(), "Visa", 0m, 5_000_000m).DetailText);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]

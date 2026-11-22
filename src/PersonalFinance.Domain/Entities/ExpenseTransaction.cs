@@ -24,9 +24,15 @@ public class ExpenseTransaction : Transaction
     /// <summary>Tài khoản bị trừ tiền.</summary>
     public Account Account { get; }
 
-    public Category Category { get; }
+    public override Category Category { get; }
 
     public override TransactionKind Kind => TransactionKind.Expense;
+
+    public override Account MainAccount => Account;
+
+    public override string CounterpartyName => Category.Name;
+
+    public override decimal ExpenseAmount => Amount;
 
     public override IReadOnlyList<Account> AffectedAccounts => [Account];
 

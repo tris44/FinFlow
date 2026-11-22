@@ -53,16 +53,14 @@ public class ReportService
                 continue;
             }
 
-            // Chuyển khoản nội bộ không phải thu cũng không phải chi nên không được tính.
-            if (transaction is IncomeTransaction)
+            // Đa hình: mỗi loại giao dịch tự cho biết phần thu, phần chi của nó.
+            // Chuyển khoản nội bộ có cả hai bằng 0 nên tự động không được tính.
+            totalIncome += transaction.IncomeAmount;
+            totalExpense += transaction.ExpenseAmount;
+
+            if (transaction.ExpenseAmount > 0m && transaction.Category is Category category)
             {
-                totalIncome += transaction.Amount;
-            }
-            else if (transaction is ExpenseTransaction expense)
-            {
-                totalExpense += expense.Amount;
-                string name = expense.Category.Name;
-                byCategory[name] = byCategory.GetValueOrDefault(name) + expense.Amount;
+                byCategory[category.Name] = byCategory.GetValueOrDefault(category.Name) + transaction.ExpenseAmount;
             }
         }
 

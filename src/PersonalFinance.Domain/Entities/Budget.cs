@@ -71,11 +71,10 @@ public class Budget : IEntity
         decimal spent = 0m;
         foreach (Transaction transaction in transactions)
         {
-            if (transaction is ExpenseTransaction expense
-                && expense.Category.Id == Category.Id
-                && Covers(expense.Date))
+            // Đa hình: khoản thu và chuyển khoản có ExpenseAmount = 0 nên không cần hỏi "đây là loại gì".
+            if (transaction.Category?.Id == Category.Id && Covers(transaction.Date))
             {
-                spent += expense.Amount;
+                spent += transaction.ExpenseAmount;
             }
         }
 

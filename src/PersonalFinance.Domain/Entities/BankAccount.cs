@@ -22,4 +22,6 @@ public class BankAccount : Account
     public string BankName { get; }
 
     public override AccountKind Kind => AccountKind.Bank;
+
+    public override string DetailText => BankName;
 }

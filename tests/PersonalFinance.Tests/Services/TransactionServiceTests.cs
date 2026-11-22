@@ -60,8 +60,39 @@ public class TransactionServiceTests
     [Fact]
     public void AddExpense_UnknownAccount_Throws()
     {
-        Assert.Throws<DomainException>(() => _context.TransactionService.AddExpense(
+        Assert.Throws<EntityNotFoundException>(() => _context.TransactionService.AddExpense(
             ServiceTestContext.SomeDay, 10_000m, Guid.NewGuid(), _food.Id));
+    }
+
+    [Fact]
+    public void AddExpense_DatedToday_IsAllowed()
+    {
+        _context.TransactionService.AddExpense(ServiceTestContext.Today, 10_000m, _wallet.Id, _food.Id);
+
+        Assert.Equal(490_000m, _wallet.Balance);
+    }
+
+    [Fact]
+    public void AddExpense_DatedTomorrow_ThrowsAndStoresNothing()
+    {
+        DateOnly tomorrow = ServiceTestContext.Today.AddDays(1);
+
+        Assert.Throws<DomainException>(() => _context.TransactionService.AddExpense(
+            tomorrow, 10_000m, _wallet.Id, _food.Id));
+
+        Assert.Equal(500_000m, _wallet.Balance);
+        Assert.Empty(_context.Transactions.GetAll());
+    }
+
+    [Fact]
+    public void FutureCheck_FollowsTheClock_NotTheMachineDate()
+    {
+        DateOnly farFuture = new(2030, 1, 1);
+        _context.Clock.Today = farFuture;
+
+        _context.TransactionService.AddIncome(farFuture, 1_000m, _bank.Id, _salary.Id);
+
+        Assert.Equal(2_001_000m, _bank.Balance);
     }
 
     [Fact]

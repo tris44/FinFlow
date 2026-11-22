@@ -17,7 +17,7 @@ Dữ liệu mẫu thuộc tháng 10 và 11/2026; ở tab Ngân sách và Báo c�
 | 10 | Đóng chương trình, mở lại | Dữ liệu còn nguyên (kho JSON) | 16 |
 | 11 | Mở `appsettings.json` bằng Notepad, đổi `DataDirectory` thành `data`, mở lại | Chương trình dùng thư mục dữ liệu khác mà không build lại | 17, 19 |
 | 12 | (Nếu được hỏi) Mở `sample-data\accounts.json`, xoá vài ký tự, mở chương trình | Hộp thoại báo file sai định dạng, chương trình thoát êm | 19 |
-| 13 | Chạy `dotnet test` trong thư mục mã nguồn | 156 test đều qua | 18 |
+| 13 | Chạy `dotnet test` trong thư mục mã nguồn | 159 test đều qua | 18 |
 | 14 | Chạy `git log --oneline` | Lịch sử commit theo từng milestone, có tag v1.0 và v1.1 | 20 |
 
 ## Mở rộng trực tiếp trên code (tiêu chí 12)

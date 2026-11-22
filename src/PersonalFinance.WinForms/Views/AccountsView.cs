@@ -39,19 +39,10 @@ internal sealed class AccountsView : EntityListView
                 DisplayText.Of(account.Kind),
                 DisplayText.Money(account.Balance),
                 DisplayText.Money(account.AvailableToSpend),
-                DescribeDetail(account));
+                account.DetailText);
         }
     }
 
-    private static string DescribeDetail(Account account)
-    {
-        return account switch
-        {
-            BankAccount bank => bank.BankName,
-            CreditAccount card => $"Hạn mức {DisplayText.Money(card.CreditLimit)}",
-            _ => string.Empty,
-        };
-    }
 
     private void AddAccount()
     {

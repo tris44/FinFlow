@@ -128,7 +128,7 @@ public class JsonDataStoreTests : IDisposable
         var holding = new Holding(Guid.NewGuid(), new Stock("FPT", "FPT Corp", 30_000m));
         holding.Buy(new DateOnly(2026, 1, 10), 100m, 10_000m);
         holding.Buy(new DateOnly(2026, 2, 10), 100m, 20_000m);
-        decimal profit = holding.Sell(new DateOnly(2026, 3, 10), 50m, 30_000m, new FifoCostStrategy());
+        decimal profit = holding.Sell(50m, 30_000m, new FifoCostStrategy());
         store.Accounts.Add(bank);
         store.Holdings.Add(holding);
         store.Trades.Add(new Trade(

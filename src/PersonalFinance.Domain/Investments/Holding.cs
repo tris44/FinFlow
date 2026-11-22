@@ -51,7 +51,6 @@ public class Holding : IEntity
     public void Buy(DateOnly date, decimal quantity, decimal unitPrice)
     {
         Asset.EnsureValidQuantity(quantity);
-        EnsureNotInFuture(date);
 
         _lots.Add(new Lot(date, quantity, unitPrice));
     }
@@ -61,11 +60,10 @@ public class Holding : IEntity
     /// Giá vốn của phần bán do <paramref name="strategy"/> quyết định.
     /// </summary>
     /// <returns>Lãi/lỗ đã thực hiện của lần bán: tiền bán trừ giá vốn phần đã bán.</returns>
-    public decimal Sell(DateOnly date, decimal quantity, decimal unitPrice, ICostBasisStrategy strategy)
+    public decimal Sell(decimal quantity, decimal unitPrice, ICostBasisStrategy strategy)
     {
         ArgumentNullException.ThrowIfNull(strategy);
         Asset.EnsureValidQuantity(quantity);
-        EnsureNotInFuture(date);
 
         if (unitPrice <= 0m)
         {
@@ -84,11 +82,4 @@ public class Holding : IEntity
         return (quantity * unitPrice) - result.CostOfSold;
     }
 
-    private static void EnsureNotInFuture(DateOnly date)
-    {
-        if (date > DateOnly.FromDateTime(DateTime.Today))
-        {
-            throw new DomainException("Ngày giao dịch không được ở tương lai.");
-        }
-    }
 }
