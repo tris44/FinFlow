@@ -18,8 +18,8 @@
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <!-- Dữ liệu mẫu đi kèm bản build/publish, nằm trong thư mục sample-data cạnh file .exe -->
-    <None Include="..\..\sample-data\*.json" Link="sample-data\%(Filename)%(Extension)">
+    <!-- Script tạo bảng và dữ liệu mẫu đi kèm bản build/publish, nằm trong thư mục Database cạnh file .exe -->
+    <None Include="..\..\Database\*.sql" Link="Database\%(Filename)%(Extension)">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

@@ -1,4 +1,5 @@
 using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Repositories;
 using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Investments.CostBasis;
 using PersonalFinance.Infrastructure.Persistence;
@@ -16,19 +17,22 @@ internal sealed class ServiceTestContext
     /// <summary>"Hôm nay" cố định của mọi test tầng Services.</summary>
     public static readonly DateOnly Today = new(2026, 11, 20);
 
-    public ServiceTestContext()
+    public ServiceTestContext(IUnitOfWork? unitOfWork = null)
     {
+        UnitOfWork = unitOfWork ?? new InMemoryUnitOfWork();
         BudgetMonitor = new BudgetMonitor(Budgets, Transactions);
         AccountService = new AccountService(Accounts, Transactions, Trades);
         CategoryService = new CategoryService(Categories, Transactions, Budgets);
-        TransactionService = new TransactionService(Accounts, Categories, Transactions, BudgetMonitor, Clock);
+        TransactionService = new TransactionService(Accounts, Categories, Transactions, BudgetMonitor, Clock, UnitOfWork);
         BudgetService = new BudgetService(Budgets, Categories, Transactions, warningThreshold: 0.8m);
         PortfolioService = new PortfolioService(
-            Holdings, Trades, Accounts, [new AverageCostStrategy(), new FifoCostStrategy()], Clock);
+            Holdings, Trades, Accounts, [new AverageCostStrategy(), new FifoCostStrategy()], Clock, UnitOfWork);
         ReportService = new ReportService(Accounts, Transactions, Holdings, Trades);
     }
 
     public FakeClock Clock { get; } = new(Today);
+
+    public IUnitOfWork UnitOfWork { get; }
 
     public InMemoryRepository<Account> Accounts { get; } = new();
 

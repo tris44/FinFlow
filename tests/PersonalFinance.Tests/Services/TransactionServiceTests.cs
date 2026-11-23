@@ -1,5 +1,7 @@
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Exceptions;
+using PersonalFinance.Domain.Repositories;
+using PersonalFinance.Tests.Fakes;
 
 namespace PersonalFinance.Tests.Services;
 
@@ -93,6 +95,27 @@ public class TransactionServiceTests
         _context.TransactionService.AddIncome(farFuture, 1_000m, _bank.Id, _salary.Id);
 
         Assert.Equal(2_001_000m, _bank.Balance);
+    }
+
+    [Fact]
+    public void AddExpense_WhenSavingFails_ReportsErrorAndSendsNoBudgetAlert()
+    {
+        // Arrange: một bộ service mà CSDL hỏng đúng lúc lưu.
+        var failing = new FailingUnitOfWork();
+        var context = new ServiceTestContext(failing);
+        Account wallet = context.AccountService.Create(AccountKind.Cash, "Ví", 500_000m);
+        Category food = context.CategoryService.Create("Ăn uống", CategoryKind.Expense);
+        context.BudgetService.Create(food.Id, 2026, 10, limit: 100_000m);
+        var observer = new RecordingObserver();
+        context.BudgetMonitor.Subscribe(observer);
+
+        // Act + Assert: lỗi lưu được báo lên, không có gì được ghi và không phát cảnh báo ngân sách.
+        Assert.Throws<RepositoryException>(() => context.TransactionService.AddExpense(
+            ServiceTestContext.SomeDay, 200_000m, wallet.Id, food.Id));
+
+        Assert.Equal(1, failing.Attempts);
+        Assert.Empty(context.Transactions.GetAll());
+        Assert.Empty(observer.Alerts);
     }
 
     [Fact]

@@ -1,7 +1,8 @@
+using Microsoft.Data.SqlClient;
 using PersonalFinance.Domain.Exceptions;
 using PersonalFinance.Domain.Investments.CostBasis;
 using PersonalFinance.Infrastructure.Configuration;
-using PersonalFinance.Infrastructure.Persistence;
+using PersonalFinance.Infrastructure.Persistence.SqlServer;
 using PersonalFinance.Infrastructure.Time;
 using PersonalFinance.Services;
 using PersonalFinance.Services.Alerts;
@@ -46,16 +47,17 @@ internal static class Program
     {
         // 1. Cấu hình và kho dữ liệu (tầng Infrastructure).
         AppConfig config = AppConfigLoader.Load(AppContext.BaseDirectory);
-        JsonDataStore store = JsonDataStore.Open(config.DataDirectory);
+        string scriptsDirectory = Path.Combine(AppContext.BaseDirectory, "Database");
+        SqlServerDataStore store = SqlServerDataStore.Open(config.ConnectionString, scriptsDirectory, config.SeedSampleData);
         DisplayText.CurrencyCode = config.CurrencyCode;
         var clock = new SystemClock();
 
-        // 2. Các service (tầng Services) chỉ nhận interface IRepository, không biết kho là JSON.
+        // 2. Các service (tầng Services) chỉ nhận interface IRepository/IUnitOfWork, không biết kho là SQL Server.
         var budgetMonitor = new BudgetMonitor(store.Budgets, store.Transactions);
         var accountService = new AccountService(store.Accounts, store.Transactions, store.Trades);
         var categoryService = new CategoryService(store.Categories, store.Transactions, store.Budgets);
         var transactionService = new TransactionService(
-            store.Accounts, store.Categories, store.Transactions, budgetMonitor, clock);
+            store.Accounts, store.Categories, store.Transactions, budgetMonitor, clock, store.UnitOfWork);
         var budgetService = new BudgetService(
             store.Budgets, store.Categories, store.Transactions, config.BudgetWarningThreshold);
 
@@ -63,7 +65,8 @@ internal static class Program
         ICostBasisStrategy[] strategies = config.UsesFifoByDefault
             ? [new FifoCostStrategy(), new AverageCostStrategy()]
             : [new AverageCostStrategy(), new FifoCostStrategy()];
-        var portfolioService = new PortfolioService(store.Holdings, store.Trades, store.Accounts, strategies, clock);
+        var portfolioService = new PortfolioService(
+            store.Holdings, store.Trades, store.Accounts, strategies, clock, store.UnitOfWork);
         var reportService = new ReportService(store.Accounts, store.Transactions, store.Holdings, store.Trades);
 
         categoryService.CreateDefaultsIfEmpty();
@@ -77,7 +80,14 @@ internal static class Program
             portfolioService,
             reportService,
             budgetMonitor,
-            config.DataDirectory);
+            DescribeDatabase(config.ConnectionString));
+    }
+
+    /// <summary>Mô tả ngắn CSDL đang dùng để hiện trên thanh trạng thái, ví dụ "(localdb)\MSSQLLocalDB / PersonalFinance".</summary>
+    private static string DescribeDatabase(string connectionString)
+    {
+        var builder = new SqlConnectionStringBuilder(connectionString);
+        return $"{builder.DataSource} / {builder.InitialCatalog}";
     }
 
     private static void ShowUnexpectedError(Exception? exception)

@@ -1,0 +1,165 @@
+-- =====================================================================
+-- Schema CSDL: Quản lý tài chính cá nhân và danh mục đầu tư (SQL Server)
+-- Chạy được nhiều lần: bảng/chỉ mục nào đã có thì bỏ qua.
+-- Chương trình tự chạy file này khi khởi động (DatabaseInitializer).
+-- Dòng "GO" chỉ là dấu ngăn cách các khối lệnh, không phải lệnh T-SQL.
+-- =====================================================================
+
+-- 1. Tài khoản tiền. Một bảng cho cả 4 loại (cột Kind phân biệt loại);
+--    cột riêng của từng loại được phép NULL và bị ràng buộc bằng CHECK.
+IF OBJECT_ID(N'dbo.Accounts', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Accounts
+    (
+        Id          UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_Accounts PRIMARY KEY,
+        Kind        NVARCHAR(20)     NOT NULL,
+        Name        NVARCHAR(100)    NOT NULL,
+        Balance     DECIMAL(19, 4)   NOT NULL,
+        BankName    NVARCHAR(100)    NULL,
+        CreditLimit DECIMAL(19, 4)   NULL,
+        CONSTRAINT CK_Accounts_Kind CHECK (Kind IN (N'Cash', N'Bank', N'Credit', N'EWallet')),
+        CONSTRAINT CK_Accounts_Name CHECK (LEN(Name) > 0),
+        -- Chỉ tài khoản ngân hàng mới có (và bắt buộc có) tên ngân hàng.
+        CONSTRAINT CK_Accounts_BankName CHECK (
+            (Kind = N'Bank' AND BankName IS NOT NULL) OR (Kind <> N'Bank' AND BankName IS NULL)),
+        -- Chỉ thẻ tín dụng mới có (và bắt buộc có) hạn mức dương.
+        CONSTRAINT CK_Accounts_CreditLimit CHECK (
+            (Kind = N'Credit' AND CreditLimit > 0) OR (Kind <> N'Credit' AND CreditLimit IS NULL)),
+        -- Bất biến số dư: không âm, riêng thẻ tín dụng được âm tới hạn mức.
+        CONSTRAINT CK_Accounts_Balance CHECK (
+            Balance >= 0 OR (Kind = N'Credit' AND Balance >= -CreditLimit))
+    );
+END
+GO
+
+-- 2. Danh mục thu/chi. Không trùng tên trong cùng một nhóm.
+IF OBJECT_ID(N'dbo.Categories', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Categories
+    (
+        Id   UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_Categories PRIMARY KEY,
+        Name NVARCHAR(100)    NOT NULL,
+        Kind NVARCHAR(10)     NOT NULL,
+        CONSTRAINT CK_Categories_Kind CHECK (Kind IN (N'Income', N'Expense')),
+        CONSTRAINT CK_Categories_Name CHECK (LEN(Name) > 0),
+        CONSTRAINT UQ_Categories_Kind_Name UNIQUE (Kind, Name)
+    );
+END
+GO
+
+-- 3. Giao dịch thu / chi / chuyển khoản. Một bảng cho cả 3 loại;
+--    CHECK bảo đảm mỗi loại có đúng các cột cần thiết.
+IF OBJECT_ID(N'dbo.Transactions', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Transactions
+    (
+        Id          UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_Transactions PRIMARY KEY,
+        Kind        NVARCHAR(10)     NOT NULL,
+        [Date]      DATE             NOT NULL,
+        Amount      DECIMAL(19, 4)   NOT NULL,
+        AccountId   UNIQUEIDENTIFIER NOT NULL
+            CONSTRAINT FK_Transactions_Account REFERENCES dbo.Accounts (Id),
+        CategoryId  UNIQUEIDENTIFIER NULL
+            CONSTRAINT FK_Transactions_Category REFERENCES dbo.Categories (Id),
+        ToAccountId UNIQUEIDENTIFIER NULL
+            CONSTRAINT FK_Transactions_ToAccount REFERENCES dbo.Accounts (Id),
+        Note        NVARCHAR(500)    NOT NULL CONSTRAINT DF_Transactions_Note DEFAULT (N''),
+        CONSTRAINT CK_Transactions_Kind CHECK (Kind IN (N'Income', N'Expense', N'Transfer')),
+        CONSTRAINT CK_Transactions_Amount CHECK (Amount > 0),
+        CONSTRAINT CK_Transactions_Shape CHECK (
+            (Kind IN (N'Income', N'Expense') AND CategoryId IS NOT NULL AND ToAccountId IS NULL)
+            OR (Kind = N'Transfer' AND CategoryId IS NULL AND ToAccountId IS NOT NULL AND ToAccountId <> AccountId))
+    );
+END
+GO
+
+-- Chỉ mục cho các truy vấn lọc theo ngày, theo tài khoản, theo danh mục.
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Transactions_Date')
+    CREATE INDEX IX_Transactions_Date ON dbo.Transactions ([Date]);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Transactions_AccountId')
+    CREATE INDEX IX_Transactions_AccountId ON dbo.Transactions (AccountId);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Transactions_CategoryId')
+    CREATE INDEX IX_Transactions_CategoryId ON dbo.Transactions (CategoryId);
+GO
+
+-- 4. Ngân sách tháng cho một danh mục chi. Mỗi danh mục chỉ có một ngân sách mỗi tháng.
+IF OBJECT_ID(N'dbo.Budgets', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Budgets
+    (
+        Id               UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_Budgets PRIMARY KEY,
+        CategoryId       UNIQUEIDENTIFIER NOT NULL
+            CONSTRAINT FK_Budgets_Category REFERENCES dbo.Categories (Id),
+        [Year]           INT              NOT NULL,
+        [Month]          INT              NOT NULL,
+        [Limit]          DECIMAL(19, 4)   NOT NULL,
+        WarningThreshold DECIMAL(5, 4)    NOT NULL,
+        CONSTRAINT CK_Budgets_Year CHECK ([Year] BETWEEN 1 AND 9999),
+        CONSTRAINT CK_Budgets_Month CHECK ([Month] BETWEEN 1 AND 12),
+        CONSTRAINT CK_Budgets_Limit CHECK ([Limit] > 0),
+        CONSTRAINT CK_Budgets_WarningThreshold CHECK (WarningThreshold > 0 AND WarningThreshold <= 1),
+        CONSTRAINT UQ_Budgets_Category_Period UNIQUE (CategoryId, [Year], [Month])
+    );
+END
+GO
+
+-- 5. Tài sản đầu tư đang theo dõi (cổ phiếu, chứng chỉ quỹ, vàng) và giá hiện tại.
+IF OBJECT_ID(N'dbo.Holdings', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Holdings
+    (
+        Id           UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_Holdings PRIMARY KEY,
+        AssetKind    NVARCHAR(10)     NOT NULL,
+        Symbol       NVARCHAR(20)     NOT NULL,
+        Name         NVARCHAR(100)    NOT NULL,
+        CurrentPrice DECIMAL(28, 10)  NOT NULL,
+        CONSTRAINT CK_Holdings_AssetKind CHECK (AssetKind IN (N'Stock', N'Fund', N'Gold')),
+        CONSTRAINT CK_Holdings_CurrentPrice CHECK (CurrentPrice > 0),
+        CONSTRAINT UQ_Holdings_Symbol UNIQUE (Symbol)
+    );
+END
+GO
+
+-- 6. Các lô mua còn nắm giữ của một tài sản. Lô thuộc hẳn về tài sản (quan hệ hợp thành):
+--    xoá tài sản thì các lô của nó bị xoá theo (ON DELETE CASCADE).
+IF OBJECT_ID(N'dbo.Lots', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Lots
+    (
+        Id        INT IDENTITY(1, 1) NOT NULL CONSTRAINT PK_Lots PRIMARY KEY,
+        HoldingId UNIQUEIDENTIFIER   NOT NULL
+            CONSTRAINT FK_Lots_Holding REFERENCES dbo.Holdings (Id) ON DELETE CASCADE,
+        [Date]    DATE               NOT NULL,
+        Quantity  DECIMAL(19, 4)     NOT NULL,
+        UnitCost  DECIMAL(28, 10)    NOT NULL,
+        CONSTRAINT CK_Lots_Quantity CHECK (Quantity > 0),
+        CONSTRAINT CK_Lots_UnitCost CHECK (UnitCost > 0)
+    );
+END
+GO
+
+-- 7. Lệnh mua/bán: bảng liên kết nhiều–nhiều giữa Tài khoản và Tài sản,
+--    có thuộc tính riêng (ngày, số lượng, giá, lãi/lỗ đã thực hiện).
+IF OBJECT_ID(N'dbo.Trades', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Trades
+    (
+        Id             UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_Trades PRIMARY KEY,
+        [Date]         DATE             NOT NULL,
+        Side           NVARCHAR(4)      NOT NULL,
+        HoldingId      UNIQUEIDENTIFIER NOT NULL
+            CONSTRAINT FK_Trades_Holding REFERENCES dbo.Holdings (Id),
+        AccountId      UNIQUEIDENTIFIER NOT NULL
+            CONSTRAINT FK_Trades_Account REFERENCES dbo.Accounts (Id),
+        Quantity       DECIMAL(19, 4)   NOT NULL,
+        UnitPrice      DECIMAL(28, 10)  NOT NULL,
+        RealizedProfit DECIMAL(19, 4)   NOT NULL CONSTRAINT DF_Trades_RealizedProfit DEFAULT (0),
+        CONSTRAINT CK_Trades_Side CHECK (Side IN (N'Buy', N'Sell')),
+        CONSTRAINT CK_Trades_Quantity CHECK (Quantity > 0),
+        CONSTRAINT CK_Trades_UnitPrice CHECK (UnitPrice > 0),
+        CONSTRAINT CK_Trades_BuyHasNoProfit CHECK (Side = N'Sell' OR RealizedProfit = 0)
+    );
+END
+GO

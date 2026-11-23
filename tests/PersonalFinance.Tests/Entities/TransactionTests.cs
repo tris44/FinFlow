@@ -131,6 +131,8 @@ public class TransactionTests
         Assert.Equal("Ví", transfer.CounterpartyName);
         Assert.Same(_food, expense.Category);
         Assert.Null(transfer.Category);
+        Assert.Same(wallet, transfer.DestinationAccount);
+        Assert.Null(expense.DestinationAccount);
     }
 
     [Fact]

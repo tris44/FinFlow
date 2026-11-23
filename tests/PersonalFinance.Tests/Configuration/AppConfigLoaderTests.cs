@@ -18,22 +18,24 @@ public sealed class AppConfigLoaderTests : IDisposable
     }
 
     [Fact]
-    public void Load_WhenFileMissing_ReturnsDefaultsWithAbsoluteDataDirectory()
+    public void Load_WhenFileMissing_ReturnsDefaults()
     {
         AppConfig config = AppConfigLoader.Load(_directory);
 
-        Assert.Equal(Path.Combine(_directory, "data"), config.DataDirectory);
+        Assert.Equal(AppConfig.DefaultConnectionString, config.ConnectionString);
+        Assert.True(config.SeedSampleData);
         Assert.Equal("VND", config.CurrencyCode);
         Assert.Equal(0.8m, config.BudgetWarningThreshold);
     }
 
     [Fact]
-    public void Load_WhenFileValid_ReadsValuesAndResolvesRelativePath()
+    public void Load_WhenFileValid_ReadsValues()
     {
         WriteConfig("""
             {
               // chú thích được phép
-              "dataDirectory": "my-data",
+              "connectionString": "  Server=MAY-CHAM\\SQLEXPRESS;Database=TaiChinh;Integrated Security=true  ",
+              "SeedSampleData": false,
               "CurrencyCode": "USD",
               "BudgetWarningThreshold": 0.5,
             }
@@ -41,26 +43,16 @@ public sealed class AppConfigLoaderTests : IDisposable
 
         AppConfig config = AppConfigLoader.Load(_directory);
 
-        Assert.Equal(Path.Combine(_directory, "my-data"), config.DataDirectory);
+        Assert.Equal(@"Server=MAY-CHAM\SQLEXPRESS;Database=TaiChinh;Integrated Security=true", config.ConnectionString);
+        Assert.False(config.SeedSampleData);
         Assert.Equal("USD", config.CurrencyCode);
         Assert.Equal(0.5m, config.BudgetWarningThreshold);
     }
 
     [Fact]
-    public void Load_WhenDataDirectoryAbsolute_KeepsIt()
-    {
-        string absolute = Path.Combine(_directory, "elsewhere");
-        WriteConfig($$"""{ "DataDirectory": {{System.Text.Json.JsonSerializer.Serialize(absolute)}} }""");
-
-        AppConfig config = AppConfigLoader.Load(_directory);
-
-        Assert.Equal(absolute, config.DataDirectory);
-    }
-
-    [Fact]
     public void Load_WhenJsonMalformed_ThrowsAppConfigException()
     {
-        WriteConfig("{ \"DataDirectory\": ");
+        WriteConfig("{ \"ConnectionString\": ");
 
         Assert.Throws<AppConfigException>(() => AppConfigLoader.Load(_directory));
     }
@@ -77,6 +69,14 @@ public sealed class AppConfigLoaderTests : IDisposable
     }
 
     [Fact]
+    public void Load_WhenConnectionStringBlank_ThrowsAppConfigException()
+    {
+        WriteConfig("""{ "ConnectionString": "   " }""");
+
+        Assert.Throws<AppConfigException>(() => AppConfigLoader.Load(_directory));
+    }
+
+    [Fact]
     public void Load_ReadsCostBasisMethod_AndRejectsUnknownValue()
     {
         Assert.False(AppConfigLoader.Load(_directory).UsesFifoByDefault);
@@ -85,14 +85,6 @@ public sealed class AppConfigLoaderTests : IDisposable
         Assert.True(AppConfigLoader.Load(_directory).UsesFifoByDefault);
 
         WriteConfig("""{ "CostBasisMethod": "Lifo" }""");
-        Assert.Throws<AppConfigException>(() => AppConfigLoader.Load(_directory));
-    }
-
-    [Fact]
-    public void Load_WhenDataDirectoryBlank_ThrowsAppConfigException()
-    {
-        WriteConfig("""{ "DataDirectory": "   " }""");
-
         Assert.Throws<AppConfigException>(() => AppConfigLoader.Load(_directory));
     }
 

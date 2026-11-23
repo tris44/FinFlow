@@ -2,6 +2,8 @@ using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Exceptions;
 using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Investments.CostBasis;
+using PersonalFinance.Domain.Repositories;
+using PersonalFinance.Tests.Fakes;
 using PersonalFinance.Services;
 
 namespace PersonalFinance.Tests.Services;
@@ -125,6 +127,21 @@ public class PortfolioServiceTests
         Assert.Equal(9_000_000m, _bank.Balance);
         Assert.Equal(100m, _fpt.Quantity);
         Assert.Single(Service.GetTrades());
+    }
+
+    [Fact]
+    public void Buy_WhenSavingFails_ReportsError()
+    {
+        var failing = new FailingUnitOfWork();
+        var context = new ServiceTestContext(failing);
+        Account bank = context.AccountService.Create(AccountKind.Bank, "Đầu tư", 10_000_000m, bankName: "BIDV");
+        Holding fpt = context.PortfolioService.AddAsset(AssetKind.Stock, "FPT", "FPT Corp", 30_000m);
+
+        Assert.Throws<RepositoryException>(
+            () => context.PortfolioService.Buy(fpt.Id, bank.Id, January, 100m, 10_000m));
+
+        Assert.Equal(1, failing.Attempts);
+        Assert.Empty(context.PortfolioService.GetTrades());
     }
 
     [Fact]

@@ -5,8 +5,9 @@ using PersonalFinance.Infrastructure.Persistence;
 namespace PersonalFinance.Tests.Persistence;
 
 /// <summary>
-/// Bộ test chung cho mọi loại kho. Hai lớp con bên dưới chạy đúng các test này
-/// trên kho bộ nhớ và kho JSON: kho nào cũng phải giữ cùng một hợp đồng IRepository.
+/// Bộ test chung cho mọi loại kho: kho nào cũng phải giữ cùng một hợp đồng IRepository.
+/// Lớp con bên dưới chạy các test này trên kho bộ nhớ; kho SQL Server sẽ có lớp con riêng
+/// trong bộ integration test (cần CSDL thật).
 /// </summary>
 public abstract class RepositoryContractTests
 {
@@ -97,24 +98,5 @@ public class InMemoryRepositoryTests : RepositoryContractTests
     protected override IRepository<Category> CreateRepository()
     {
         return new InMemoryRepository<Category>();
-    }
-}
-
-public class JsonRepositoryTests : RepositoryContractTests, IDisposable
-{
-    private readonly string _directory =
-        Path.Combine(Path.GetTempPath(), "PersonalFinanceTests", Guid.NewGuid().ToString("N"));
-
-    public void Dispose()
-    {
-        if (Directory.Exists(_directory))
-        {
-            Directory.Delete(_directory, recursive: true);
-        }
-    }
-
-    protected override IRepository<Category> CreateRepository()
-    {
-        return JsonDataStore.Open(_directory).Categories;
     }
 }

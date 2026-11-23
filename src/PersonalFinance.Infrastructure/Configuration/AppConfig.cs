@@ -6,8 +6,15 @@ namespace PersonalFinance.Infrastructure.Configuration;
 /// </summary>
 public sealed record AppConfig
 {
-    /// <summary>Thư mục chứa file dữ liệu. Sau khi nạp luôn là đường dẫn tuyệt đối.</summary>
-    public string DataDirectory { get; init; } = "data";
+    public const string DefaultConnectionString =
+        @"Server=(localdb)\MSSQLLocalDB;Database=PersonalFinance;Integrated Security=true;"
+        + "TrustServerCertificate=true;Connect Timeout=60";
+
+    /// <summary>Chuỗi kết nối tới SQL Server. Đổi máy chủ CSDL chỉ cần sửa dòng này trong appsettings.json.</summary>
+    public string ConnectionString { get; init; } = DefaultConnectionString;
+
+    /// <summary>Có nạp dữ liệu mẫu (Database/02_seed.sql) khi CSDL còn trống hay không.</summary>
+    public bool SeedSampleData { get; init; } = true;
 
     /// <summary>Mã tiền tệ hiển thị (hệ thống chỉ hỗ trợ một loại tiền).</summary>
     public string CurrencyCode { get; init; } = "VND";

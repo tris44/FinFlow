@@ -1,6 +1,6 @@
 # Kịch bản demo (khoảng 7 phút)
 
-Chuẩn bị: chạy bản đóng gói trong thư mục `publish`, `appsettings.json` đặt `"DataDirectory": "sample-data"`.
+Chuẩn bị: máy đã có SQL Server Express LocalDB; chạy bản đóng gói trong thư mục `publish`. Lần chạy đầu chương trình tự tạo CSDL và nạp dữ liệu mẫu.
 Dữ liệu mẫu thuộc tháng 10 và 11/2026; ở tab Ngân sách và Báo cáo chọn tháng 11, năm 2026.
 
 | # | Thao tác | Điều cần chỉ ra | Tiêu chí |
@@ -14,10 +14,10 @@ Dữ liệu mẫu thuộc tháng 10 và 11/2026; ở tab Ngân sách và Báo c�
 | 7 | Chọn FPT, bấm Bán 1000 cổ phiếu | Bị từ chối: chỉ đang nắm giữ 150 | 3 |
 | 8 | Ô "Giá vốn" chọn FIFO, bán 50 FPT giá 120.000; xem tab Lịch sử đầu tư | Lãi 1.250.000 theo FIFO (lô cũ nhất giá 95.000). Nếu chọn bình quân thì lãi là 750.000. Đổi cách tính lúc chạy mà không sửa `Holding` | 9, 11 (Strategy) |
 | 9 | Tab Báo cáo, tháng 11/2026 | Tổng thu, tổng chi, chi theo danh mục, tài sản ròng | 1 |
-| 10 | Đóng chương trình, mở lại | Dữ liệu còn nguyên (kho JSON) | 16 |
-| 11 | Mở `appsettings.json` bằng Notepad, đổi `DataDirectory` thành `data`, mở lại | Chương trình dùng thư mục dữ liệu khác mà không build lại | 17, 19 |
-| 12 | (Nếu được hỏi) Mở `sample-data\accounts.json`, xoá vài ký tự, mở chương trình | Hộp thoại báo file sai định dạng, chương trình thoát êm | 19 |
-| 13 | Chạy `dotnet test` trong thư mục mã nguồn | 159 test đều qua | 18 |
+| 10 | Đóng chương trình, mở lại | Dữ liệu còn nguyên (SQL Server) | 16 |
+| 11 | Mở `appsettings.json` bằng Notepad, đổi `Database=PersonalFinance` thành `Database=PersonalFinanceDemo`, mở lại | Chương trình tự tạo CSDL mới và nạp dữ liệu mẫu, không build lại | 17, 19 |
+| 12 | (Nếu được hỏi) Sửa chuỗi kết nối thành tên máy chủ không tồn tại, mở chương trình | Hộp thoại báo không kết nối được SQL Server kèm hướng dẫn, chương trình thoát êm | 19 |
+| 13 | Chạy `dotnet test` trong thư mục mã nguồn | toàn bộ test đều qua | 18 |
 | 14 | Chạy `git log --oneline` | Lịch sử commit theo từng milestone, có tag v1.0 và v1.1 | 20 |
 
 ## Mở rộng trực tiếp trên code (tiêu chí 12)

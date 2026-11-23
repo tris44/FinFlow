@@ -42,6 +42,9 @@ public abstract class Transaction : IEntity
     /// <summary>Tài khoản chính: nơi nhận tiền (thu), bị trừ tiền (chi) hoặc tài khoản nguồn (chuyển khoản).</summary>
     public abstract Account MainAccount { get; }
 
+    /// <summary>Tài khoản đích; chỉ chuyển khoản mới có nên mặc định là null.</summary>
+    public virtual Account? DestinationAccount => null;
+
     /// <summary>Danh mục thu/chi; chuyển khoản không có danh mục nên mặc định là null.</summary>
     public virtual Category? Category => null;
 

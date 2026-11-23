@@ -1,0 +1,50 @@
+using PersonalFinance.Infrastructure.Persistence.SqlServer;
+
+namespace PersonalFinance.Tests.Persistence;
+
+/// <summary>Kiểm tra cách tách script SQL thành các khối lệnh (không cần CSDL thật).</summary>
+public class DatabaseScriptTests
+{
+    [Fact]
+    public void SplitBatches_SplitsOnGoLines_AndSkipsCommentOnlyBlocks()
+    {
+        const string script = """
+            -- chỉ có chú thích
+            GO
+            CREATE TABLE A (Id INT);
+            go
+              GO  
+            INSERT INTO A VALUES (1); -- GO ở cuối dòng này không phải dấu ngăn
+            GO
+            """;
+
+        IReadOnlyList<string> batches = DatabaseInitializer.SplitBatches(script);
+
+        Assert.Equal(2, batches.Count);
+        Assert.Equal("CREATE TABLE A (Id INT);", batches[0]);
+        Assert.StartsWith("INSERT INTO A VALUES (1);", batches[1]);
+    }
+
+    [Fact]
+    public void SchemaAndSeedScripts_ShipWithTheSolution()
+    {
+        string root = FindSolutionRoot();
+
+        string schema = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.SchemaFileName));
+        string seed = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.SeedFileName));
+
+        Assert.Equal(7, DatabaseInitializer.SplitBatches(schema).Count(batch => batch.Contains("CREATE TABLE")));
+        Assert.True(seed.Split("INSERT INTO").Length - 1 >= 60, "Dữ liệu mẫu phải có ít nhất 60 bản ghi.");
+    }
+
+    private static string FindSolutionRoot()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "PersonalFinance.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("Không tìm thấy thư mục solution.");
+    }
+}

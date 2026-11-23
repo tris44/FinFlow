@@ -25,13 +25,13 @@ public partial class MainForm : Form, IBudgetObserver
         PortfolioService portfolioService,
         ReportService reportService,
         BudgetMonitor budgetMonitor,
-        string dataDirectory)
+        string databaseDescription)
     {
         ArgumentNullException.ThrowIfNull(budgetMonitor);
         _budgetMonitor = budgetMonitor;
 
         InitializeComponent();
-        dataDirectoryStatusLabel.Text = $"Dữ liệu: {dataDirectory}";
+        dataDirectoryStatusLabel.Text = $"CSDL: {databaseDescription}";
         statusStrip.Items.Add(_alertStatusLabel);
 
         AddTab("Tài khoản", new AccountsView(accountService));

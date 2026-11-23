@@ -15,6 +15,7 @@ public class PortfolioService
     private readonly IRepository<Trade> _trades;
     private readonly IRepository<Account> _accounts;
     private readonly IClock _clock;
+    private readonly IUnitOfWork _unitOfWork;
 
     /// <param name="strategies">Các cách tính giá vốn được hỗ trợ; phần tử đầu là cách mặc định.</param>
     public PortfolioService(
@@ -22,7 +23,8 @@ public class PortfolioService
         IRepository<Trade> trades,
         IRepository<Account> accounts,
         IReadOnlyList<ICostBasisStrategy> strategies,
-        IClock clock)
+        IClock clock,
+        IUnitOfWork unitOfWork)
     {
         ArgumentNullException.ThrowIfNull(strategies);
 
@@ -35,6 +37,7 @@ public class PortfolioService
         _trades = trades;
         _accounts = accounts;
         _clock = clock;
+        _unitOfWork = unitOfWork;
         AvailableStrategies = strategies;
         Strategy = strategies[0];
     }
@@ -160,10 +163,14 @@ public class PortfolioService
         _holdings.Remove(holdingId);
     }
 
+    /// <summary>Lưu vị thế (kèm các lô), số dư tài khoản và lệnh trong cùng một giao dịch CSDL.</summary>
     private void Save(Holding holding, Account account, Trade trade)
     {
-        _holdings.Update(holding);
-        _accounts.Update(account);
-        _trades.Add(trade);
+        _unitOfWork.Execute(() =>
+        {
+            _holdings.Update(holding);
+            _accounts.Update(account);
+            _trades.Add(trade);
+        });
     }
 }

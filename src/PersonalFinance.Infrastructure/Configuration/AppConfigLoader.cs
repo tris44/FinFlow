@@ -17,6 +17,7 @@ public static class AppConfigLoader
     /// <summary>
     /// Nạp cấu hình từ <paramref name="baseDirectory"/>/<paramref name="fileName"/>.
     /// Thiếu file thì dùng giá trị mặc định; file hỏng hoặc giá trị sai thì ném <see cref="AppConfigException"/>.
+    /// Chuỗi kết nối chỉ được kiểm tra không rỗng ở đây; kiểm tra chi tiết xảy ra khi kết nối CSDL.
     /// </summary>
     public static AppConfig Load(string baseDirectory, string fileName = DefaultFileName)
     {
@@ -29,7 +30,7 @@ public static class AppConfigLoader
         Validate(config, path);
         ValidateCostBasisMethod(config, path);
 
-        return config with { DataDirectory = ResolveDirectory(baseDirectory, config.DataDirectory) };
+        return config with { ConnectionString = config.ConnectionString.Trim() };
     }
 
     private static AppConfig ReadFile(string path)
@@ -48,9 +49,9 @@ public static class AppConfigLoader
 
     private static void Validate(AppConfig config, string path)
     {
-        if (string.IsNullOrWhiteSpace(config.DataDirectory))
+        if (string.IsNullOrWhiteSpace(config.ConnectionString))
         {
-            throw new AppConfigException($"'{nameof(AppConfig.DataDirectory)}' trong '{path}' không được để trống.");
+            throw new AppConfigException($"'{nameof(AppConfig.ConnectionString)}' trong '{path}' không được để trống.");
         }
 
         if (string.IsNullOrWhiteSpace(config.CurrencyCode))
@@ -77,13 +78,4 @@ public static class AppConfigLoader
         }
     }
 
-    /// <summary>
-    /// Đổi đường dẫn cấu hình thành tuyệt đối. Đường dẫn tương đối được tính từ thư mục chứa
-    /// chương trình (không phải thư mục làm việc hiện tại), và cho phép biến môi trường như %LOCALAPPDATA%.
-    /// </summary>
-    private static string ResolveDirectory(string baseDirectory, string configured)
-    {
-        string expanded = Environment.ExpandEnvironmentVariables(configured.Trim());
-        return Path.GetFullPath(Path.Combine(baseDirectory, expanded));
-    }
 }

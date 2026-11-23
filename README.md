@@ -1,6 +1,6 @@
 # Quản lý tài chính cá nhân và danh mục đầu tư
 
-Bài tập cuối kỳ. Ứng dụng desktop C# WinForms, kiến trúc 4 tầng, lưu dữ liệu bằng file JSON.
+Bài tập cuối kỳ. Ứng dụng desktop C# WinForms, kiến trúc 4 tầng, lưu dữ liệu bằng SQL Server (mặc định SQL Server Express LocalDB).
 
 ## Chức năng
 
@@ -16,6 +16,7 @@ Bài tập cuối kỳ. Ứng dụng desktop C# WinForms, kiến trúc 4 tầng,
 ## Yêu cầu
 
 - Windows 10 trở lên (64-bit)
+- SQL Server Express LocalDB (cài kèm Visual Studio, thành phần "SQL Server Express LocalDB"); kiểm tra bằng lệnh `sqllocaldb info`
 - Để build từ mã nguồn: .NET SDK 10.0
 - Để chạy bản đóng gói: không cần cài thêm gì
 
@@ -33,7 +34,7 @@ dotnet run --project src/PersonalFinance.WinForms
 publish.cmd
 ```
 
-Lệnh này tạo thư mục `publish` chứa `PersonalFinance.WinForms.exe`, `appsettings.json` và thư mục `sample-data`.
+Lệnh này tạo thư mục `publish` chứa `PersonalFinance.WinForms.exe`, `appsettings.json` và thư mục `Database` (script tạo bảng và dữ liệu mẫu).
 Chép cả thư mục `publish` sang máy khác rồi chạy file `.exe`. Lần đóng gói đầu tiên cần mạng để tải bộ thư viện chạy của .NET.
 
 ## Cấu hình
@@ -42,21 +43,23 @@ File `appsettings.json` nằm cạnh file `.exe`. Sửa bằng Notepad, không c
 
 | Khoá | Ý nghĩa | Mặc định |
 |---|---|---|
-| `DataDirectory` | Thư mục dữ liệu. Tương đối thì tính từ thư mục chứa `.exe`; cho phép biến môi trường như `%LOCALAPPDATA%\PersonalFinance` | `data` |
+| `ConnectionString` | Chuỗi kết nối SQL Server; đổi máy chủ CSDL chỉ cần sửa dòng này | LocalDB, CSDL `PersonalFinance` |
+| `SeedSampleData` | Nạp dữ liệu mẫu khi CSDL còn trống | `true` |
 | `CurrencyCode` | Mã tiền tệ hiển thị | `VND` |
 | `BudgetWarningThreshold` | Tỉ lệ ngân sách đã dùng thì cảnh báo, trong (0, 1] | `0.8` |
 | `CostBasisMethod` | Cách tính giá vốn mặc định: `Average` hoặc `Fifo` | `Average` |
 
-## Dữ liệu mẫu
+## Cơ sở dữ liệu và dữ liệu mẫu
 
-Thư mục `sample-data` có sẵn 5 tài khoản, 22 giao dịch của tháng 10 và 11/2026, 4 ngân sách tháng 11/2026,
-3 tài sản đầu tư và 5 lệnh mua bán. Để dùng, sửa `appsettings.json`:
+Lần chạy đầu, chương trình tự:
 
-```
-"DataDirectory": "sample-data"
-```
+1. tạo CSDL (tên lấy từ `Database=` trong chuỗi kết nối) nếu chưa có;
+2. chạy `Database/01_schema.sql` để tạo 7 bảng: `Accounts`, `Categories`, `Transactions`, `Budgets`, `Holdings`, `Lots`, `Trades`;
+3. nếu CSDL còn trống và `SeedSampleData` là `true`, chạy `Database/02_seed.sql` để nạp 73 bản ghi mẫu
+   (5 tài khoản, 9 danh mục, 38 giao dịch tháng 9–11/2026, 8 ngân sách, 3 tài sản, 4 lô, 6 lệnh mua bán).
 
-Để quay về dữ liệu trống, đổi lại thành `"data"`.
+Muốn bắt đầu lại từ dữ liệu mẫu: đổi tên CSDL trong chuỗi kết nối, hoặc xoá CSDL bằng
+SQL Server Object Explorer trong Visual Studio rồi chạy lại chương trình.
 
 ## Cấu trúc mã nguồn
 
@@ -64,12 +67,10 @@ Thư mục `sample-data` có sẵn 5 tài khoản, 22 giao dịch của tháng 1
 |---|---|---|
 | `src/PersonalFinance.Domain` | Nghiệp vụ: thực thể, quy tắc, interface, Factory, Strategy | không project nào |
 | `src/PersonalFinance.Services` | Use case: điều phối các thực thể; Observer cảnh báo ngân sách | Domain |
-| `src/PersonalFinance.Infrastructure` | Lưu trữ JSON, cấu hình | Domain |
+| `src/PersonalFinance.Infrastructure` | Lưu trữ SQL Server (ADO.NET, câu lệnh có tham số), cấu hình | Domain |
 | `src/PersonalFinance.WinForms` | Giao diện và composition root (`Program.cs`) | Domain, Services, Infrastructure |
 | `tests/PersonalFinance.Tests` | Kiểm thử (xUnit) | Domain, Services, Infrastructure |
 
-Dữ liệu được lưu thành 6 file trong thư mục dữ liệu: `accounts.json`, `categories.json`, `transactions.json`,
-`budgets.json`, `holdings.json`, `trades.json`.
 
 ## Mẫu thiết kế
 

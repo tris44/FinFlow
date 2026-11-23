@@ -14,19 +14,22 @@ public class TransactionService
     private readonly IRepository<Transaction> _transactions;
     private readonly BudgetMonitor _budgetMonitor;
     private readonly IClock _clock;
+    private readonly IUnitOfWork _unitOfWork;
 
     public TransactionService(
         IRepository<Account> accounts,
         IRepository<Category> categories,
         IRepository<Transaction> transactions,
         BudgetMonitor budgetMonitor,
-        IClock clock)
+        IClock clock,
+        IUnitOfWork unitOfWork)
     {
         _accounts = accounts;
         _categories = categories;
         _transactions = transactions;
         _budgetMonitor = budgetMonitor;
         _clock = clock;
+        _unitOfWork = unitOfWork;
     }
 
     /// <summary>Mọi giao dịch, mới nhất đứng trước.</summary>
@@ -72,8 +75,13 @@ public class TransactionService
         Transaction transaction = _transactions.Require(transactionId, "giao dịch");
 
         transaction.Revert();
-        _transactions.Remove(transactionId);
-        SaveAffectedAccounts(transaction);
+
+        // Xoá giao dịch và lưu số dư hoàn lại phải cùng thành công hoặc cùng không xảy ra.
+        _unitOfWork.Execute(() =>
+        {
+            _transactions.Remove(transactionId);
+            SaveAffectedAccounts(transaction);
+        });
     }
 
     /// <summary>
@@ -85,11 +93,15 @@ public class TransactionService
         // 1. Thực hiện: nếu vi phạm quy tắc (không đủ tiền...) thì ngoại lệ ném ra ở đây, chưa có gì được lưu.
         transaction.Apply();
 
-        // 2. Lưu giao dịch và số dư mới của các tài khoản liên quan.
-        _transactions.Add(transaction);
-        SaveAffectedAccounts(transaction);
+        // 2. Lưu giao dịch và số dư mới trong CÙNG MỘT giao dịch CSDL:
+        //    nếu lưu số dư hỏng giữa chừng thì giao dịch vừa thêm cũng bị huỷ (rollback).
+        _unitOfWork.Execute(() =>
+        {
+            _transactions.Add(transaction);
+            SaveAffectedAccounts(transaction);
+        });
 
-        // 3. Báo cho bộ theo dõi ngân sách.
+        // 3. Chỉ khi đã lưu thành công mới báo cho bộ theo dõi ngân sách.
         _budgetMonitor.CheckAfter(transaction);
 
         return transaction;

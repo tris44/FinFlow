@@ -1,0 +1,51 @@
+using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Investments;
+using PersonalFinance.Domain.Repositories;
+
+namespace PersonalFinance.Infrastructure.Persistence.SqlServer;
+
+/// <summary>
+/// Cửa vào của tầng lưu trữ SQL Server. Bên ngoài (Program.cs) chỉ nhận về các interface
+/// <see cref="IRepository{T}"/> và <see cref="IUnitOfWork"/>, không thấy bất kỳ chi tiết SQL nào.
+/// </summary>
+public sealed class SqlServerDataStore
+{
+    private SqlServerDataStore(SqlServerSession session)
+    {
+        var accounts = new SqlAccountRepository(session);
+        var categories = new SqlCategoryRepository(session);
+        var holdings = new SqlHoldingRepository(session);
+
+        Accounts = accounts;
+        Categories = categories;
+        Transactions = new SqlTransactionRepository(session, accounts, categories);
+        Budgets = new SqlBudgetRepository(session, categories);
+        Holdings = holdings;
+        Trades = new SqlTradeRepository(session, holdings, accounts);
+        UnitOfWork = new SqlUnitOfWork(session);
+    }
+
+    public IRepository<Account> Accounts { get; }
+
+    public IRepository<Category> Categories { get; }
+
+    public IRepository<Transaction> Transactions { get; }
+
+    public IRepository<Budget> Budgets { get; }
+
+    public IRepository<Holding> Holdings { get; }
+
+    public IRepository<Trade> Trades { get; }
+
+    public IUnitOfWork UnitOfWork { get; }
+
+    /// <summary>
+    /// Chuẩn bị CSDL (tạo database, bảng, dữ liệu mẫu nếu cần) rồi trả về bộ kho dữ liệu.
+    /// Ném <see cref="RepositoryException"/> nếu không kết nối được hoặc script lỗi.
+    /// </summary>
+    public static SqlServerDataStore Open(string connectionString, string scriptsDirectory, bool seedSampleData)
+    {
+        DatabaseInitializer.EnsureReady(connectionString, scriptsDirectory, seedSampleData);
+        return new SqlServerDataStore(new SqlServerSession(connectionString));
+    }
+}
