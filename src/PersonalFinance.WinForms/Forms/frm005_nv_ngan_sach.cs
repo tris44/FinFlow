@@ -3,17 +3,18 @@ using PersonalFinance.Services;
 using PersonalFinance.WinForms.Common;
 using PersonalFinance.WinForms.Dialogs;
 
-namespace PersonalFinance.WinForms.Views;
+namespace PersonalFinance.WinForms.Forms;
 
-/// <summary>Tab "Ngân sách": hạn mức, đã chi, còn lại và tình trạng của từng danh mục trong một tháng.</summary>
-internal sealed class BudgetsView : EntityListView
+/// <summary>Form "Ngân sách": hạn mức, đã chi, còn lại và tình trạng của từng danh mục trong một tháng.</summary>
+internal sealed class frm005_nv_ngan_sach : ListFormBase
 {
     private readonly BudgetService _budgetService;
     private readonly CategoryService _categoryService;
     private readonly NumericUpDown _month = new() { Minimum = 1, Maximum = 12, Width = 50 };
     private readonly NumericUpDown _year = new() { Minimum = 2000, Maximum = 2100, Width = 70 };
 
-    public BudgetsView(BudgetService budgetService, CategoryService categoryService)
+    public frm005_nv_ngan_sach(BudgetService budgetService, CategoryService categoryService, bool canModify)
+        : base("Ngân sách tháng", canModify)
     {
         _budgetService = budgetService;
         _categoryService = categoryService;

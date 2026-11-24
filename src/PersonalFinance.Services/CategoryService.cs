@@ -1,6 +1,8 @@
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Exceptions;
 using PersonalFinance.Domain.Repositories;
+using PersonalFinance.Domain.Security;
+using PersonalFinance.Services.Security;
 
 namespace PersonalFinance.Services;
 
@@ -10,13 +12,18 @@ public class CategoryService
     private readonly IRepository<Category> _categories;
     private readonly IRepository<Transaction> _transactions;
     private readonly IRepository<Budget> _budgets;
+    private readonly UserSession _session;
 
     public CategoryService(
-        IRepository<Category> categories, IRepository<Transaction> transactions, IRepository<Budget> budgets)
+        IRepository<Category> categories,
+        IRepository<Transaction> transactions,
+        IRepository<Budget> budgets,
+        UserSession session)
     {
         _categories = categories;
         _transactions = transactions;
         _budgets = budgets;
+        _session = session;
     }
 
     public IReadOnlyList<Category> GetAll()
@@ -24,7 +31,10 @@ public class CategoryService
         return _categories.GetAll();
     }
 
-    /// <summary>Lần chạy đầu tiên chưa có danh mục nào: tạo sẵn một bộ danh mục thông dụng.</summary>
+    /// <summary>
+    /// Lần chạy đầu tiên chưa có danh mục nào: tạo sẵn một bộ danh mục thông dụng.
+    /// Đây là bước khởi tạo hệ thống, chạy trước khi đăng nhập nên không kiểm tra quyền.
+    /// </summary>
     public void CreateDefaultsIfEmpty()
     {
         if (_categories.GetAll().Count > 0)
@@ -34,16 +44,22 @@ public class CategoryService
 
         foreach (string name in new[] { "Lương", "Thưởng", "Thu nhập khác" })
         {
-            Create(name, CategoryKind.Income);
+            AddCategory(name, CategoryKind.Income);
         }
 
         foreach (string name in new[] { "Ăn uống", "Đi lại", "Nhà ở", "Mua sắm", "Giải trí", "Chi phí khác" })
         {
-            Create(name, CategoryKind.Expense);
+            AddCategory(name, CategoryKind.Expense);
         }
     }
 
     public Category Create(string name, CategoryKind kind)
+    {
+        _session.Require(Permission.ModifyData);
+        return AddCategory(name, kind);
+    }
+
+    private Category AddCategory(string name, CategoryKind kind)
     {
         var category = new Category(Guid.NewGuid(), name, kind);
 
@@ -61,6 +77,7 @@ public class CategoryService
 
     public void Rename(Guid categoryId, string newName)
     {
+        _session.Require(Permission.ModifyData);
         Category category = _categories.Require(categoryId, "danh mục");
         category.Rename(newName);
         _categories.Update(category);
@@ -69,6 +86,7 @@ public class CategoryService
     /// <summary>Quy tắc: không xoá danh mục đang được giao dịch hoặc ngân sách sử dụng.</summary>
     public void Delete(Guid categoryId)
     {
+        _session.Require(Permission.ModifyData);
         Category category = _categories.Require(categoryId, "danh mục");
 
         foreach (Transaction transaction in _transactions.GetAll())

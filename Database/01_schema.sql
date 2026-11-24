@@ -163,3 +163,19 @@ BEGIN
     );
 END
 GO
+
+-- 8. Người dùng và vai trò. Chỉ lưu mã băm mật khẩu (PBKDF2-SHA256 có muối), không lưu mật khẩu gốc.
+IF OBJECT_ID(N'dbo.Users', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Users
+    (
+        Id           UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_Users PRIMARY KEY,
+        Username     NVARCHAR(50)     NOT NULL,
+        PasswordHash NVARCHAR(200)    NOT NULL,
+        Role         NVARCHAR(10)     NOT NULL,
+        CONSTRAINT CK_Users_Role CHECK (Role IN (N'Owner', N'Viewer')),
+        CONSTRAINT CK_Users_PasswordHash CHECK (PasswordHash LIKE N'PBKDF2-SHA256$%'),
+        CONSTRAINT UQ_Users_Username UNIQUE (Username)
+    );
+END
+GO

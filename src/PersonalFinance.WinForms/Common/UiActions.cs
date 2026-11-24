@@ -20,6 +20,11 @@ internal static class UiActions
             MessageBox.Show(owner, ex.Message, "Không thực hiện được", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
+        catch (PermissionDeniedException ex)
+        {
+            MessageBox.Show(owner, ex.Message, "Không có quyền", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+            return false;
+        }
         catch (AppException ex)
         {
             // Các lỗi còn lại trong cây ngoại lệ của chương trình: lỗi đọc/ghi dữ liệu, cấu hình...

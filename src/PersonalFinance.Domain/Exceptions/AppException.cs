@@ -7,6 +7,7 @@ namespace PersonalFinance.Domain.Exceptions;
 ///   AppException
 ///   ├── DomainException            vi phạm quy tắc nghiệp vụ
 ///   │   └── EntityNotFoundException  không tìm thấy đối tượng theo mã
+///   ├── PermissionDeniedException  không có quyền / chưa đăng nhập
 ///   ├── RepositoryException        không đọc/ghi được dữ liệu
 ///   └── AppConfigException         file cấu hình sai (tầng Infrastructure)
 /// </summary>

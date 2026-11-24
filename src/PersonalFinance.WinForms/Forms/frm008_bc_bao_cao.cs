@@ -1,16 +1,17 @@
 using PersonalFinance.Services;
 using PersonalFinance.WinForms.Common;
 
-namespace PersonalFinance.WinForms.Views;
+namespace PersonalFinance.WinForms.Forms;
 
-/// <summary>Tab "Báo cáo": thu chi của một tháng và tài sản ròng hiện tại.</summary>
-internal sealed class ReportView : EntityListView
+/// <summary>Form "Báo cáo": thu chi của một tháng và tài sản ròng hiện tại.</summary>
+internal sealed class frm008_bc_bao_cao : ListFormBase
 {
     private readonly ReportService _reportService;
     private readonly NumericUpDown _month = new() { Minimum = 1, Maximum = 12, Width = 50 };
     private readonly NumericUpDown _year = new() { Minimum = 2000, Maximum = 2100, Width = 70 };
 
-    public ReportView(ReportService reportService)
+    public frm008_bc_bao_cao(ReportService reportService, bool canModify)
+        : base("Báo cáo thu chi và tài sản ròng", canModify)
     {
         _reportService = reportService;
 

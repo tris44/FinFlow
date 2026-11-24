@@ -1,6 +1,6 @@
 # Bảng ca kiểm thử chính
 
-Toàn bộ 139 ca kiểm thử (unit test, không cần CSDL) nằm trong `tests/PersonalFinance.Tests` và chạy bằng `dotnet test`.
+Toàn bộ 170 ca kiểm thử (unit test, không cần CSDL) nằm trong `tests/PersonalFinance.Tests` và chạy bằng `dotnet test`.
 Bảng dưới chọn ra các ca tiêu biểu cho những phương thức xử lý chính, dùng làm minh chứng cho tiêu chí 18.
 
 | # | Phương thức được kiểm | Tình huống | Kết quả mong đợi | Tên test (file) |
@@ -24,6 +24,10 @@ Bảng dưới chọn ra các ca tiêu biểu cho những phương thức xử l
 | 17 | `ReportService.GetNetWorth` | Có tiền, nợ thẻ và cổ phiếu | Tài sản ròng = tiền + giá trị thị trường | `GetNetWorth_AddsCashAndInvestmentsAtMarketValue` (ReportServiceTests) |
 | 18 | `TransactionService` + `IUnitOfWork` | CSDL hỏng đúng lúc lưu (Unit of Work giả ném lỗi) | Báo `RepositoryException`, không ghi gì, không phát cảnh báo ngân sách | `AddExpense_WhenSavingFails_ReportsErrorAndSendsNoBudgetAlert` (TransactionServiceTests) |
 | 19 | `IRepository<T>` | 7 ca hợp đồng chung cho mọi loại kho (hiện chạy trên kho bộ nhớ; kho SQL Server dùng lại ở bộ integration test) | Kho giữ đúng hợp đồng thêm/sửa/xoá/tìm | `RepositoryContractTests` |
+| 21 | Mọi phương thức ghi của 5 Service | Vai trò Khách gọi thẳng Service (bỏ qua giao diện), 13 thao tác ghi | Mỗi thao tác ném `PermissionDeniedException`, dữ liệu không đổi | `Viewer_CallingAnyWriteOperation_IsDenied`, `Viewer_DeniedWrite_ChangesNothing` (PermissionTests) |
+| 22 | `UserSession.Require` | Chưa đăng nhập mà ghi dữ liệu | Bị chặn, báo cần đăng nhập | `NobodySignedIn_WriteIsDenied` (PermissionTests) |
+| 23 | `AuthService.Login` | Sai mật khẩu và sai tên đăng nhập | Cùng một thông báo (không lộ tên tồn tại), không đăng nhập | `Login_WrongPasswordAndUnknownUser_GiveTheSameMessage` (AuthTests) |
+| 24 | `Pbkdf2PasswordHasher` | Băm cùng mật khẩu hai lần; mã băm hỏng định dạng | Hai mã khác nhau (muối), không chứa mật khẩu gốc; mã hỏng trả về false thay vì lỗi | `Hash_NeverContainsThePassword_AndDiffersEachTime`, `Verify_MalformedStoredHash_ReturnsFalseInsteadOfCrashing` (AuthTests) |
 | 20 | `AccountFactory.Create` | Tạo theo từng loại, thiếu tên ngân hàng | Đúng lớp con; thiếu dữ liệu thì ném lỗi | `AccountFactory_CreatesClassMatchingKind` (FactoryTests) |
 
 ## Trường hợp biên
@@ -40,6 +44,13 @@ Bảng dưới chọn ra các ca tiêu biểu cho những phương thức xử l
 | B10 | Tên chỉ gồm dấu cách | Bị từ chối ở mọi nơi | `NamesWithOnlySpaces_AreRejectedEverywhere` (BusinessEdgeCaseTests) |
 | B11 | Mã không tồn tại | Báo lỗi nghiệp vụ, không sập | `UnknownIds_AreRejectedWithBusinessError_NotCrash` (BusinessEdgeCaseTests) |
 
+## Ma trận phân quyền
+
+| Quyền | Chủ sở hữu (`owner`) | Khách (`khach`) |
+|---|---|---|
+| Xem dữ liệu, báo cáo | Có | Có |
+| Thêm, sửa, xoá dữ liệu | Có | Không (nút bị khoá; Service ném `PermissionDeniedException`) |
+
 ## Ràng buộc ở tầng CSDL (Database/01_schema.sql)
 
 Ngoài kiểm tra trong code, SQL Server cũng tự chặn dữ liệu sai bằng ràng buộc. Đây là lớp bảo vệ thứ hai:
@@ -55,5 +66,7 @@ dù có lỗi lập trình ở tầng trên, dữ liệu sai vẫn không vào �
 | `UQ_Budgets_Category_Period` | Hai ngân sách cho cùng danh mục trong cùng tháng |
 | `CK_Trades_BuyHasNoProfit` | Lệnh mua có lãi/lỗ đã thực hiện |
 | `FK_Lots_Holding ... ON DELETE CASCADE` | Lô mua còn sót lại khi tài sản đã bị xoá |
+| `CK_Users_PasswordHash` | Lưu mật khẩu không qua băm |
+| `UQ_Users_Username` | Hai người dùng trùng tên đăng nhập |
 
 Bộ integration test chạy trên SQL Server thật (đa bảng, rollback, báo cáo, phân quyền) sẽ được bổ sung ở milestone N7.

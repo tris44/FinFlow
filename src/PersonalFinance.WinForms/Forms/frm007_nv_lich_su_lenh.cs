@@ -2,14 +2,15 @@ using PersonalFinance.Domain.Investments;
 using PersonalFinance.Services;
 using PersonalFinance.WinForms.Common;
 
-namespace PersonalFinance.WinForms.Views;
+namespace PersonalFinance.WinForms.Forms;
 
-/// <summary>Tab "Lịch sử đầu tư": các lệnh mua bán đã thực hiện, chỉ để xem.</summary>
-internal sealed class TradesView : EntityListView
+/// <summary>Form "Lịch sử đầu tư": các lệnh mua bán đã thực hiện, chỉ để xem.</summary>
+internal sealed class frm007_nv_lich_su_lenh : ListFormBase
 {
     private readonly PortfolioService _portfolioService;
 
-    public TradesView(PortfolioService portfolioService)
+    public frm007_nv_lich_su_lenh(PortfolioService portfolioService, bool canModify)
+        : base("Lịch sử lệnh mua bán", canModify)
     {
         _portfolioService = portfolioService;
 

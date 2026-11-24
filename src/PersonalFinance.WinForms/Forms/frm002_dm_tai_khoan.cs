@@ -3,14 +3,15 @@ using PersonalFinance.Services;
 using PersonalFinance.WinForms.Common;
 using PersonalFinance.WinForms.Dialogs;
 
-namespace PersonalFinance.WinForms.Views;
+namespace PersonalFinance.WinForms.Forms;
 
-/// <summary>Tab "Tài khoản": xem số dư, thêm, đổi tên, xoá.</summary>
-internal sealed class AccountsView : EntityListView
+/// <summary>Form "Tài khoản": xem số dư, thêm, đổi tên, xoá.</summary>
+internal sealed class frm002_dm_tai_khoan : ListFormBase
 {
     private readonly AccountService _accountService;
 
-    public AccountsView(AccountService accountService)
+    public frm002_dm_tai_khoan(AccountService accountService, bool canModify)
+        : base("Danh mục tài khoản", canModify)
     {
         _accountService = accountService;
 

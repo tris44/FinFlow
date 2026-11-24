@@ -5,6 +5,8 @@ using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Investments.CostBasis;
 using PersonalFinance.Domain.Repositories;
 using PersonalFinance.Domain.Time;
+using PersonalFinance.Domain.Security;
+using PersonalFinance.Services.Security;
 
 namespace PersonalFinance.Services;
 
@@ -16,6 +18,7 @@ public class PortfolioService
     private readonly IRepository<Account> _accounts;
     private readonly IClock _clock;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly UserSession _session;
 
     /// <param name="strategies">Các cách tính giá vốn được hỗ trợ; phần tử đầu là cách mặc định.</param>
     public PortfolioService(
@@ -24,7 +27,8 @@ public class PortfolioService
         IRepository<Account> accounts,
         IReadOnlyList<ICostBasisStrategy> strategies,
         IClock clock,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        UserSession session)
     {
         ArgumentNullException.ThrowIfNull(strategies);
 
@@ -38,6 +42,7 @@ public class PortfolioService
         _accounts = accounts;
         _clock = clock;
         _unitOfWork = unitOfWork;
+        _session = session;
         AvailableStrategies = strategies;
         Strategy = strategies[0];
     }
@@ -73,6 +78,7 @@ public class PortfolioService
     /// <summary>Thêm một tài sản để theo dõi; lúc đầu chưa nắm giữ đơn vị nào.</summary>
     public Holding AddAsset(AssetKind kind, string symbol, string name, decimal currentPrice)
     {
+        _session.Require(Permission.ModifyData);
         Asset asset = AssetFactory.Create(kind, symbol, name, currentPrice);
 
         foreach (Holding existing in _holdings.GetAll())
@@ -90,6 +96,7 @@ public class PortfolioService
 
     public void UpdatePrice(Guid holdingId, decimal newPrice)
     {
+        _session.Require(Permission.ModifyData);
         Holding holding = _holdings.Require(holdingId, "tài sản");
         holding.Asset.UpdatePrice(newPrice);
         _holdings.Update(holding);
@@ -102,6 +109,7 @@ public class PortfolioService
     /// </summary>
     public Trade Buy(Guid holdingId, Guid accountId, DateOnly date, decimal quantity, decimal unitPrice)
     {
+        _session.Require(Permission.ModifyData);
         Holding holding = _holdings.Require(holdingId, "tài sản");
         Account account = _accounts.Require(accountId, "tài khoản");
 
@@ -131,6 +139,7 @@ public class PortfolioService
     /// <summary>Bán tài sản, tiền bán cộng vào một tài khoản. Giá vốn tính theo <see cref="Strategy"/>.</summary>
     public Trade Sell(Guid holdingId, Guid accountId, DateOnly date, decimal quantity, decimal unitPrice)
     {
+        _session.Require(Permission.ModifyData);
         Holding holding = _holdings.Require(holdingId, "tài sản");
         Account account = _accounts.Require(accountId, "tài khoản");
 
@@ -150,6 +159,7 @@ public class PortfolioService
     /// <summary>Quy tắc: chỉ xoá được tài sản chưa từng có lệnh mua bán.</summary>
     public void DeleteAsset(Guid holdingId)
     {
+        _session.Require(Permission.ModifyData);
         Holding holding = _holdings.Require(holdingId, "tài sản");
 
         foreach (Trade trade in _trades.GetAll())

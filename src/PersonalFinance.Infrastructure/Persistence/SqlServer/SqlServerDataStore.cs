@@ -1,6 +1,7 @@
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Repositories;
+using PersonalFinance.Domain.Security;
 
 namespace PersonalFinance.Infrastructure.Persistence.SqlServer;
 
@@ -22,6 +23,7 @@ public sealed class SqlServerDataStore
         Budgets = new SqlBudgetRepository(session, categories);
         Holdings = holdings;
         Trades = new SqlTradeRepository(session, holdings, accounts);
+        Users = new SqlUserRepository(session);
         UnitOfWork = new SqlUnitOfWork(session);
     }
 
@@ -36,6 +38,8 @@ public sealed class SqlServerDataStore
     public IRepository<Holding> Holdings { get; }
 
     public IRepository<Trade> Trades { get; }
+
+    public IUserRepository Users { get; }
 
     public IUnitOfWork UnitOfWork { get; }
 

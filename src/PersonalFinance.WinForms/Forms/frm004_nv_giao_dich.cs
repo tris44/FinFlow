@@ -3,17 +3,19 @@ using PersonalFinance.Services;
 using PersonalFinance.WinForms.Common;
 using PersonalFinance.WinForms.Dialogs;
 
-namespace PersonalFinance.WinForms.Views;
+namespace PersonalFinance.WinForms.Forms;
 
-/// <summary>Tab "Giao dịch": lịch sử thu, chi, chuyển khoản; ghi mới và xoá.</summary>
-internal sealed class TransactionsView : EntityListView
+/// <summary>Form "Giao dịch": lịch sử thu, chi, chuyển khoản; ghi mới và xoá.</summary>
+internal sealed class frm004_nv_giao_dich : ListFormBase
 {
     private readonly TransactionService _transactionService;
     private readonly AccountService _accountService;
     private readonly CategoryService _categoryService;
 
-    public TransactionsView(
-        TransactionService transactionService, AccountService accountService, CategoryService categoryService)
+    public frm004_nv_giao_dich(
+        TransactionService transactionService, AccountService accountService, CategoryService categoryService,
+        bool canModify)
+        : base("Ghi thu chi, chuyển khoản", canModify)
     {
         _transactionService = transactionService;
         _accountService = accountService;

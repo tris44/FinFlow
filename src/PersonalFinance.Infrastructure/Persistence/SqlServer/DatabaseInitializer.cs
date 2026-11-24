@@ -7,12 +7,14 @@ namespace PersonalFinance.Infrastructure.Persistence.SqlServer;
 /// <summary>
 /// Chuẩn bị CSDL khi chương trình khởi động, để máy mới chỉ cần chạy là dùng được:
 /// 1) tạo database nếu chưa có; 2) chạy 01_schema.sql (tạo bảng còn thiếu);
-/// 3) nếu được phép và CSDL còn trống thì chạy 02_seed.sql để nạp dữ liệu mẫu.
+/// 3) nếu được phép và CSDL còn trống thì chạy 02_seed.sql để nạp dữ liệu mẫu;
+/// 4) nếu chưa có người dùng nào thì chạy 03_default_users.sql (luôn chạy, để luôn đăng nhập được).
 /// </summary>
 internal static partial class DatabaseInitializer
 {
     public const string SchemaFileName = "01_schema.sql";
     public const string SeedFileName = "02_seed.sql";
+    public const string DefaultUsersFileName = "03_default_users.sql";
 
     public static void EnsureReady(string connectionString, string scriptsDirectory, bool seedSampleData)
     {
@@ -26,6 +28,12 @@ internal static partial class DatabaseInitializer
             // Nạp dữ liệu mẫu trọn gói: lỗi giữa chừng thì không để lại dữ liệu dở dang.
             string seed = ReadScript(scriptsDirectory, SeedFileName);
             session.InTransaction(() => RunScript(session, seed));
+        }
+
+        if (Count(session, "dbo.Users") == 0)
+        {
+            string users = ReadScript(scriptsDirectory, DefaultUsersFileName);
+            session.InTransaction(() => RunScript(session, users));
         }
     }
 
@@ -63,9 +71,13 @@ internal static partial class DatabaseInitializer
 
     private static bool IsEmpty(SqlServerSession session)
     {
-        int accounts = session.Query("SELECT COUNT(*) AS Total FROM dbo.Accounts;", null, r => r.ReadInt("Total"))[0];
-        int categories = session.Query("SELECT COUNT(*) AS Total FROM dbo.Categories;", null, r => r.ReadInt("Total"))[0];
-        return accounts == 0 && categories == 0;
+        return Count(session, "dbo.Accounts") == 0 && Count(session, "dbo.Categories") == 0;
+    }
+
+    /// <param name="table">Tên bảng cố định trong code (không bao giờ là dữ liệu người dùng nhập).</param>
+    private static int Count(SqlServerSession session, string table)
+    {
+        return session.Query($"SELECT COUNT(*) AS Total FROM {table};", null, r => r.ReadInt("Total"))[0];
     }
 
     private static string ReadScript(string scriptsDirectory, string fileName)

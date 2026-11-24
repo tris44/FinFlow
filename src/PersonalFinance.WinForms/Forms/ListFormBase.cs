@@ -1,16 +1,28 @@
 using PersonalFinance.WinForms.Common;
 
-namespace PersonalFinance.WinForms.Views;
+namespace PersonalFinance.WinForms.Forms;
 
 /// <summary>
-/// Khung chung cho các tab dạng danh sách: hàng nút phía trên, bảng dữ liệu chỉ đọc phía dưới.
+/// Lớp cha chung của các form dạng danh sách: hàng nút phía trên, bảng dữ liệu chỉ đọc phía dưới.
+/// Form tự nạp lại dữ liệu mỗi khi được chọn (Activated). Các nút thay đổi dữ liệu bị khoá
+/// nếu người dùng chỉ có quyền xem: đây là lớp chặn thứ nhất (giao diện); lớp chặn thứ hai nằm ở Service.
 /// </summary>
-internal abstract class EntityListView : UserControl, IRefreshableView
+internal abstract class ListFormBase : Form
 {
     private readonly FlowLayoutPanel _toolbar;
 
-    protected EntityListView()
+    protected ListFormBase(string title, bool canModify)
     {
+        Text = title;
+        CanModify = canModify;
+        StartPosition = FormStartPosition.CenterParent;
+        Size = new Size(960, 560);
+
+        if (!canModify)
+        {
+            Text += " (chỉ xem)";
+        }
+
         Grid = new DataGridView
         {
             Dock = DockStyle.Fill,
@@ -35,15 +47,21 @@ internal abstract class EntityListView : UserControl, IRefreshableView
         // Bảng thêm trước, thanh nút thêm sau: thanh nút chiếm phía trên, bảng lấp phần còn lại.
         Controls.Add(Grid);
         Controls.Add(_toolbar);
+
+        Activated += (_, _) => Reload();
     }
 
     protected DataGridView Grid { get; }
 
+    /// <summary>Người dùng hiện tại có được thay đổi dữ liệu không.</summary>
+    protected bool CanModify { get; }
+
     public abstract void Reload();
 
-    protected void AddButton(string text, Action onClick)
+    /// <param name="modifiesData">Nút này có thay đổi dữ liệu không; nếu có và người dùng chỉ được xem thì nút bị khoá.</param>
+    protected void AddButton(string text, Action onClick, bool modifiesData = true)
     {
-        var button = new Button { Text = text, AutoSize = true };
+        var button = new Button { Text = text, AutoSize = true, Enabled = CanModify || !modifiesData };
         button.Click += (_, _) => onClick();
         _toolbar.Controls.Add(button);
     }

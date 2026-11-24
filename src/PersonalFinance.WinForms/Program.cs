@@ -3,10 +3,13 @@ using PersonalFinance.Domain.Exceptions;
 using PersonalFinance.Domain.Investments.CostBasis;
 using PersonalFinance.Infrastructure.Configuration;
 using PersonalFinance.Infrastructure.Persistence.SqlServer;
+using PersonalFinance.Infrastructure.Security;
 using PersonalFinance.Infrastructure.Time;
 using PersonalFinance.Services;
 using PersonalFinance.Services.Alerts;
+using PersonalFinance.Services.Security;
 using PersonalFinance.WinForms.Common;
+using PersonalFinance.WinForms.Forms;
 
 namespace PersonalFinance.WinForms;
 
@@ -25,10 +28,10 @@ internal static class Program
 
         ApplicationConfiguration.Initialize();
 
-        MainForm mainForm;
+        AppComponents app;
         try
         {
-            mainForm = BuildMainForm();
+            app = Compose();
         }
         catch (AppException ex)
         {
@@ -40,10 +43,41 @@ internal static class Program
             return;
         }
 
-        Application.Run(mainForm);
+        // Vòng lặp: đăng nhập → màn hình chính → nếu người dùng chọn Đăng xuất thì quay lại đăng nhập.
+        while (true)
+        {
+            using (var login = new frm000_dang_nhap(app.Auth))
+            {
+                if (login.ShowDialog() != DialogResult.OK)
+                {
+                    return;
+                }
+            }
+
+            using var main = new frm001_man_hinh_chinh(
+                app.Accounts,
+                app.Categories,
+                app.Transactions,
+                app.Budgets,
+                app.Portfolio,
+                app.Reports,
+                app.BudgetMonitor,
+                app.Session,
+                app.DatabaseDescription);
+
+            Application.Run(main);
+
+            if (!main.LogoutRequested)
+            {
+                return;
+            }
+
+            app.Auth.Logout();
+        }
     }
 
-    private static MainForm BuildMainForm()
+    /// <summary>Tạo mọi thành phần và nối chúng với nhau. Chạy một lần khi khởi động.</summary>
+    private static AppComponents Compose()
     {
         // 1. Cấu hình và kho dữ liệu (tầng Infrastructure).
         AppConfig config = AppConfigLoader.Load(AppContext.BaseDirectory);
@@ -51,28 +85,33 @@ internal static class Program
         SqlServerDataStore store = SqlServerDataStore.Open(config.ConnectionString, scriptsDirectory, config.SeedSampleData);
         DisplayText.CurrencyCode = config.CurrencyCode;
         var clock = new SystemClock();
+        var session = new UserSession();
 
         // 2. Các service (tầng Services) chỉ nhận interface IRepository/IUnitOfWork, không biết kho là SQL Server.
+        //    Mọi service dùng chung một phiên đăng nhập để kiểm tra quyền.
+        var auth = new AuthService(store.Users, new Pbkdf2PasswordHasher(), session);
         var budgetMonitor = new BudgetMonitor(store.Budgets, store.Transactions);
-        var accountService = new AccountService(store.Accounts, store.Transactions, store.Trades);
-        var categoryService = new CategoryService(store.Categories, store.Transactions, store.Budgets);
+        var accountService = new AccountService(store.Accounts, store.Transactions, store.Trades, session);
+        var categoryService = new CategoryService(store.Categories, store.Transactions, store.Budgets, session);
         var transactionService = new TransactionService(
-            store.Accounts, store.Categories, store.Transactions, budgetMonitor, clock, store.UnitOfWork);
+            store.Accounts, store.Categories, store.Transactions, budgetMonitor, clock, store.UnitOfWork, session);
         var budgetService = new BudgetService(
-            store.Budgets, store.Categories, store.Transactions, config.BudgetWarningThreshold);
+            store.Budgets, store.Categories, store.Transactions, config.BudgetWarningThreshold, session);
 
         // Mẫu Strategy: cách tính giá vốn mặc định lấy từ cấu hình, đứng đầu danh sách.
         ICostBasisStrategy[] strategies = config.UsesFifoByDefault
             ? [new FifoCostStrategy(), new AverageCostStrategy()]
             : [new AverageCostStrategy(), new FifoCostStrategy()];
         var portfolioService = new PortfolioService(
-            store.Holdings, store.Trades, store.Accounts, strategies, clock, store.UnitOfWork);
+            store.Holdings, store.Trades, store.Accounts, strategies, clock, store.UnitOfWork, session);
         var reportService = new ReportService(store.Accounts, store.Transactions, store.Holdings, store.Trades);
 
         categoryService.CreateDefaultsIfEmpty();
 
-        // 3. Giao diện (tầng Presentation) chỉ nhận các service.
-        return new MainForm(
+        // 3. Giao diện (tầng Presentation) chỉ nhận các service, được tạo trong Main.
+        return new AppComponents(
+            auth,
+            session,
             accountService,
             categoryService,
             transactionService,
@@ -98,4 +137,17 @@ internal static class Program
             MessageBoxButtons.OK,
             MessageBoxIcon.Error);
     }
+
+    /// <summary>Các thành phần đã lắp ráp xong, dùng lại qua nhiều lần đăng nhập.</summary>
+    private sealed record AppComponents(
+        AuthService Auth,
+        UserSession Session,
+        AccountService Accounts,
+        CategoryService Categories,
+        TransactionService Transactions,
+        BudgetService Budgets,
+        PortfolioService Portfolio,
+        ReportService Reports,
+        BudgetMonitor BudgetMonitor,
+        string DatabaseDescription);
 }

@@ -1,10 +1,12 @@
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Repositories;
+using PersonalFinance.Domain.Security;
 using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Investments.CostBasis;
 using PersonalFinance.Infrastructure.Persistence;
 using PersonalFinance.Services;
 using PersonalFinance.Services.Alerts;
+using PersonalFinance.Services.Security;
 using PersonalFinance.Tests.Fakes;
 
 namespace PersonalFinance.Tests.Services;
@@ -20,15 +22,25 @@ internal sealed class ServiceTestContext
     public ServiceTestContext(IUnitOfWork? unitOfWork = null)
     {
         UnitOfWork = unitOfWork ?? new InMemoryUnitOfWork();
+
+        // Mặc định mọi test chạy với quyền Chủ sở hữu; test phân quyền tự đổi người dùng.
+        Session.SignIn(Owner);
         BudgetMonitor = new BudgetMonitor(Budgets, Transactions);
-        AccountService = new AccountService(Accounts, Transactions, Trades);
-        CategoryService = new CategoryService(Categories, Transactions, Budgets);
-        TransactionService = new TransactionService(Accounts, Categories, Transactions, BudgetMonitor, Clock, UnitOfWork);
-        BudgetService = new BudgetService(Budgets, Categories, Transactions, warningThreshold: 0.8m);
+        AccountService = new AccountService(Accounts, Transactions, Trades, Session);
+        CategoryService = new CategoryService(Categories, Transactions, Budgets, Session);
+        TransactionService = new TransactionService(
+            Accounts, Categories, Transactions, BudgetMonitor, Clock, UnitOfWork, Session);
+        BudgetService = new BudgetService(Budgets, Categories, Transactions, warningThreshold: 0.8m, Session);
         PortfolioService = new PortfolioService(
-            Holdings, Trades, Accounts, [new AverageCostStrategy(), new FifoCostStrategy()], Clock, UnitOfWork);
+            Holdings, Trades, Accounts, [new AverageCostStrategy(), new FifoCostStrategy()], Clock, UnitOfWork, Session);
         ReportService = new ReportService(Accounts, Transactions, Holdings, Trades);
     }
+
+    public static readonly User Owner = new(Guid.NewGuid(), "owner", "PBKDF2-SHA256$1$AA==$AA==", UserRole.Owner);
+
+    public static readonly User Viewer = new(Guid.NewGuid(), "khach", "PBKDF2-SHA256$1$AA==$AA==", UserRole.Viewer);
+
+    public UserSession Session { get; } = new();
 
     public FakeClock Clock { get; } = new(Today);
 

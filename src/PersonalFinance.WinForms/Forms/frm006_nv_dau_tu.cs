@@ -4,17 +4,18 @@ using PersonalFinance.Services;
 using PersonalFinance.WinForms.Common;
 using PersonalFinance.WinForms.Dialogs;
 
-namespace PersonalFinance.WinForms.Views;
+namespace PersonalFinance.WinForms.Forms;
 
-/// <summary>Tab "Đầu tư": các tài sản đang theo dõi, giá trị và lãi/lỗ; mua, bán, cập nhật giá.</summary>
-internal sealed class PortfolioView : EntityListView
+/// <summary>Form "Đầu tư": các tài sản đang theo dõi, giá trị và lãi/lỗ; mua, bán, cập nhật giá.</summary>
+internal sealed class frm006_nv_dau_tu : ListFormBase
 {
     private readonly PortfolioService _portfolioService;
     private readonly AccountService _accountService;
     private readonly ComboBox _strategy = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 210 };
     private readonly Label _totals = new() { AutoSize = true, Margin = new Padding(12, 8, 3, 3) };
 
-    public PortfolioView(PortfolioService portfolioService, AccountService accountService)
+    public frm006_nv_dau_tu(PortfolioService portfolioService, AccountService accountService, bool canModify)
+        : base("Danh mục đầu tư", canModify)
     {
         _portfolioService = portfolioService;
         _accountService = accountService;

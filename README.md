@@ -13,6 +13,16 @@ Bài tập cuối kỳ. Ứng dụng desktop C# WinForms, kiến trúc 4 tầng,
 | 5 | Cập nhật giá, xem lãi/lỗ; chọn cách tính giá vốn (bình quân hoặc FIFO) | Tab Đầu tư, Lịch sử đầu tư |
 | 6 | Báo cáo thu chi tháng và tài sản ròng | Tab Báo cáo |
 
+## Đăng nhập và phân quyền
+
+| Tên đăng nhập | Mật khẩu | Vai trò | Được làm gì |
+|---|---|---|---|
+| `owner` | `Owner@123` | Chủ sở hữu | Xem và thay đổi mọi dữ liệu |
+| `khach` | `Khach@123` | Khách / kiểm toán | Chỉ xem; mọi nút thay đổi dữ liệu bị khoá |
+
+Mật khẩu chỉ được lưu dưới dạng mã băm PBKDF2-SHA256 có muối (bảng `Users`). Quyền được kiểm tra hai lớp:
+giao diện khoá nút, và mọi phương thức thay đổi dữ liệu trong tầng Services gọi `UserSession.Require(Permission.ModifyData)`.
+
 ## Yêu cầu
 
 - Windows 10 trở lên (64-bit)
@@ -54,9 +64,10 @@ File `appsettings.json` nằm cạnh file `.exe`. Sửa bằng Notepad, không c
 Lần chạy đầu, chương trình tự:
 
 1. tạo CSDL (tên lấy từ `Database=` trong chuỗi kết nối) nếu chưa có;
-2. chạy `Database/01_schema.sql` để tạo 7 bảng: `Accounts`, `Categories`, `Transactions`, `Budgets`, `Holdings`, `Lots`, `Trades`;
+2. chạy `Database/01_schema.sql` để tạo 8 bảng: `Accounts`, `Categories`, `Transactions`, `Budgets`, `Holdings`, `Lots`, `Trades`, `Users`;
 3. nếu CSDL còn trống và `SeedSampleData` là `true`, chạy `Database/02_seed.sql` để nạp 73 bản ghi mẫu
-   (5 tài khoản, 9 danh mục, 38 giao dịch tháng 9–11/2026, 8 ngân sách, 3 tài sản, 4 lô, 6 lệnh mua bán).
+   (5 tài khoản, 9 danh mục, 38 giao dịch tháng 9–11/2026, 8 ngân sách, 3 tài sản, 4 lô, 6 lệnh mua bán);
+4. nếu bảng `Users` còn trống, chạy `Database/03_default_users.sql` để tạo 2 tài khoản đăng nhập ở trên.
 
 Muốn bắt đầu lại từ dữ liệu mẫu: đổi tên CSDL trong chuỗi kết nối, hoặc xoá CSDL bằng
 SQL Server Object Explorer trong Visual Studio rồi chạy lại chương trình.

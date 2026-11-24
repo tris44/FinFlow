@@ -3,6 +3,8 @@ using PersonalFinance.Domain.Factories;
 using PersonalFinance.Domain.Repositories;
 using PersonalFinance.Domain.Time;
 using PersonalFinance.Services.Alerts;
+using PersonalFinance.Domain.Security;
+using PersonalFinance.Services.Security;
 
 namespace PersonalFinance.Services;
 
@@ -15,6 +17,7 @@ public class TransactionService
     private readonly BudgetMonitor _budgetMonitor;
     private readonly IClock _clock;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly UserSession _session;
 
     public TransactionService(
         IRepository<Account> accounts,
@@ -22,7 +25,8 @@ public class TransactionService
         IRepository<Transaction> transactions,
         BudgetMonitor budgetMonitor,
         IClock clock,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        UserSession session)
     {
         _accounts = accounts;
         _categories = categories;
@@ -30,6 +34,7 @@ public class TransactionService
         _budgetMonitor = budgetMonitor;
         _clock = clock;
         _unitOfWork = unitOfWork;
+        _session = session;
     }
 
     /// <summary>Mọi giao dịch, mới nhất đứng trước.</summary>
@@ -40,6 +45,7 @@ public class TransactionService
 
     public Transaction AddIncome(DateOnly date, decimal amount, Guid accountId, Guid categoryId, string? note = null)
     {
+        _session.Require(Permission.ModifyData);
         _clock.EnsureNotInFuture(date, "Ngày giao dịch");
         Account account = _accounts.Require(accountId, "tài khoản");
         Category category = _categories.Require(categoryId, "danh mục");
@@ -50,6 +56,7 @@ public class TransactionService
 
     public Transaction AddExpense(DateOnly date, decimal amount, Guid accountId, Guid categoryId, string? note = null)
     {
+        _session.Require(Permission.ModifyData);
         _clock.EnsureNotInFuture(date, "Ngày giao dịch");
         Account account = _accounts.Require(accountId, "tài khoản");
         Category category = _categories.Require(categoryId, "danh mục");
@@ -61,6 +68,7 @@ public class TransactionService
     public Transaction AddTransfer(
         DateOnly date, decimal amount, Guid fromAccountId, Guid toAccountId, string? note = null)
     {
+        _session.Require(Permission.ModifyData);
         _clock.EnsureNotInFuture(date, "Ngày giao dịch");
         Account from = _accounts.Require(fromAccountId, "tài khoản nguồn");
         Account to = _accounts.Require(toAccountId, "tài khoản đích");
@@ -72,6 +80,7 @@ public class TransactionService
     /// <summary>Xoá giao dịch: hoàn tác tác động lên số dư rồi mới xoá khỏi kho.</summary>
     public void Delete(Guid transactionId)
     {
+        _session.Require(Permission.ModifyData);
         Transaction transaction = _transactions.Require(transactionId, "giao dịch");
 
         transaction.Revert();
