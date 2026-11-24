@@ -37,6 +37,11 @@ internal static class SqlDataExtensions
         parameters.Add(name, SqlDbType.Date).Value = value.ToDateTime(TimeOnly.MinValue);
     }
 
+    public static void AddNullableDate(this SqlParameterCollection parameters, string name, DateOnly? value)
+    {
+        parameters.Add(name, SqlDbType.Date).Value = value.HasValue ? value.Value.ToDateTime(TimeOnly.MinValue) : DBNull.Value;
+    }
+
     // ---------- Đọc giá trị theo tên cột ----------
 
     public static Guid ReadGuid(this SqlDataReader reader, string column)

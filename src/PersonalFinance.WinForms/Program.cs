@@ -61,6 +61,7 @@ internal static class Program
                 app.Budgets,
                 app.Portfolio,
                 app.Reports,
+                app.Bills,
                 app.BudgetMonitor,
                 app.Session,
                 app.DatabaseDescription);
@@ -91,10 +92,12 @@ internal static class Program
         //    Mọi service dùng chung một phiên đăng nhập để kiểm tra quyền.
         var auth = new AuthService(store.Users, new Pbkdf2PasswordHasher(), session);
         var budgetMonitor = new BudgetMonitor(store.Budgets, store.Transactions);
-        var accountService = new AccountService(store.Accounts, store.Transactions, store.Trades, session);
-        var categoryService = new CategoryService(store.Categories, store.Transactions, store.Budgets, session);
+        var accountService = new AccountService(store.Accounts, store.Transactions, store.Trades, store.Bills, session);
+        var categoryService = new CategoryService(
+            store.Categories, store.Transactions, store.Budgets, store.Bills, session);
         var transactionService = new TransactionService(
-            store.Accounts, store.Categories, store.Transactions, budgetMonitor, clock, store.UnitOfWork, session);
+            store.Accounts, store.Categories, store.Transactions, store.Bills, budgetMonitor, clock, store.UnitOfWork,
+            session);
         var budgetService = new BudgetService(
             store.Budgets, store.Categories, store.Transactions, config.BudgetWarningThreshold, session);
 
@@ -105,6 +108,9 @@ internal static class Program
         var portfolioService = new PortfolioService(
             store.Holdings, store.Trades, store.Accounts, strategies, clock, store.UnitOfWork, session);
         var reportService = new ReportService(store.Accounts, store.Transactions, store.Holdings, store.Trades);
+        var billService = new BillService(
+            store.Bills, store.Accounts, store.Categories, store.Transactions, budgetMonitor, clock, store.UnitOfWork,
+            session);
 
         categoryService.CreateDefaultsIfEmpty();
 
@@ -118,6 +124,7 @@ internal static class Program
             budgetService,
             portfolioService,
             reportService,
+            billService,
             budgetMonitor,
             DescribeDatabase(config.ConnectionString));
     }
@@ -148,6 +155,7 @@ internal static class Program
         BudgetService Budgets,
         PortfolioService Portfolio,
         ReportService Reports,
+        BillService Bills,
         BudgetMonitor BudgetMonitor,
         string DatabaseDescription);
 }

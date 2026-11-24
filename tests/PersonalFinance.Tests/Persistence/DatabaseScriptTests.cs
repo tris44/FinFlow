@@ -33,12 +33,19 @@ public class DatabaseScriptTests
         string schema = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.SchemaFileName));
         string seed = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.SeedFileName));
 
-        Assert.Equal(8, DatabaseInitializer.SplitBatches(schema).Count(batch => batch.Contains("CREATE TABLE")));
+        Assert.Equal(9, DatabaseInitializer.SplitBatches(schema).Count(batch => batch.Contains("CREATE TABLE")));
         Assert.True(seed.Split("INSERT INTO").Length - 1 >= 60, "Dữ liệu mẫu phải có ít nhất 60 bản ghi.");
 
         string users = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.DefaultUsersFileName));
         Assert.Contains("N'Owner'", users);
         Assert.Contains("N'Viewer'", users);
+
+        // Hóa đơn mẫu phủ đủ 4 trạng thái của máy trạng thái.
+        string bills = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.SampleBillsFileName));
+        foreach (string status in new[] { "N'Pending'", "N'Overdue'", "N'Paid'", "N'Cancelled'" })
+        {
+            Assert.Contains(status, bills);
+        }
     }
 
     private static string FindSolutionRoot()

@@ -1,4 +1,6 @@
+using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Exceptions;
 using PersonalFinance.Domain.Factories;
 using PersonalFinance.Domain.Repositories;
 using PersonalFinance.Domain.Time;
@@ -14,6 +16,7 @@ public class TransactionService
     private readonly IRepository<Account> _accounts;
     private readonly IRepository<Category> _categories;
     private readonly IRepository<Transaction> _transactions;
+    private readonly IRepository<Bill> _bills;
     private readonly BudgetMonitor _budgetMonitor;
     private readonly IClock _clock;
     private readonly IUnitOfWork _unitOfWork;
@@ -23,6 +26,7 @@ public class TransactionService
         IRepository<Account> accounts,
         IRepository<Category> categories,
         IRepository<Transaction> transactions,
+        IRepository<Bill> bills,
         BudgetMonitor budgetMonitor,
         IClock clock,
         IUnitOfWork unitOfWork,
@@ -31,6 +35,7 @@ public class TransactionService
         _accounts = accounts;
         _categories = categories;
         _transactions = transactions;
+        _bills = bills;
         _budgetMonitor = budgetMonitor;
         _clock = clock;
         _unitOfWork = unitOfWork;
@@ -82,6 +87,14 @@ public class TransactionService
     {
         _session.Require(Permission.ModifyData);
         Transaction transaction = _transactions.Require(transactionId, "giao dịch");
+
+        // Quy tắc: khoản chi sinh ra từ thanh toán hóa đơn không xoá riêng được, kẻo hóa đơn
+        // báo "Đã thanh toán" mà không còn khoản chi nào.
+        Bill? paidBill = _bills.GetAll().FirstOrDefault(bill => bill.PaymentTransactionId == transactionId);
+        if (paidBill is not null)
+        {
+            throw new DomainException($"Giao dịch này là khoản thanh toán hóa đơn '{paidBill.Name}', không xoá được.");
+        }
 
         transaction.Revert();
 

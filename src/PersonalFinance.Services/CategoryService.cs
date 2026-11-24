@@ -1,3 +1,4 @@
+using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Exceptions;
 using PersonalFinance.Domain.Repositories;
@@ -12,17 +13,20 @@ public class CategoryService
     private readonly IRepository<Category> _categories;
     private readonly IRepository<Transaction> _transactions;
     private readonly IRepository<Budget> _budgets;
+    private readonly IRepository<Bill> _bills;
     private readonly UserSession _session;
 
     public CategoryService(
         IRepository<Category> categories,
         IRepository<Transaction> transactions,
         IRepository<Budget> budgets,
+        IRepository<Bill> bills,
         UserSession session)
     {
         _categories = categories;
         _transactions = transactions;
         _budgets = budgets;
+        _bills = bills;
         _session = session;
     }
 
@@ -83,7 +87,7 @@ public class CategoryService
         _categories.Update(category);
     }
 
-    /// <summary>Quy tắc: không xoá danh mục đang được giao dịch hoặc ngân sách sử dụng.</summary>
+    /// <summary>Quy tắc: không xoá danh mục đang được giao dịch, ngân sách hoặc hóa đơn sử dụng.</summary>
     public void Delete(Guid categoryId)
     {
         _session.Require(Permission.ModifyData);
@@ -102,6 +106,14 @@ public class CategoryService
             if (budget.Category.Id == categoryId)
             {
                 throw new DomainException($"Không thể xoá danh mục '{category.Name}' vì đang có ngân sách.");
+            }
+        }
+
+        foreach (Bill bill in _bills.GetAll())
+        {
+            if (bill.Category.Id == categoryId)
+            {
+                throw new DomainException($"Không thể xoá danh mục '{category.Name}' vì đang có hóa đơn định kỳ.");
             }
         }
 

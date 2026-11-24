@@ -1,4 +1,5 @@
 using System.Globalization;
+using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Investments;
 
@@ -84,6 +85,29 @@ internal static class DisplayText
             BudgetStatus.Warning => "Sắp hết",
             BudgetStatus.Exceeded => "Đã vượt",
             _ => status.ToString(),
+        };
+    }
+
+    public static string Of(BillStatus status)
+    {
+        return status switch
+        {
+            BillStatus.Pending => "Chờ thanh toán",
+            BillStatus.Overdue => "Quá hạn",
+            BillStatus.Paid => "Đã thanh toán",
+            BillStatus.Cancelled => "Đã hủy",
+            _ => status.ToString(),
+        };
+    }
+
+    public static string Of(BillFrequency frequency)
+    {
+        return frequency switch
+        {
+            BillFrequency.Monthly => "Hằng tháng",
+            BillFrequency.Quarterly => "Hằng quý",
+            BillFrequency.Yearly => "Hằng năm",
+            _ => frequency.ToString(),
         };
     }
 }

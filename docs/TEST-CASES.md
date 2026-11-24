@@ -24,18 +24,35 @@ Bảng dưới chọn ra các ca tiêu biểu cho những phương thức xử l
 | 17 | `ReportService.GetNetWorth` | Có tiền, nợ thẻ và cổ phiếu | Tài sản ròng = tiền + giá trị thị trường | `GetNetWorth_AddsCashAndInvestmentsAtMarketValue` (ReportServiceTests) |
 | 18 | `TransactionService` + `IUnitOfWork` | CSDL hỏng đúng lúc lưu (Unit of Work giả ném lỗi) | Báo `RepositoryException`, không ghi gì, không phát cảnh báo ngân sách | `AddExpense_WhenSavingFails_ReportsErrorAndSendsNoBudgetAlert` (TransactionServiceTests) |
 | 19 | `IRepository<T>` | 7 ca hợp đồng chung cho mọi loại kho (hiện chạy trên kho bộ nhớ; kho SQL Server dùng lại ở bộ integration test) | Kho giữ đúng hợp đồng thêm/sửa/xoá/tìm | `RepositoryContractTests` |
-| 21 | Mọi phương thức ghi của 5 Service | Vai trò Khách gọi thẳng Service (bỏ qua giao diện), 13 thao tác ghi | Mỗi thao tác ném `PermissionDeniedException`, dữ liệu không đổi | `Viewer_CallingAnyWriteOperation_IsDenied`, `Viewer_DeniedWrite_ChangesNothing` (PermissionTests) |
+| 21 | Mọi phương thức ghi của 6 Service | Vai trò Khách gọi thẳng Service (bỏ qua giao diện), 17 thao tác ghi | Mỗi thao tác ném `PermissionDeniedException`, dữ liệu không đổi | `Viewer_CallingAnyWriteOperation_IsDenied`, `Viewer_DeniedWrite_ChangesNothing` (PermissionTests) |
 | 22 | `UserSession.Require` | Chưa đăng nhập mà ghi dữ liệu | Bị chặn, báo cần đăng nhập | `NobodySignedIn_WriteIsDenied` (PermissionTests) |
 | 23 | `AuthService.Login` | Sai mật khẩu và sai tên đăng nhập | Cùng một thông báo (không lộ tên tồn tại), không đăng nhập | `Login_WrongPasswordAndUnknownUser_GiveTheSameMessage` (AuthTests) |
 | 24 | `Pbkdf2PasswordHasher` | Băm cùng mật khẩu hai lần; mã băm hỏng định dạng | Hai mã khác nhau (muối), không chứa mật khẩu gốc; mã hỏng trả về false thay vì lỗi | `Hash_NeverContainsThePassword_AndDiffersEachTime`, `Verify_MalformedStoredHash_ReturnsFalseInsteadOfCrashing` (AuthTests) |
 | 20 | `AccountFactory.Create` | Tạo theo từng loại, thiếu tên ngân hàng | Đúng lớp con; thiếu dữ liệu thì ném lỗi | `AccountFactory_CreatesClassMatchingKind` (FactoryTests) |
+| 25 | `BillService.Pay` | Trả hóa đơn 300.000 từ tài khoản 1.000.000 | Khoản chi 300.000, số dư 700.000, hóa đơn Đã thanh toán, có hóa đơn kỳ sau hạn +1 tháng | `Pay_RecordsExpense_UpdatesBalance_MarksPaid_AndCreatesNextPeriod` (BillServiceTests) |
+| 26 | `BillService.Pay` | Trả hóa đơn lớn hơn số dư | Bị từ chối; số dư, trạng thái, số hóa đơn giữ nguyên | `Pay_NotEnoughMoney_ChangesNothing` (BillServiceTests) |
+| 27 | `BillService.Pay` | Trả một hóa đơn hai lần | Lần 2 bị từ chối, tiền chỉ bị trừ một lần | `Pay_Twice_SecondTimeIsRejected_AndMoneyIsTakenOnce` (BillServiceTests) |
+| 28 | `BillService.Pay` | CSDL hỏng khi lưu | Không có khoản chi, không có kỳ sau | `Pay_DatabaseFailsMidway_NothingIsSaved` (BillServiceTests) |
+| 29 | `BillService.GetAll` | Hóa đơn quá hạn 3 ngày | Tự chuyển Quá hạn, đứng đầu danh sách | `GetAll_MarksPastDueBillsAsOverdue_AndListsThemFirst` (BillServiceTests) |
+| 30 | `TransactionService.Delete` | Xoá khoản chi sinh từ thanh toán hóa đơn | Bị từ chối, số dư giữ nguyên | `DeletePaymentTransaction_IsRejected_SoBillStaysConsistent` (BillServiceTests) |
+
+## Bảng chuyển trạng thái hóa đơn (mẫu State)
+
+| Trạng thái hiện tại | Thanh toán | Hủy | Qua ngày đến hạn | Test |
+|---|---|---|---|---|
+| Chờ thanh toán | → Đã thanh toán | → Đã hủy | → Quá hạn (đúng ngày hạn vẫn là Chờ) | `Pending_DayAfterDueDate_BecomesOverdue`, `Pending_OnDueDate_StaysPending`, `Pending_Cancel_BecomesCancelled` |
+| Quá hạn | → Đã thanh toán (trả muộn) | → Đã hủy | giữ nguyên | `Overdue_CanStillBePaid` |
+| Đã thanh toán | **bị từ chối** | **bị từ chối** | giữ nguyên | `Paid_PayAgain_IsRejected`, `Paid_Cancel_IsRejected`, `FinalStates_NeverBecomeOverdue` |
+| Đã hủy | **bị từ chối** | **bị từ chối** | giữ nguyên | `Cancelled_Pay_IsRejected_AndNothingChanges` |
+
+Kỳ sau: hằng tháng +1, hằng quý +3, hằng năm +12 tháng; 31/01 + 1 tháng = 28/02 (`CreateNext_MovesDueDateByFrequency_AndStartsPending`, `CreateNext_EndOfMonth_ClampsToShorterMonth`).
 
 ## Trường hợp biên
 
 | # | Tình huống | Kết quả mong đợi | Tên test (file) |
 |---|---|---|---|
 | B1 | Script SQL có dòng `GO`, khối chỉ chứa chú thích | Tách đúng thành các khối lệnh | `SplitBatches_SplitsOnGoLines_AndSkipsCommentOnlyBlocks` (DatabaseScriptTests) |
-| B2 | Script đi kèm solution | Đủ 7 bảng, dữ liệu mẫu ≥ 60 bản ghi | `SchemaAndSeedScripts_ShipWithTheSolution` (DatabaseScriptTests) |
+| B2 | Script đi kèm solution | Đủ 9 bảng, dữ liệu mẫu ≥ 60 bản ghi, hóa đơn mẫu đủ 4 trạng thái | `SchemaAndSeedScripts_ShipWithTheSolution` (DatabaseScriptTests) |
 | B3 | Mua tài sản khi CSDL hỏng lúc lưu | Báo `RepositoryException`, không ghi lệnh | `Buy_WhenSavingFails_ReportsError` (PortfolioServiceTests) |
 | B6 | Cộng 0,1 và 0,2 | Đúng bằng 0,3 nhờ kiểu `decimal` | `MoneyUsesDecimal_SoSmallAmountsAddUpExactly` (BusinessEdgeCaseTests) |
 | B7 | Xoá khoản thu khi tiền đã bị tiêu | Bị từ chối, dữ liệu giữ nguyên | `DeletingIncomeWhoseMoneyWasAlreadySpent_IsRejectedAndKeepsEverything` (BusinessEdgeCaseTests) |
@@ -68,5 +85,8 @@ dù có lỗi lập trình ở tầng trên, dữ liệu sai vẫn không vào �
 | `FK_Lots_Holding ... ON DELETE CASCADE` | Lô mua còn sót lại khi tài sản đã bị xoá |
 | `CK_Users_PasswordHash` | Lưu mật khẩu không qua băm |
 | `UQ_Users_Username` | Hai người dùng trùng tên đăng nhập |
+| `CK_Bills_Status`, `CK_Bills_Frequency` | Trạng thái / chu kỳ hóa đơn không thuộc danh sách cho phép |
+| `CK_Bills_PaidShape` | Hóa đơn "Đã thanh toán" mà thiếu ngày trả hoặc khoản chi; hóa đơn chưa trả mà lại có ngày trả |
+| `FK_Bills_PaymentTransaction` | Xoá khoản chi đang là khoản thanh toán của một hóa đơn |
 
 Bộ integration test chạy trên SQL Server thật (đa bảng, rollback, báo cáo, phân quyền) sẽ được bổ sung ở milestone N7.

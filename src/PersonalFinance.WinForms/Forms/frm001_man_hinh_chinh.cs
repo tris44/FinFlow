@@ -20,6 +20,7 @@ internal sealed class frm001_man_hinh_chinh : Form, IBudgetObserver
     private readonly BudgetService _budgetService;
     private readonly PortfolioService _portfolioService;
     private readonly ReportService _reportService;
+    private readonly BillService _billService;
     private readonly BudgetMonitor _budgetMonitor;
     private readonly bool _canModify;
 
@@ -34,6 +35,7 @@ internal sealed class frm001_man_hinh_chinh : Form, IBudgetObserver
         BudgetService budgetService,
         PortfolioService portfolioService,
         ReportService reportService,
+        BillService billService,
         BudgetMonitor budgetMonitor,
         UserSession session,
         string databaseDescription)
@@ -48,6 +50,7 @@ internal sealed class frm001_man_hinh_chinh : Form, IBudgetObserver
         _budgetService = budgetService;
         _portfolioService = portfolioService;
         _reportService = reportService;
+        _billService = billService;
         _budgetMonitor = budgetMonitor;
         _canModify = session.Can(Permission.ModifyData);
 
@@ -100,6 +103,8 @@ internal sealed class frm001_man_hinh_chinh : Form, IBudgetObserver
         AddItem(operations, "Ngân sách tháng", () => new frm005_nv_ngan_sach(_budgetService, _categoryService, _canModify));
         AddItem(operations, "Danh mục đầu tư", () => new frm006_nv_dau_tu(_portfolioService, _accountService, _canModify));
         AddItem(operations, "Lịch sử lệnh mua bán", () => new frm007_nv_lich_su_lenh(_portfolioService, _canModify));
+        AddItem(operations, "Hóa đơn định kỳ", () => new frm009_nv_hoa_don(
+            _billService, _accountService, _categoryService, _canModify));
 
         var reports = new ToolStripMenuItem("Báo cáo");
         AddItem(reports, "Thu chi và tài sản ròng", () => new frm008_bc_bao_cao(_reportService, _canModify));
@@ -146,6 +151,13 @@ internal sealed class frm001_man_hinh_chinh : Form, IBudgetObserver
         statusStrip.Items.Add(new ToolStripStatusLabel($"Người dùng: {user.Username} — {role}"));
         statusStrip.Items.Add(new ToolStripStatusLabel($"CSDL: {databaseDescription}"));
         statusStrip.Items.Add(_alertStatusLabel);
+
+        int overdue = _billService.CountOverdue();
+        if (overdue > 0)
+        {
+            _alertStatusLabel.Text = $"Có {overdue} hóa đơn quá hạn — xem Nghiệp vụ → Hóa đơn định kỳ.";
+        }
+
         return statusStrip;
     }
 }

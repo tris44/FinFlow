@@ -8,19 +8,24 @@ namespace PersonalFinance.Infrastructure.Persistence.SqlServer;
 /// Chuẩn bị CSDL khi chương trình khởi động, để máy mới chỉ cần chạy là dùng được:
 /// 1) tạo database nếu chưa có; 2) chạy 01_schema.sql (tạo bảng còn thiếu);
 /// 3) nếu được phép và CSDL còn trống thì chạy 02_seed.sql để nạp dữ liệu mẫu;
-/// 4) nếu chưa có người dùng nào thì chạy 03_default_users.sql (luôn chạy, để luôn đăng nhập được).
+/// 4) nếu chưa có người dùng nào thì chạy 03_default_users.sql (luôn chạy, để luôn đăng nhập được);
+/// 5) nếu bảng Bills vừa được tạo lần này thì chạy 04_sample_bills.sql (hóa đơn mẫu cho CSDL có dữ liệu mẫu).
 /// </summary>
 internal static partial class DatabaseInitializer
 {
     public const string SchemaFileName = "01_schema.sql";
     public const string SeedFileName = "02_seed.sql";
     public const string DefaultUsersFileName = "03_default_users.sql";
+    public const string SampleBillsFileName = "04_sample_bills.sql";
 
     public static void EnsureReady(string connectionString, string scriptsDirectory, bool seedSampleData)
     {
         CreateDatabaseIfMissing(connectionString);
 
         var session = new SqlServerSession(connectionString);
+
+        // Ghi nhớ trước khi chạy schema: CSDL cũ (tạo từ bản N2 trở về trước) chưa có bảng Bills.
+        bool billsTableIsNew = !TableExists(session, "dbo.Bills");
         RunScript(session, ReadScript(scriptsDirectory, SchemaFileName));
 
         if (seedSampleData && IsEmpty(session))
@@ -35,6 +40,21 @@ internal static partial class DatabaseInitializer
             string users = ReadScript(scriptsDirectory, DefaultUsersFileName);
             session.InTransaction(() => RunScript(session, users));
         }
+
+        // Chỉ nạp hóa đơn mẫu đúng một lần, khi bảng vừa ra đời; người dùng xoá hết hóa đơn thì không nạp lại.
+        if (seedSampleData && billsTableIsNew)
+        {
+            string bills = ReadScript(scriptsDirectory, SampleBillsFileName);
+            session.InTransaction(() => RunScript(session, bills));
+        }
+    }
+
+    private static bool TableExists(SqlServerSession session, string table)
+    {
+        return session.Query(
+            "SELECT CASE WHEN OBJECT_ID(@Table, N'U') IS NULL THEN 0 ELSE 1 END AS Found;",
+            p => p.AddText("@Table", table, 128),
+            r => r.ReadInt("Found"))[0] == 1;
     }
 
     private static void CreateDatabaseIfMissing(string connectionString)

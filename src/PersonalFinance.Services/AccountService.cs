@@ -1,3 +1,4 @@
+using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Exceptions;
 using PersonalFinance.Domain.Factories;
@@ -14,17 +15,20 @@ public class AccountService
     private readonly IRepository<Account> _accounts;
     private readonly IRepository<Transaction> _transactions;
     private readonly IRepository<Trade> _trades;
+    private readonly IRepository<Bill> _bills;
     private readonly UserSession _session;
 
     public AccountService(
         IRepository<Account> accounts,
         IRepository<Transaction> transactions,
         IRepository<Trade> trades,
+        IRepository<Bill> bills,
         UserSession session)
     {
         _accounts = accounts;
         _transactions = transactions;
         _trades = trades;
+        _bills = bills;
         _session = session;
     }
 
@@ -50,7 +54,7 @@ public class AccountService
         _accounts.Update(account);
     }
 
-    /// <summary>Quy tắc: không xoá tài khoản đã có giao dịch hoặc lệnh đầu tư, để lịch sử không bị mất gốc.</summary>
+    /// <summary>Quy tắc: không xoá tài khoản đã có giao dịch, lệnh đầu tư hoặc hóa đơn, để lịch sử không bị mất gốc.</summary>
     public void Delete(Guid accountId)
     {
         _session.Require(Permission.ModifyData);
@@ -72,6 +76,14 @@ public class AccountService
             if (trade.Account.Id == accountId)
             {
                 throw new DomainException($"Không thể xoá tài khoản '{account.Name}' vì đã có lệnh đầu tư.");
+            }
+        }
+
+        foreach (Bill bill in _bills.GetAll())
+        {
+            if (bill.Account.Id == accountId)
+            {
+                throw new DomainException($"Không thể xoá tài khoản '{account.Name}' vì đang có hóa đơn định kỳ.");
             }
         }
 

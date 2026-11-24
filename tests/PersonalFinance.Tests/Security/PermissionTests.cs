@@ -1,3 +1,4 @@
+using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Exceptions;
 using PersonalFinance.Domain.Investments;
@@ -17,6 +18,7 @@ public class PermissionTests
     private readonly Account _bank;
     private readonly Category _food;
     private readonly Holding _fpt;
+    private readonly Bill _rent;
 
     public PermissionTests()
     {
@@ -25,6 +27,8 @@ public class PermissionTests
         _bank = _context.AccountService.Create(AccountKind.Bank, "Đầu tư", 5_000_000m, bankName: "BIDV");
         _food = _context.CategoryService.Create("Ăn uống", CategoryKind.Expense);
         _fpt = _context.PortfolioService.AddAsset(AssetKind.Stock, "FPT", "FPT Corp", 30_000m);
+        _rent = _context.BillService.Create(
+            "Tiền nhà", 100_000m, _food.Id, _bank.Id, ServiceTestContext.Today, BillFrequency.Monthly);
         _context.Session.SignIn(ServiceTestContext.Viewer);
     }
 
@@ -46,6 +50,11 @@ public class PermissionTests
         yield return [(Action<PermissionTests>)(t => t._context.PortfolioService.Buy(
             t._fpt.Id, t._bank.Id, ServiceTestContext.SomeDay, 10m, 30_000m))];
         yield return [(Action<PermissionTests>)(t => t._context.PortfolioService.DeleteAsset(t._fpt.Id))];
+        yield return [(Action<PermissionTests>)(t => t._context.BillService.Create(
+            "Điện", 50_000m, t._food.Id, t._wallet.Id, ServiceTestContext.Today, BillFrequency.Monthly))];
+        yield return [(Action<PermissionTests>)(t => t._context.BillService.Pay(t._rent.Id, ServiceTestContext.Today))];
+        yield return [(Action<PermissionTests>)(t => t._context.BillService.Cancel(t._rent.Id))];
+        yield return [(Action<PermissionTests>)(t => t._context.BillService.Delete(t._rent.Id))];
     }
 
     [Theory]

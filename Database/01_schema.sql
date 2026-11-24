@@ -179,3 +179,36 @@ BEGIN
     );
 END
 GO
+
+-- 9. Hóa đơn định kỳ. Mỗi dòng là một kỳ; trả xong thì chương trình thêm dòng cho kỳ sau.
+--    Status lưu trạng thái của máy trạng thái (mẫu State): Pending → Paid / Overdue / Cancelled.
+IF OBJECT_ID(N'dbo.Bills', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Bills
+    (
+        Id                   UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_Bills PRIMARY KEY,
+        Name                 NVARCHAR(100)    NOT NULL,
+        Amount               DECIMAL(19, 4)   NOT NULL,
+        CategoryId           UNIQUEIDENTIFIER NOT NULL
+            CONSTRAINT FK_Bills_Category REFERENCES dbo.Categories (Id),
+        AccountId            UNIQUEIDENTIFIER NOT NULL
+            CONSTRAINT FK_Bills_Account REFERENCES dbo.Accounts (Id),
+        DueDate              DATE             NOT NULL,
+        Frequency            NVARCHAR(10)     NOT NULL,
+        Status               NVARCHAR(10)     NOT NULL,
+        PaidDate             DATE             NULL,
+        PaymentTransactionId UNIQUEIDENTIFIER NULL
+            CONSTRAINT FK_Bills_PaymentTransaction REFERENCES dbo.Transactions (Id),
+        CONSTRAINT CK_Bills_Amount CHECK (Amount > 0),
+        CONSTRAINT CK_Bills_Frequency CHECK (Frequency IN (N'Monthly', N'Quarterly', N'Yearly')),
+        CONSTRAINT CK_Bills_Status CHECK (Status IN (N'Pending', N'Overdue', N'Paid', N'Cancelled')),
+        -- Chỉ hóa đơn Đã thanh toán mới có ngày trả và khoản chi đi kèm.
+        CONSTRAINT CK_Bills_PaidShape CHECK (
+            (Status = N'Paid' AND PaidDate IS NOT NULL AND PaymentTransactionId IS NOT NULL)
+            OR (Status <> N'Paid' AND PaidDate IS NULL AND PaymentTransactionId IS NULL))
+    );
+END
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Bills_DueDate')
+    CREATE INDEX IX_Bills_DueDate ON dbo.Bills (DueDate);
+GO

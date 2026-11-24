@@ -1,3 +1,4 @@
+using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Repositories;
 using PersonalFinance.Domain.Security;
@@ -26,14 +27,16 @@ internal sealed class ServiceTestContext
         // Mặc định mọi test chạy với quyền Chủ sở hữu; test phân quyền tự đổi người dùng.
         Session.SignIn(Owner);
         BudgetMonitor = new BudgetMonitor(Budgets, Transactions);
-        AccountService = new AccountService(Accounts, Transactions, Trades, Session);
-        CategoryService = new CategoryService(Categories, Transactions, Budgets, Session);
+        AccountService = new AccountService(Accounts, Transactions, Trades, Bills, Session);
+        CategoryService = new CategoryService(Categories, Transactions, Budgets, Bills, Session);
         TransactionService = new TransactionService(
-            Accounts, Categories, Transactions, BudgetMonitor, Clock, UnitOfWork, Session);
+            Accounts, Categories, Transactions, Bills, BudgetMonitor, Clock, UnitOfWork, Session);
         BudgetService = new BudgetService(Budgets, Categories, Transactions, warningThreshold: 0.8m, Session);
         PortfolioService = new PortfolioService(
             Holdings, Trades, Accounts, [new AverageCostStrategy(), new FifoCostStrategy()], Clock, UnitOfWork, Session);
         ReportService = new ReportService(Accounts, Transactions, Holdings, Trades);
+        BillService = new BillService(
+            Bills, Accounts, Categories, Transactions, BudgetMonitor, Clock, UnitOfWork, Session);
     }
 
     public static readonly User Owner = new(Guid.NewGuid(), "owner", "PBKDF2-SHA256$1$AA==$AA==", UserRole.Owner);
@@ -58,6 +61,8 @@ internal sealed class ServiceTestContext
 
     public InMemoryRepository<Trade> Trades { get; } = new();
 
+    public InMemoryRepository<Bill> Bills { get; } = new();
+
     public BudgetMonitor BudgetMonitor { get; }
 
     public AccountService AccountService { get; }
@@ -71,6 +76,8 @@ internal sealed class ServiceTestContext
     public PortfolioService PortfolioService { get; }
 
     public ReportService ReportService { get; }
+
+    public BillService BillService { get; }
 }
 
 /// <summary>Người quan sát giả: chỉ ghi lại các cảnh báo nhận được để test kiểm tra.</summary>

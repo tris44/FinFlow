@@ -6,12 +6,13 @@ Bài tập cuối kỳ. Ứng dụng desktop C# WinForms, kiến trúc 4 tầng,
 
 | # | Use case | Màn hình |
 |---|---|---|
-| 1 | Quản lý tài khoản: tiền mặt, ngân hàng, thẻ tín dụng, ví điện tử | Tab Tài khoản |
-| 2 | Ghi thu, chi, chuyển khoản; xoá giao dịch có hoàn lại số dư | Tab Giao dịch |
-| 3 | Lập ngân sách tháng theo danh mục, cảnh báo khi dùng từ 80% và khi vượt | Tab Ngân sách |
-| 4 | Mua, bán tài sản đầu tư: cổ phiếu, chứng chỉ quỹ, vàng | Tab Đầu tư |
-| 5 | Cập nhật giá, xem lãi/lỗ; chọn cách tính giá vốn (bình quân hoặc FIFO) | Tab Đầu tư, Lịch sử đầu tư |
-| 6 | Báo cáo thu chi tháng và tài sản ròng | Tab Báo cáo |
+| 1 | Quản lý tài khoản: tiền mặt, ngân hàng, thẻ tín dụng, ví điện tử | `frm002_dm_tai_khoan` |
+| 2 | Ghi thu, chi, chuyển khoản; xoá giao dịch có hoàn lại số dư | `frm004_nv_giao_dich` |
+| 3 | Lập ngân sách tháng theo danh mục, cảnh báo khi dùng từ 80% và khi vượt | `frm005_nv_ngan_sach` |
+| 4 | Mua, bán tài sản đầu tư: cổ phiếu, chứng chỉ quỹ, vàng | `frm006_nv_dau_tu` |
+| 5 | Cập nhật giá, xem lãi/lỗ; chọn cách tính giá vốn (bình quân hoặc FIFO) | `frm006_nv_dau_tu`, `frm007_nv_lich_su_lenh` |
+| 6 | Báo cáo thu chi tháng và tài sản ròng | `frm008_bc_bao_cao` |
+| 7 | Hóa đơn định kỳ: lập, thanh toán (tự ghi khoản chi và sinh kỳ sau), hủy; tự đánh dấu quá hạn | `frm009_nv_hoa_don` |
 
 ## Đăng nhập và phân quyền
 
@@ -64,10 +65,12 @@ File `appsettings.json` nằm cạnh file `.exe`. Sửa bằng Notepad, không c
 Lần chạy đầu, chương trình tự:
 
 1. tạo CSDL (tên lấy từ `Database=` trong chuỗi kết nối) nếu chưa có;
-2. chạy `Database/01_schema.sql` để tạo 8 bảng: `Accounts`, `Categories`, `Transactions`, `Budgets`, `Holdings`, `Lots`, `Trades`, `Users`;
+2. chạy `Database/01_schema.sql` để tạo 9 bảng: `Accounts`, `Categories`, `Transactions`, `Budgets`, `Holdings`, `Lots`, `Trades`, `Users`, `Bills`;
 3. nếu CSDL còn trống và `SeedSampleData` là `true`, chạy `Database/02_seed.sql` để nạp 73 bản ghi mẫu
    (5 tài khoản, 9 danh mục, 38 giao dịch tháng 9–11/2026, 8 ngân sách, 3 tài sản, 4 lô, 6 lệnh mua bán);
-4. nếu bảng `Users` còn trống, chạy `Database/03_default_users.sql` để tạo 2 tài khoản đăng nhập ở trên.
+4. nếu bảng `Users` còn trống, chạy `Database/03_default_users.sql` để tạo 2 tài khoản đăng nhập ở trên;
+5. nếu bảng `Bills` vừa được tạo và `SeedSampleData` là `true`, chạy `Database/04_sample_bills.sql`
+   để nạp 6 hóa đơn mẫu đủ 4 trạng thái (chỉ khi CSDL có dữ liệu mẫu ở bước 3; không đổi số dư nào).
 
 Muốn bắt đầu lại từ dữ liệu mẫu: đổi tên CSDL trong chuỗi kết nối, hoặc xoá CSDL bằng
 SQL Server Object Explorer trong Visual Studio rồi chạy lại chương trình.
@@ -88,7 +91,8 @@ SQL Server Object Explorer trong Visual Studio rồi chạy lại chương trìn
 | Mẫu | Vai trò | Lớp |
 |---|---|---|
 | Strategy | Cách tính giá vốn khi bán, đổi được lúc chạy | `ICostBasisStrategy`, `AverageCostStrategy`, `FifoCostStrategy`; dùng bởi `Holding.Sell` |
-| Observer | Phát cảnh báo ngân sách tới các bên đã đăng ký | `BudgetMonitor` (chủ thể), `IBudgetObserver`, `MainForm` (người quan sát) |
+| Observer | Phát cảnh báo ngân sách tới các bên đã đăng ký | `BudgetMonitor` (chủ thể), `IBudgetObserver`, `frm001_man_hinh_chinh` (người quan sát) |
+| State | Máy trạng thái hóa đơn: mỗi trạng thái tự quyết được làm gì, chuyển sang đâu | `BillState` và 4 lớp con `PendingBillState`, `OverdueBillState`, `PaidBillState`, `CancelledBillState`; dùng bởi `Bill` |
 | Simple Factory | Tạo đúng lớp con theo loại | `AccountFactory`, `TransactionFactory`, `AssetFactory` |
 
 ## Tài liệu kèm theo
