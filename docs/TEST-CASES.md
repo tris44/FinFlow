@@ -35,6 +35,11 @@ Bảng dưới chọn ra các ca tiêu biểu cho những phương thức xử l
 | 28 | `BillService.Pay` | CSDL hỏng khi lưu | Không có khoản chi, không có kỳ sau | `Pay_DatabaseFailsMidway_NothingIsSaved` (BillServiceTests) |
 | 29 | `BillService.GetAll` | Hóa đơn quá hạn 3 ngày | Tự chuyển Quá hạn, đứng đầu danh sách | `GetAll_MarksPastDueBillsAsOverdue_AndListsThemFirst` (BillServiceTests) |
 | 30 | `TransactionService.Delete` | Xoá khoản chi sinh từ thanh toán hóa đơn | Bị từ chối, số dư giữ nguyên | `DeletePaymentTransaction_IsRejected_SoBillStaysConsistent` (BillServiceTests) |
+| 31 | `AuditingRepository.Add` | Thêm tài khoản qua kho đã bọc | Kho thật có tài khoản; đúng 1 dòng nhật ký: người dùng, thời điểm, loại, mô tả | `Add_SavesToInnerRepository_AndWritesOneEntry` (AuditingRepositoryTests) |
+| 32 | `AuditingRepository.Remove` | Xoá tài khoản | Mô tả lấy trước khi xoá, nên vẫn có tên tài khoản | `Remove_DescribesItemBeforeItIsGone` |
+| 33 | `AuditingRepository` | Kho bên trong ném lỗi | Không có dòng nhật ký "ảo" | `InnerRepositoryFails_NoEntryIsWritten` |
+| 34 | `TransactionService` + kho đã bọc | Ghi khoản chi | Service chạy y như cũ; nhật ký có "Thêm giao dịch" và "Sửa tài khoản" | `ServiceUsingDecoratedRepositories_WorksUnchanged_AndEveryWriteIsLogged` |
+| 35 | `AuditService.GetRecent` | Khách xem nhật ký | `PermissionDeniedException` | `AuditService_ViewerIsDenied_OwnerSeesNewestFirst` |
 
 ## Bảng chuyển trạng thái hóa đơn (mẫu State)
 

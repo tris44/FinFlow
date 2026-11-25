@@ -2,6 +2,7 @@ using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Security;
 using PersonalFinance.Services;
 using PersonalFinance.Services.Alerts;
+using PersonalFinance.Services.Auditing;
 using PersonalFinance.Services.Security;
 using PersonalFinance.WinForms.Common;
 
@@ -21,8 +22,10 @@ internal sealed class frm001_man_hinh_chinh : Form, IBudgetObserver
     private readonly PortfolioService _portfolioService;
     private readonly ReportService _reportService;
     private readonly BillService _billService;
+    private readonly AuditService _auditService;
     private readonly BudgetMonitor _budgetMonitor;
     private readonly bool _canModify;
+    private readonly bool _canViewAuditLog;
 
     // Mỗi chức năng chỉ mở một cửa sổ; chọn lại menu thì đưa cửa sổ đang mở lên trước.
     private readonly Dictionary<string, Form> _openForms = [];
@@ -36,6 +39,7 @@ internal sealed class frm001_man_hinh_chinh : Form, IBudgetObserver
         PortfolioService portfolioService,
         ReportService reportService,
         BillService billService,
+        AuditService auditService,
         BudgetMonitor budgetMonitor,
         UserSession session,
         string databaseDescription)
@@ -51,8 +55,10 @@ internal sealed class frm001_man_hinh_chinh : Form, IBudgetObserver
         _portfolioService = portfolioService;
         _reportService = reportService;
         _billService = billService;
+        _auditService = auditService;
         _budgetMonitor = budgetMonitor;
         _canModify = session.Can(Permission.ModifyData);
+        _canViewAuditLog = session.Can(Permission.ViewAuditLog);
 
         Text = "Quản lý tài chính cá nhân và danh mục đầu tư";
         IsMdiContainer = true;
@@ -110,6 +116,11 @@ internal sealed class frm001_man_hinh_chinh : Form, IBudgetObserver
         AddItem(reports, "Thu chi và tài sản ròng", () => new frm008_bc_bao_cao(_reportService, _canModify));
 
         var system = new ToolStripMenuItem("Hệ thống");
+
+        // Lớp 1 của phân quyền: khách không thấy mục này bật. Lớp 2 nằm trong AuditService.GetRecent.
+        ToolStripMenuItem auditItem = AddItem(system, "Nhật ký thao tác", () => new frm010_ht_nhat_ky(_auditService));
+        auditItem.Enabled = _canViewAuditLog;
+        system.DropDownItems.Add(new ToolStripSeparator());
         system.DropDownItems.Add(new ToolStripMenuItem("Đăng xuất", null, (_, _) =>
         {
             LogoutRequested = true;
@@ -123,9 +134,11 @@ internal sealed class frm001_man_hinh_chinh : Form, IBudgetObserver
         return menu;
     }
 
-    private void AddItem(ToolStripMenuItem parent, string title, Func<Form> createForm)
+    private ToolStripMenuItem AddItem(ToolStripMenuItem parent, string title, Func<Form> createForm)
     {
-        parent.DropDownItems.Add(new ToolStripMenuItem(title, null, (_, _) => OpenChild(title, createForm)));
+        var item = new ToolStripMenuItem(title, null, (_, _) => OpenChild(title, createForm));
+        parent.DropDownItems.Add(item);
+        return item;
     }
 
     private void OpenChild(string key, Func<Form> createForm)

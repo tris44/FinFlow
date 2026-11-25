@@ -8,4 +8,7 @@ public enum Permission
 
     /// <summary>Thêm, sửa, xoá dữ liệu (tài khoản, giao dịch, ngân sách, đầu tư...).</summary>
     ModifyData,
+
+    /// <summary>Xem nhật ký thao tác (ai đã sửa gì, lúc nào). Chỉ Chủ sở hữu.</summary>
+    ViewAuditLog,
 }

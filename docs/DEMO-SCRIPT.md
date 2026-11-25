@@ -17,6 +17,7 @@ Dữ liệu mẫu thuộc tháng 9–11/2026; ở form Ngân sách và Báo cáo
 | 8b | Thanh trạng thái báo "Có N hóa đơn quá hạn" (ngày 29/11 sẽ là 2: Tiền điện và Internet). Mở Nghiệp vụ → Hóa đơn định kỳ | Dòng "Tiền điện" màu hồng (Quá hạn) đứng đầu; đủ 4 trạng thái | 11 (State) |
 | 8c | Chọn "Tiền điện", bấm Thanh toán, trả từ "Tài khoản lương" | Hóa đơn thành Đã thanh toán, xuất hiện kỳ tháng 12; mở Ghi thu chi thấy khoản chi mới; số dư giảm 850.000 | 3, 11 |
 | 8d | Chọn lại "Tiền điện" đã trả, bấm Thanh toán lần nữa; chọn "Gói xem phim" (Đã hủy), bấm Thanh toán | Cả hai bị từ chối: trạng thái tự quyết, Form không có `if` theo trạng thái | 11 (State) |
+| 8e | Hệ thống → Nhật ký thao tác | Thấy các dòng vừa làm ở bước 8c: "Thêm giao dịch", "Sửa tài khoản", "Sửa hóa đơn", "Thêm hóa đơn", người dùng owner | 11 (Decorator) |
 | 9 | Báo cáo → Thu chi và tài sản ròng, tháng 11/2026 | Tổng thu, tổng chi, chi theo danh mục, tài sản ròng | 1 |
 | 10 | Đóng chương trình, mở lại | Dữ liệu còn nguyên (SQL Server) | 16 |
 | 11 | Mở `appsettings.json` bằng Notepad, đổi `Database=PersonalFinance` thành `Database=PersonalFinanceDemo`, mở lại | Chương trình tự tạo CSDL mới và nạp dữ liệu mẫu, không build lại | 17, 19 |

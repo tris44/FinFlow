@@ -1,12 +1,17 @@
 using Microsoft.Data.SqlClient;
+using PersonalFinance.Domain.Bills;
+using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Exceptions;
+using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Investments.CostBasis;
+using PersonalFinance.Domain.Repositories;
 using PersonalFinance.Infrastructure.Configuration;
 using PersonalFinance.Infrastructure.Persistence.SqlServer;
 using PersonalFinance.Infrastructure.Security;
 using PersonalFinance.Infrastructure.Time;
 using PersonalFinance.Services;
 using PersonalFinance.Services.Alerts;
+using PersonalFinance.Services.Auditing;
 using PersonalFinance.Services.Security;
 using PersonalFinance.WinForms.Common;
 using PersonalFinance.WinForms.Forms;
@@ -62,6 +67,7 @@ internal static class Program
                 app.Portfolio,
                 app.Reports,
                 app.Bills,
+                app.Audit,
                 app.BudgetMonitor,
                 app.Session,
                 app.DatabaseDescription);
@@ -88,33 +94,46 @@ internal static class Program
         var clock = new SystemClock();
         var session = new UserSession();
 
-        // 2. Các service (tầng Services) chỉ nhận interface IRepository/IUnitOfWork, không biết kho là SQL Server.
-        //    Mọi service dùng chung một phiên đăng nhập để kiểm tra quyền.
+        // 2. Mẫu Decorator: bọc mỗi kho dữ liệu bằng AuditingRepository để mọi lần thêm/sửa/xoá đều được ghi nhật ký.
+        //    Chỉ sửa ở đây (composition root): không kho nào, không service nào phải sửa.
+        IRepository<T> Audited<T>(IRepository<T> inner, string entityType, Func<T, string> describe)
+            where T : class, IEntity
+        {
+            return new AuditingRepository<T>(inner, store.AuditLog, session, clock, entityType, describe);
+        }
+
+        IRepository<Account> accounts = Audited(store.Accounts, "Tài khoản", AuditDescriptions.Account);
+        IRepository<Category> categories = Audited(store.Categories, "Danh mục", AuditDescriptions.Category);
+        IRepository<Transaction> transactions = Audited(store.Transactions, "Giao dịch", AuditDescriptions.Transaction);
+        IRepository<Budget> budgets = Audited(store.Budgets, "Ngân sách", AuditDescriptions.Budget);
+        IRepository<Holding> holdings = Audited(store.Holdings, "Tài sản đầu tư", AuditDescriptions.Holding);
+        IRepository<Trade> trades = Audited(store.Trades, "Lệnh mua bán", AuditDescriptions.Trade);
+        IRepository<Bill> bills = Audited(store.Bills, "Hóa đơn", AuditDescriptions.Bill);
+
+        // 3. Các service (tầng Services) chỉ nhận interface IRepository/IUnitOfWork, không biết kho là SQL Server
+        //    và không biết kho đang bị bọc. Mọi service dùng chung một phiên đăng nhập để kiểm tra quyền.
         var auth = new AuthService(store.Users, new Pbkdf2PasswordHasher(), session);
-        var budgetMonitor = new BudgetMonitor(store.Budgets, store.Transactions);
-        var accountService = new AccountService(store.Accounts, store.Transactions, store.Trades, store.Bills, session);
-        var categoryService = new CategoryService(
-            store.Categories, store.Transactions, store.Budgets, store.Bills, session);
+        var budgetMonitor = new BudgetMonitor(budgets, transactions);
+        var accountService = new AccountService(accounts, transactions, trades, bills, session);
+        var categoryService = new CategoryService(categories, transactions, budgets, bills, session);
         var transactionService = new TransactionService(
-            store.Accounts, store.Categories, store.Transactions, store.Bills, budgetMonitor, clock, store.UnitOfWork,
-            session);
-        var budgetService = new BudgetService(
-            store.Budgets, store.Categories, store.Transactions, config.BudgetWarningThreshold, session);
+            accounts, categories, transactions, bills, budgetMonitor, clock, store.UnitOfWork, session);
+        var budgetService = new BudgetService(budgets, categories, transactions, config.BudgetWarningThreshold, session);
 
         // Mẫu Strategy: cách tính giá vốn mặc định lấy từ cấu hình, đứng đầu danh sách.
         ICostBasisStrategy[] strategies = config.UsesFifoByDefault
             ? [new FifoCostStrategy(), new AverageCostStrategy()]
             : [new AverageCostStrategy(), new FifoCostStrategy()];
         var portfolioService = new PortfolioService(
-            store.Holdings, store.Trades, store.Accounts, strategies, clock, store.UnitOfWork, session);
-        var reportService = new ReportService(store.Accounts, store.Transactions, store.Holdings, store.Trades);
+            holdings, trades, accounts, strategies, clock, store.UnitOfWork, session);
+        var reportService = new ReportService(accounts, transactions, holdings, trades);
         var billService = new BillService(
-            store.Bills, store.Accounts, store.Categories, store.Transactions, budgetMonitor, clock, store.UnitOfWork,
-            session);
+            bills, accounts, categories, transactions, budgetMonitor, clock, store.UnitOfWork, session);
+        var auditService = new AuditService(store.AuditLog, session);
 
         categoryService.CreateDefaultsIfEmpty();
 
-        // 3. Giao diện (tầng Presentation) chỉ nhận các service, được tạo trong Main.
+        // 4. Giao diện (tầng Presentation) chỉ nhận các service, được tạo trong Main.
         return new AppComponents(
             auth,
             session,
@@ -125,6 +144,7 @@ internal static class Program
             portfolioService,
             reportService,
             billService,
+            auditService,
             budgetMonitor,
             DescribeDatabase(config.ConnectionString));
     }
@@ -156,6 +176,7 @@ internal static class Program
         PortfolioService Portfolio,
         ReportService Reports,
         BillService Bills,
+        AuditService Audit,
         BudgetMonitor BudgetMonitor,
         string DatabaseDescription);
 }

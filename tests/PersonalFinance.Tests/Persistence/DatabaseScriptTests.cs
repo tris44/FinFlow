@@ -33,7 +33,7 @@ public class DatabaseScriptTests
         string schema = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.SchemaFileName));
         string seed = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.SeedFileName));
 
-        Assert.Equal(9, DatabaseInitializer.SplitBatches(schema).Count(batch => batch.Contains("CREATE TABLE")));
+        Assert.Equal(10, DatabaseInitializer.SplitBatches(schema).Count(batch => batch.Contains("CREATE TABLE")));
         Assert.True(seed.Split("INSERT INTO").Length - 1 >= 60, "Dữ liệu mẫu phải có ít nhất 60 bản ghi.");
 
         string users = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.DefaultUsersFileName));

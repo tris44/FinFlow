@@ -1,4 +1,5 @@
 using System.Globalization;
+using PersonalFinance.Domain.Auditing;
 using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Investments;
@@ -108,6 +109,17 @@ internal static class DisplayText
             BillFrequency.Quarterly => "Hằng quý",
             BillFrequency.Yearly => "Hằng năm",
             _ => frequency.ToString(),
+        };
+    }
+
+    public static string Of(AuditAction action)
+    {
+        return action switch
+        {
+            AuditAction.Add => "Thêm",
+            AuditAction.Update => "Sửa",
+            AuditAction.Remove => "Xoá",
+            _ => action.ToString(),
         };
     }
 }

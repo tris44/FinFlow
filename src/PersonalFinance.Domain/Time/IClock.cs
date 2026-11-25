@@ -7,4 +7,7 @@ namespace PersonalFinance.Domain.Time;
 public interface IClock
 {
     DateOnly Today { get; }
+
+    /// <summary>Ngày giờ hiện tại, dùng để ghi thời điểm vào nhật ký thao tác.</summary>
+    DateTime Now { get; }
 }

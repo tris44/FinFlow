@@ -1,3 +1,4 @@
+using PersonalFinance.Domain.Auditing;
 using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Investments;
@@ -26,6 +27,7 @@ public sealed class SqlServerDataStore
         Trades = new SqlTradeRepository(session, holdings, accounts);
         Bills = new SqlBillRepository(session, accounts, categories);
         Users = new SqlUserRepository(session);
+        AuditLog = new SqlAuditLog(session);
         UnitOfWork = new SqlUnitOfWork(session);
     }
 
@@ -44,6 +46,8 @@ public sealed class SqlServerDataStore
     public IRepository<Bill> Bills { get; }
 
     public IUserRepository Users { get; }
+
+    public IAuditLog AuditLog { get; }
 
     public IUnitOfWork UnitOfWork { get; }
 

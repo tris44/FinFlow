@@ -11,4 +11,7 @@ internal sealed class FakeClock : IClock
     }
 
     public DateOnly Today { get; set; }
+
+    /// <summary>Giờ giả cố định 09:00 của ngày "hôm nay".</summary>
+    public DateTime Now => Today.ToDateTime(new TimeOnly(9, 0));
 }

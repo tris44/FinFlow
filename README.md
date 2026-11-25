@@ -13,6 +13,7 @@ Bài tập cuối kỳ. Ứng dụng desktop C# WinForms, kiến trúc 4 tầng,
 | 5 | Cập nhật giá, xem lãi/lỗ; chọn cách tính giá vốn (bình quân hoặc FIFO) | `frm006_nv_dau_tu`, `frm007_nv_lich_su_lenh` |
 | 6 | Báo cáo thu chi tháng và tài sản ròng | `frm008_bc_bao_cao` |
 | 7 | Hóa đơn định kỳ: lập, thanh toán (tự ghi khoản chi và sinh kỳ sau), hủy; tự đánh dấu quá hạn | `frm009_nv_hoa_don` |
+| 8 | Nhật ký thao tác: ai thêm/sửa/xoá gì, lúc nào (chỉ Chủ sở hữu xem) | `frm010_ht_nhat_ky` |
 
 ## Đăng nhập và phân quyền
 
@@ -65,7 +66,7 @@ File `appsettings.json` nằm cạnh file `.exe`. Sửa bằng Notepad, không c
 Lần chạy đầu, chương trình tự:
 
 1. tạo CSDL (tên lấy từ `Database=` trong chuỗi kết nối) nếu chưa có;
-2. chạy `Database/01_schema.sql` để tạo 9 bảng: `Accounts`, `Categories`, `Transactions`, `Budgets`, `Holdings`, `Lots`, `Trades`, `Users`, `Bills`;
+2. chạy `Database/01_schema.sql` để tạo 10 bảng: `Accounts`, `Categories`, `Transactions`, `Budgets`, `Holdings`, `Lots`, `Trades`, `Users`, `Bills`, `AuditLogs`;
 3. nếu CSDL còn trống và `SeedSampleData` là `true`, chạy `Database/02_seed.sql` để nạp 73 bản ghi mẫu
    (5 tài khoản, 9 danh mục, 38 giao dịch tháng 9–11/2026, 8 ngân sách, 3 tài sản, 4 lô, 6 lệnh mua bán);
 4. nếu bảng `Users` còn trống, chạy `Database/03_default_users.sql` để tạo 2 tài khoản đăng nhập ở trên;
@@ -93,6 +94,7 @@ SQL Server Object Explorer trong Visual Studio rồi chạy lại chương trìn
 | Strategy | Cách tính giá vốn khi bán, đổi được lúc chạy | `ICostBasisStrategy`, `AverageCostStrategy`, `FifoCostStrategy`; dùng bởi `Holding.Sell` |
 | Observer | Phát cảnh báo ngân sách tới các bên đã đăng ký | `BudgetMonitor` (chủ thể), `IBudgetObserver`, `frm001_man_hinh_chinh` (người quan sát) |
 | State | Máy trạng thái hóa đơn: mỗi trạng thái tự quyết được làm gì, chuyển sang đâu | `BillState` và 4 lớp con `PendingBillState`, `OverdueBillState`, `PaidBillState`, `CancelledBillState`; dùng bởi `Bill` |
+| Decorator | Bọc kho dữ liệu để ghi nhật ký mọi thao tác ghi, không sửa kho hay service | `AuditingRepository<T>` bọc 7 kho trong `Program.cs`; ghi vào `IAuditLog` |
 | Simple Factory | Tạo đúng lớp con theo loại | `AccountFactory`, `TransactionFactory`, `AssetFactory` |
 
 ## Tài liệu kèm theo

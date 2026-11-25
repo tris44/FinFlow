@@ -40,8 +40,10 @@ public sealed class UserSession
 
         if (!CurrentUser.Has(permission))
         {
-            throw new PermissionDeniedException(
-                $"Tài khoản '{CurrentUser.Username}' chỉ có quyền xem, không được thay đổi dữ liệu.");
+            string reason = permission == Permission.ViewAuditLog
+                ? "không được xem nhật ký thao tác"
+                : "chỉ có quyền xem, không được thay đổi dữ liệu";
+            throw new PermissionDeniedException($"Tài khoản '{CurrentUser.Username}' {reason}.");
         }
     }
 }

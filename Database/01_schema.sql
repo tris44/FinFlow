@@ -212,3 +212,24 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Bills_DueDate')
     CREATE INDEX IX_Bills_DueDate ON dbo.Bills (DueDate);
 GO
+
+-- 10. Nhật ký thao tác (mẫu Decorator ghi vào đây). Chỉ thêm, không sửa, không xoá.
+--     Không có khoá ngoại: đối tượng bị xoá rồi thì dòng nhật ký về nó vẫn phải còn.
+IF OBJECT_ID(N'dbo.AuditLogs', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.AuditLogs
+    (
+        Id          BIGINT           IDENTITY(1, 1) NOT NULL CONSTRAINT PK_AuditLogs PRIMARY KEY,
+        [Timestamp] DATETIME2(0)     NOT NULL,
+        Username    NVARCHAR(50)     NOT NULL,
+        Action      NVARCHAR(10)     NOT NULL,
+        EntityType  NVARCHAR(30)     NOT NULL,
+        EntityId    UNIQUEIDENTIFIER NOT NULL,
+        Description NVARCHAR(300)    NOT NULL,
+        CONSTRAINT CK_AuditLogs_Action CHECK (Action IN (N'Add', N'Update', N'Remove'))
+    );
+END
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_AuditLogs_Timestamp')
+    CREATE INDEX IX_AuditLogs_Timestamp ON dbo.AuditLogs ([Timestamp] DESC);
+GO
