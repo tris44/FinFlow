@@ -1,207 +1,267 @@
 @page "/giao-dich"
 @model Frm004NvGiaoDichModel
 @{
-    ViewData["Title"] = "Thu chi, chuyển khoản";
+    ViewData["Title"] = "Thu chi";
+    ViewData["Section"] = "Nghiệp vụ";
+    int first = Model.Transactions.Count == 0 ? 0 : (Model.PageNumber - 1) * Frm004NvGiaoDichModel.PageSize + 1;
+    int last = Math.Min(Model.PageNumber * Frm004NvGiaoDichModel.PageSize, Model.Transactions.Count);
 }
-<h1 class="page-title">Thu chi, chuyển khoản</h1>
-<p class="page-subtitle">Ghi giao dịch mới; tìm kiếm và lọc theo ngày, loại, tài khoản, danh mục, từ khoá.</p>
+<div class="pf-page-head">
+    <div>
+        <span class="pf-eyebrow">Sổ thu chi</span>
+        <h1 class="pf-title">Thu chi, chuyển khoản</h1>
+        <p class="pf-subtitle">Ghi giao dịch mới; tìm và lọc theo ngày, loại, tài khoản, hạng mục, từ khoá.</p>
+    </div>
+</div>
 <partial name="_Flash" />
 
-<div class="row g-3">
+<div class="row g-3 align-items-start">
     @if (Model.App.CanModify)
     {
-        <div class="col-12 col-xl-4">
-            <div class="card">
-                <div class="card-header">Ghi giao dịch</div>
-                <div class="card-body">
-                    <form method="post" asp-page-handler="Add" novalidate>
-                        <div class="btn-group w-100 mb-3" role="group" aria-label="Loại giao dịch">
-                            @foreach (TransactionKind k in new[] { TransactionKind.Expense, TransactionKind.Income, TransactionKind.Transfer })
-                            {
-                                <input type="radio" class="btn-check" name="Input.Kind" id="kind-@k" value="@k" checked="@(Model.Input.Kind == k)" />
-                                <label class="btn btn-outline-primary" for="kind-@k">@Format.Of(k)</label>
-                            }
-                        </div>
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <label asp-for="Input.Amount" class="form-label">Số tiền</label>
-                                <input asp-for="Input.Amount" type="number" min="0" step="1000" class="form-control" />
-                                <span asp-validation-for="Input.Amount" class="field-error"></span>
-                            </div>
-                            <div class="col-6">
-                                <label asp-for="Input.Date" class="form-label">Ngày</label>
-                                <input asp-for="Input.Date" type="date" class="form-control" />
-                                <span asp-validation-for="Input.Date" class="field-error"></span>
-                            </div>
-                            <div class="col-12">
-                                <label asp-for="Input.AccountId" class="form-label" id="accountLabel">Tài khoản</label>
-                                <select asp-for="Input.AccountId" class="form-select">
-                                    <option value="">-- Chọn tài khoản --</option>
-                                    @foreach (Account a in Model.Accounts)
-                                    {
-                                        <option value="@a.Id">@a.Name (@Format.Money(a.Balance))</option>
-                                    }
-                                </select>
-                                <span asp-validation-for="Input.AccountId" class="field-error"></span>
-                            </div>
-                            <div class="col-12" data-kind="Income Expense">
-                                <label asp-for="Input.CategoryId" class="form-label">Danh mục</label>
-                                <select asp-for="Input.CategoryId" class="form-select">
-                                    <option value="">-- Chọn danh mục --</option>
-                                    @foreach (Category c in Model.Categories)
-                                    {
-                                        <option value="@c.Id" data-kind="@(c.Kind == CategoryKind.Income ? "Income" : "Expense")">@c.Name</option>
-                                    }
-                                </select>
-                                <span asp-validation-for="Input.CategoryId" class="field-error"></span>
-                            </div>
-                            <div class="col-12" data-kind="Transfer">
-                                <label asp-for="Input.ToAccountId" class="form-label">Đến tài khoản</label>
-                                <select asp-for="Input.ToAccountId" class="form-select">
-                                    <option value="">-- Chọn tài khoản đến --</option>
-                                    @foreach (Account a in Model.Accounts)
-                                    {
-                                        <option value="@a.Id">@a.Name</option>
-                                    }
-                                </select>
-                                <span asp-validation-for="Input.ToAccountId" class="field-error"></span>
-                            </div>
-                            <div class="col-12">
-                                <label asp-for="Input.Note" class="form-label">Ghi chú</label>
-                                <input asp-for="Input.Note" class="form-control" maxlength="200" />
-                            </div>
-                        </div>
-                        <button type="submit" class="btn btn-primary mt-3 w-100">Lưu</button>
-                    </form>
+        <div class="col-12 col-xl-4" id="them">
+            <section class="pf-card">
+                <div class="pf-card-head">
+                    <h2 class="pf-card-title">Thêm giao dịch mới</h2>
+                    <span class="pf-icon-box" style="width:34px;height:34px">@Ui.Icon("edit")</span>
                 </div>
-            </div>
+                <form method="post" asp-page-handler="Add" novalidate class="d-flex flex-column gap-3">
+                    <div class="pf-seg" role="radiogroup" aria-label="Loại giao dịch">
+                        @foreach (TransactionKind k in new[] { TransactionKind.Expense, TransactionKind.Income, TransactionKind.Transfer })
+                        {
+                            <input type="radio" name="Input.Kind" id="kind-@k" value="@k" checked="@(Model.Input.Kind == k)" />
+                            <label for="kind-@k">@Format.Of(k)</label>
+                        }
+                    </div>
+                    <div>
+                        <label asp-for="Input.Amount" class="form-label">Số tiền</label>
+                        <div class="pf-amount">
+                            <input asp-for="Input.Amount" type="number" min="0" step="1000" inputmode="numeric" class="form-control" placeholder="0" value="@(Model.Input.Amount == 0 ? "" : Model.Input.Amount.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" />
+                            <span class="unit">@Format.CurrencyCode</span>
+                        </div>
+                        <div class="pf-amount-words" id="amountPreview" aria-live="polite"></div>
+                        <span asp-validation-for="Input.Amount" class="field-error"></span>
+                    </div>
+                    <div data-kind="Income Expense">
+                        <label asp-for="Input.CategoryId" class="form-label">Hạng mục</label>
+                        <div class="pf-input-icon">
+                            @Ui.Icon("category")
+                            <select asp-for="Input.CategoryId" class="form-select">
+                                <option value="">-- Chọn hạng mục --</option>
+                                @foreach (Category c in Model.Categories)
+                                {
+                                    <option value="@c.Id" data-kind="@(c.Kind == CategoryKind.Income ? "Income" : "Expense")">@c.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <span asp-validation-for="Input.CategoryId" class="field-error"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Input.AccountId" class="form-label" id="accountLabel">Tài khoản</label>
+                        <div class="pf-input-icon">
+                            @Ui.Icon("account_balance")
+                            <select asp-for="Input.AccountId" class="form-select">
+                                <option value="">-- Chọn tài khoản --</option>
+                                @foreach (Account a in Model.Accounts)
+                                {
+                                    <option value="@a.Id">@a.Name (@Format.Money(a.Balance))</option>
+                                }
+                            </select>
+                        </div>
+                        <span asp-validation-for="Input.AccountId" class="field-error"></span>
+                    </div>
+                    <div data-kind="Transfer">
+                        <label asp-for="Input.ToAccountId" class="form-label">Đến tài khoản</label>
+                        <div class="pf-input-icon">
+                            @Ui.Icon("sync_alt")
+                            <select asp-for="Input.ToAccountId" class="form-select">
+                                <option value="">-- Chọn tài khoản đến --</option>
+                                @foreach (Account a in Model.Accounts)
+                                {
+                                    <option value="@a.Id">@a.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <span asp-validation-for="Input.ToAccountId" class="field-error"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Input.Date" class="form-label">Ngày giao dịch</label>
+                        <div class="pf-input-icon">
+                            @Ui.Icon("calendar_month")
+                            <input asp-for="Input.Date" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <span asp-validation-for="Input.Date" class="field-error"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Input.Note" class="form-label">Ghi chú</label>
+                        <textarea asp-for="Input.Note" class="form-control" maxlength="200" rows="2" placeholder="VD: đi chợ cuối tuần"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100" style="height:46px">@Ui.Icon("check_circle") Lưu giao dịch</button>
+                </form>
+            </section>
         </div>
     }
 
-    <div class="col-12 @(Model.App.CanModify ? "col-xl-8" : "")">
-        <div class="card mb-3">
-            <div class="card-body">
-                <form method="get" class="row g-2 align-items-end">
-                    <div class="col-6 col-md-3">
-                        <label asp-for="From" class="form-label">Từ ngày</label>
-                        <input asp-for="From" type="date" class="form-control form-control-sm" />
+    <div class="col-12 @(Model.App.CanModify ? "col-xl-8" : "") d-flex flex-column gap-3">
+        @* ---------- Bộ lọc ---------- *@
+        <section class="pf-card py-3" id="loc">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-12 col-md-6">
+                    <label asp-for="Keyword" class="form-label">Từ khoá</label>
+                    <div class="pf-input-icon">
+                        @Ui.Icon("search", "ic-sm")
+                        <input asp-for="Keyword" class="form-control form-control-sm" placeholder="Ghi chú hoặc tên hạng mục, VD: đi chợ" />
                     </div>
-                    <div class="col-6 col-md-3">
-                        <label asp-for="To" class="form-label">Đến ngày</label>
-                        <input asp-for="To" type="date" class="form-control form-control-sm" />
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <label asp-for="FilterKind" class="form-label">Loại</label>
-                        <select asp-for="FilterKind" class="form-select form-select-sm">
-                            <option value="">Tất cả</option>
-                            @foreach (TransactionKind k in Enum.GetValues<TransactionKind>())
-                            {
-                                <option value="@k">@Format.Of(k)</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <label asp-for="FilterAccountId" class="form-label">Tài khoản</label>
-                        <select asp-for="FilterAccountId" class="form-select form-select-sm">
-                            <option value="">Tất cả</option>
-                            @foreach (Account a in Model.Accounts)
-                            {
-                                <option value="@a.Id">@a.Name</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <label asp-for="FilterCategoryId" class="form-label">Danh mục</label>
-                        <select asp-for="FilterCategoryId" class="form-select form-select-sm">
-                            <option value="">Tất cả</option>
-                            @foreach (Category c in Model.Categories)
-                            {
-                                <option value="@c.Id">@c.Name</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="col-6 col-md-5">
-                        <label asp-for="Keyword" class="form-label">Từ khoá (ghi chú, danh mục)</label>
-                        <input asp-for="Keyword" class="form-control form-control-sm" placeholder="VD: đi chợ" />
-                    </div>
-                    <div class="col-12 col-md-4 d-flex gap-2">
-                        <button class="btn btn-sm btn-primary flex-fill">Lọc</button>
-                        <a asp-page="/frm004_nv_giao_dich" class="btn btn-sm btn-outline-secondary flex-fill">Bỏ lọc</a>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="card-header d-flex flex-wrap justify-content-between gap-2">
-                <span>@Model.Transactions.Count giao dịch</span>
-                <span class="fw-normal small">
-                    Thu <span class="money text-income">@Format.Money(Model.TotalIncome)</span> ·
-                    Chi <span class="money text-expense">@Format.Money(Model.TotalExpense)</span>
-                </span>
-            </div>
-            <div class="card-body p-0">
-                @if (Model.Transactions.Count == 0)
-                {
-                    <p class="text-muted p-3 mb-0">Không có giao dịch nào khớp điều kiện lọc.</p>
-                }
-                else
-                {
-                    <div class="table-responsive"><table class="table table-hover align-middle">
-                        <thead><tr><th>Ngày</th><th>Loại</th><th>Tài khoản</th><th>Danh mục / Đến</th><th>Ghi chú</th><th class="text-end">Số tiền</th><th></th></tr></thead>
-                        <tbody>
-                        @foreach (Transaction t in Model.Transactions)
+                </div>
+                <div class="col-6 col-md-3">
+                    <label asp-for="From" class="form-label">Từ ngày</label>
+                    <input asp-for="From" type="date" class="form-control form-control-sm" />
+                </div>
+                <div class="col-6 col-md-3">
+                    <label asp-for="To" class="form-label">Đến ngày</label>
+                    <input asp-for="To" type="date" class="form-control form-control-sm" />
+                </div>
+                <div class="col-6 col-md-3">
+                    <label asp-for="FilterKind" class="form-label">Loại</label>
+                    <select asp-for="FilterKind" class="form-select form-select-sm">
+                        <option value="">Tất cả loại</option>
+                        @foreach (TransactionKind k in Enum.GetValues<TransactionKind>())
                         {
-                            string css = t.Kind switch { TransactionKind.Income => "text-income", TransactionKind.Expense => "text-expense", _ => "" };
-                            string sign = t.Kind switch { TransactionKind.Income => "+", TransactionKind.Expense => "−", _ => "" };
-                            <tr>
-                                <td class="text-nowrap">@Format.Date(t.Date)</td>
-                                <td>@Format.Of(t.Kind)</td>
-                                <td>@t.MainAccount.Name</td>
-                                <td>@t.CounterpartyName</td>
-                                <td class="text-muted">@t.Note</td>
-                                <td class="text-end money @css">@sign@Format.Money(t.Amount)</td>
-                                <td class="text-end">
-                                    @if (Model.App.CanModify)
-                                    {
-                                        <form method="post" asp-page-handler="Delete" asp-route-id="@t.Id"
-                                              asp-route-From="@Model.From?.ToString("yyyy-MM-dd")" asp-route-To="@Model.To?.ToString("yyyy-MM-dd")"
-                                              asp-route-FilterKind="@Model.FilterKind" asp-route-FilterAccountId="@Model.FilterAccountId"
-                                              asp-route-FilterCategoryId="@Model.FilterCategoryId" asp-route-Keyword="@Model.Keyword"
-                                              onsubmit="return confirm('Xoá giao dịch này? Số dư sẽ được hoàn lại.');">
-                                            <button class="btn btn-sm btn-link text-danger p-0">Xoá</button>
-                                        </form>
-                                    }
-                                </td>
-                            </tr>
+                            <option value="@k">@Format.Of(k)</option>
                         }
-                        </tbody>
-                    </table></div>
-                }
+                    </select>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label asp-for="FilterCategoryId" class="form-label">Hạng mục</label>
+                    <select asp-for="FilterCategoryId" class="form-select form-select-sm">
+                        <option value="">Tất cả hạng mục</option>
+                        @foreach (Category c in Model.Categories)
+                        {
+                            <option value="@c.Id">@c.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label asp-for="FilterAccountId" class="form-label">Tài khoản</label>
+                    <select asp-for="FilterAccountId" class="form-select form-select-sm">
+                        <option value="">Tất cả tài khoản</option>
+                        @foreach (Account a in Model.Accounts)
+                        {
+                            <option value="@a.Id">@a.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-md-3 d-flex gap-2">
+                    <button class="btn btn-sm btn-primary flex-fill">@Ui.Icon("tune", "ic-sm") Lọc</button>
+                    @if (Model.HasFilter)
+                    {
+                        <a asp-page="/frm004_nv_giao_dich" class="btn btn-sm btn-soft flex-fill">@Ui.Icon("filter_alt_off", "ic-sm") Bỏ lọc</a>
+                    }
+                </div>
+            </form>
+        </section>
+
+        @* ---------- Kết quả ---------- *@
+        <section class="pf-card flush">
+            <div class="pf-card-head">
+                <div>
+                    <h2 class="pf-card-title">@(Model.HasFilter ? "Kết quả lọc" : "Tất cả giao dịch")</h2>
+                    <p class="pf-card-sub">@Model.Transactions.Count giao dịch</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    @if (Model.Transactions.Count > 0)
+                    {
+                        <a class="btn btn-sm btn-soft" asp-page-handler="Excel" asp-all-route-data="Model.FilterRoute(1)" title="Tải các giao dịch đang lọc về máy dạng Excel">@Ui.Icon("download", "ic-sm") Xuất Excel</a>
+                    }
+                    <span class="pf-badge good">Thu +@Format.Money(Model.TotalIncome)</span>
+                    <span class="pf-badge bad">Chi −@Format.Money(Model.TotalExpense)</span>
+                </div>
             </div>
-        </div>
+            @{
+                Func<Transaction, Microsoft.AspNetCore.Html.IHtmlContent>? deleteForm = null;
+                if (Model.App.CanModify)
+                {
+                    deleteForm = @<form method="post" asp-page-handler="Delete" asp-all-route-data="Model.DeleteRoute(item.Id)"
+                                        onsubmit="return confirm('Xoá giao dịch này? Số dư tài khoản sẽ được hoàn lại.');" class="m-0">
+                                      <button class="btn-icon danger" title="Xoá" aria-label="Xoá giao dịch">@Ui.Icon("delete")</button>
+                                  </form>;
+                }
+                string emptyText = Model.HasFilter ? "Không có giao dịch nào khớp điều kiện lọc." : "Chưa có giao dịch nào.";
+                var table = new TransactionTableModel(Model.PageRows, emptyText, deleteForm);
+            }
+            <partial name="_TransactionTable" model="table" />
+            @if (Model.Transactions.Count > 0)
+            {
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-4 py-3" style="background:rgba(239,244,255,.4)">
+                    <span class="pf-tx-sub">Hiển thị @first–@last trên tổng số @Model.Transactions.Count giao dịch</span>
+                    @if (Model.PageCount > 1)
+                    {
+                        <nav class="pf-pager" aria-label="Phân trang">
+                            @if (Model.PageNumber > 1)
+                            {
+                                <a asp-all-route-data="Model.FilterRoute(Model.PageNumber - 1)" aria-label="Trang trước">@Ui.Icon("chevron_left", "ic-sm")</a>
+                            }
+                            else
+                            {
+                                <span class="disabled">@Ui.Icon("chevron_left", "ic-sm")</span>
+                            }
+                            @for (int p = 1; p <= Model.PageCount; p++)
+                            {
+                                if (p == Model.PageNumber)
+                                {
+                                    <span class="current" aria-current="page">@p</span>
+                                }
+                                else
+                                {
+                                    <a asp-all-route-data="Model.FilterRoute(p)">@p</a>
+                                }
+                            }
+                            @if (Model.PageNumber < Model.PageCount)
+                            {
+                                <a asp-all-route-data="Model.FilterRoute(Model.PageNumber + 1)" aria-label="Trang sau">@Ui.Icon("chevron_right", "ic-sm")</a>
+                            }
+                            else
+                            {
+                                <span class="disabled">@Ui.Icon("chevron_right", "ic-sm")</span>
+                            }
+                        </nav>
+                    }
+                </div>
+            }
+        </section>
     </div>
 </div>
 
 @section Scripts {
 <script>
-    // Hiện ô "Danh mục" khi thu/chi, ô "Đến tài khoản" khi chuyển khoản; danh mục lọc theo loại thu/chi.
+    // Hiện ô "Hạng mục" khi thu/chi, ô "Đến tài khoản" khi chuyển khoản; hạng mục lọc theo loại thu/chi.
     (function () {
         const radios = document.querySelectorAll('input[name="Input.Kind"]');
         const category = document.getElementById('Input_CategoryId');
         if (!radios.length) return;
         const sync = () => {
             const kind = document.querySelector('input[name="Input.Kind"]:checked').value;
-            document.querySelectorAll('[data-kind]').forEach(el => {
-                if (el.tagName === 'OPTION') return;
+            document.querySelectorAll('div[data-kind]').forEach(el => {
                 el.style.display = el.dataset.kind.split(' ').includes(kind) ? '' : 'none';
             });
             category.querySelectorAll('option[data-kind]').forEach(o => { o.hidden = o.dataset.kind !== kind; });
-            const label = document.getElementById('accountLabel');
-            if (label) label.textContent = kind === 'Transfer' ? 'Từ tài khoản' : 'Tài khoản';
+            if (category.selectedOptions[0] && category.selectedOptions[0].hidden) category.value = '';
+            document.getElementById('accountLabel').textContent = kind === 'Transfer' ? 'Từ tài khoản' : 'Tài khoản';
         };
         radios.forEach(r => r.addEventListener('change', sync));
         sync();
+
+        // Đọc số tiền thành dạng có dấu chấm ngăn cách (150000 → 150.000 VND) để khỏi gõ nhầm số 0.
+        const amount = document.getElementById('Input_Amount');
+        const preview = document.getElementById('amountPreview');
+        const show = () => {
+            const v = Number(amount.value);
+            preview.textContent = v > 0 ? '= ' + v.toLocaleString('vi-VN') + ' @Format.CurrencyCode' : '';
+        };
+        amount.addEventListener('input', show);
+        show();
+
+        // Bấm "Thêm giao dịch" ở thanh trên thì đưa con trỏ vào ô số tiền.
+        if (location.hash === '#them') amount.focus();
     })();
 </script>
 }

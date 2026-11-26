@@ -1,0 +1,326 @@
+@page "/bao-cao"
+@using System.Globalization
+@model Frm008BcBaoCaoModel
+@{
+    ViewData["Title"] = "Báo cáo";
+    ViewData["Section"] = "Báo cáo";
+    CultureInfo inv = CultureInfo.InvariantCulture;
+    string N(double v) => v.ToString("0.#", inv);
+    MonthlySummary s = Model.Summary;
+    string monthLabel = $"tháng {Model.Month}/{Model.Year}";
+    EmergencyFundReport ef = Model.EmergencyFund;
+    BalanceForecast fc = Model.Forecast;
+}
+<div class="pf-page-head">
+    <div>
+        <span class="pf-eyebrow">Báo cáo</span>
+        <h1 class="pf-title">Báo cáo tài chính @monthLabel</h1>
+        <p class="pf-subtitle">Thu chi trong tháng, so sánh 6 tháng, tài sản ròng và hai phân tích nâng cao: dự báo số dư, quỹ khẩn cấp.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <form method="get" class="pf-input-icon">
+            @Ui.Icon("calendar_month", "ic-sm")
+            <select name="thang" class="form-select form-select-sm" style="min-width:11rem" aria-label="Chọn tháng" onchange="this.form.submit()">
+                @foreach (var (value, label) in Model.MonthOptions)
+                {
+                    <option value="@value" selected="@(value == Model.MonthValue)">@label</option>
+                }
+            </select>
+        </form>
+        <a class="btn btn-sm btn-primary" asp-page-handler="Excel" asp-route-thang="@Model.MonthValue">@Ui.Icon("download", "ic-sm") Xuất Excel</a>
+    </div>
+</div>
+<partial name="_Flash" />
+
+@* ---------- 4 ô tổng hợp tháng ---------- *@
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
+        <div class="pf-stat-top"><div class="pf-stat-label">Tổng thu</div><span class="pf-icon-box" style="color:var(--pf-good)">@Ui.Icon("arrow_downward")</span></div>
+        <div class="pf-stat-value text-income">@Ui.Hero(s.TotalIncome)</div>
+    </div></div>
+    <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
+        <div class="pf-stat-top"><div class="pf-stat-label">Tổng chi</div><span class="pf-icon-box" style="color:var(--pf-bad)">@Ui.Icon("arrow_upward")</span></div>
+        <div class="pf-stat-value text-expense">@Ui.Hero(s.TotalExpense)</div>
+    </div></div>
+    <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
+        <div class="pf-stat-top"><div class="pf-stat-label">Còn lại</div><span class="pf-icon-box">@Ui.Icon("account_balance_wallet")</span></div>
+        <div class="pf-stat-value @(s.Net < 0 ? "text-expense" : "")">@Ui.Hero(s.Net)</div>
+    </div></div>
+    <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
+        <div class="pf-stat-top"><div class="pf-stat-label"><span class="term" title="Phần thu nhập giữ lại được: (thu − chi) / thu. Nhiều tài liệu tài chính cá nhân khuyên giữ từ 20% trở lên.">Tỷ lệ tiết kiệm</span></div><span class="pf-icon-box">@Ui.Icon("savings")</span></div>
+        <div class="pf-stat-value">@(s.TotalIncome == 0 ? "—" : Format.Percent(s.Net / s.TotalIncome))</div>
+    </div></div>
+</div>
+
+<div class="row g-3 mb-3 align-items-stretch">
+    @* ---------- Biểu đồ cột thu/chi 6 tháng (vẽ SVG ở máy chủ) ---------- *@
+    <section class="col-12 col-lg-8">
+        <div class="pf-card h-100">
+            <div class="pf-card-head">
+                <div>
+                    <h2 class="pf-card-title">Thu và chi 6 tháng gần nhất</h2>
+                    <p class="pf-card-sub">Đơn vị trục dọc: triệu @Format.CurrencyCode · rê chuột lên cột để xem số chính xác</p>
+                </div>
+                <div class="d-flex gap-3 small">
+                    <span class="d-flex align-items-center gap-1"><span class="pf-swatch" style="background:var(--pf-good);border-radius:3px"></span>Thu</span>
+                    <span class="d-flex align-items-center gap-1"><span class="pf-swatch" style="background:var(--pf-bad);border-radius:3px"></span>Chi</span>
+                </div>
+            </div>
+            @{
+                const double W = 640, H = 250, L = 44, R = 8, T = 12, B = 30;
+                double plotW = W - L - R, plotH = H - T - B;
+                double max = (double)Model.History.Max(h => Math.Max(h.Summary.TotalIncome, h.Summary.TotalExpense));
+                // Bước chia "đẹp" (1, 2, 2.5, 5 × 10^k) để trục dọc có 4 vạch tròn số.
+                double rough = Math.Max(max, 1) / 4;
+                double pow = Math.Pow(10, Math.Floor(Math.Log10(rough)));
+                double step = new[] { 1, 2, 2.5, 5, 10 }.Select(m => m * pow).First(v => v >= rough);
+                double top = step * 4;
+                double groupW = plotW / Model.History.Count;
+                double barW = Math.Min(26, groupW / 2 - 6);
+                double Y(decimal v) => T + plotH - (double)v / top * plotH;
+                string Bar(double x, double y, double w) {
+                    double baseY = T + plotH, r = Math.Min(4, (baseY - y) / 2);
+                    return $"M{N(x)},{N(baseY)} V{N(y + r)} Q{N(x)},{N(y)} {N(x + r)},{N(y)} H{N(x + w - r)} Q{N(x + w)},{N(y)} {N(x + w)},{N(y + r)} V{N(baseY)} Z";
+                }
+            }
+            <svg viewBox="0 0 @W @H" style="width:100%;height:auto;display:block" role="img" aria-label="Biểu đồ cột thu và chi 6 tháng">
+                @for (int g = 0; g <= 4; g++)
+                {
+                    double y = T + plotH - plotH * g / 4;
+                    <line x1="@L" x2="@(W - R)" y1="@N(y)" y2="@N(y)" stroke="#e3e8f2" stroke-width="1" />
+                    @* Razor coi thẻ <text> là thẻ đặc biệt của nó, nên thẻ chữ SVG phải in qua Html.Raw. *@
+                    @Html.Raw($"<text x=\"{N(L - 8)}\" y=\"{N(y + 4)}\" text-anchor=\"end\" font-size=\"11\" fill=\"#757780\">{N(step * g / 1_000_000)}</text>")
+                }
+                @for (int i = 0; i < Model.History.Count; i++)
+                {
+                    var h = Model.History[i];
+                    double cx = L + groupW * i + groupW / 2;
+                    bool current = h.Year == Model.Year && h.Month == Model.Month;
+                    <g>
+                        @if (h.Summary.TotalIncome > 0)
+                        {
+                            <path d="@Bar(cx - barW - 1, Y(h.Summary.TotalIncome), barW)" fill="#006c49"><title>Thu tháng @h.Month/@h.Year: @Format.Money(h.Summary.TotalIncome)</title></path>
+                        }
+                        @if (h.Summary.TotalExpense > 0)
+                        {
+                            <path d="@Bar(cx + 1, Y(h.Summary.TotalExpense), barW)" fill="#ba1a1a"><title>Chi tháng @h.Month/@h.Year: @Format.Money(h.Summary.TotalExpense)</title></path>
+                        }
+                        @Html.Raw($"<text x=\"{N(cx)}\" y=\"{N(H - 10)}\" text-anchor=\"middle\" font-size=\"12\" fill=\"{(current ? "#0f2a59" : "#757780")}\" font-weight=\"{(current ? "700" : "400")}\">T{h.Month}/{h.Year % 100}</text>")
+                    </g>
+                }
+                <line x1="@L" x2="@(W - R)" y1="@N(T + plotH)" y2="@N(T + plotH)" stroke="#c4c6d0" stroke-width="1" />
+            </svg>
+        </div>
+    </section>
+
+    @* ---------- Tài sản ròng ---------- *@
+    <section class="col-12 col-lg-4">
+        <div class="pf-card h-100">
+            <h2 class="pf-card-title">Tài sản ròng hôm nay</h2>
+            <p class="pf-card-sub mb-3">Không phụ thuộc tháng đang xem</p>
+            <div class="pf-stat-value mt-0 mb-3">@Ui.Hero(Model.NetWorth.NetWorth)</div>
+            <div class="d-flex flex-column gap-2">
+                <div class="pf-flow-row"><span class="text-secondary">Tiền trong tài khoản</span><span class="money">@Format.Money(Model.NetWorth.CashTotal)</span></div>
+                <div class="pf-flow-row"><span class="text-secondary">Đầu tư (giá thị trường)</span><span class="money">@Format.Money(Model.NetWorth.InvestmentValue)</span></div>
+                <div class="pf-flow-row"><span class="text-secondary"><span class="term" title="Nếu bán hết theo giá hiện tại thì lãi/lỗ bao nhiêu so với giá vốn.">Lãi chưa thực hiện</span></span><span class="money @(Model.NetWorth.UnrealizedProfit >= 0 ? "text-income" : "text-expense")">@Format.Money(Model.NetWorth.UnrealizedProfit)</span></div>
+                <div class="pf-flow-row"><span class="text-secondary"><span class="term" title="Lãi/lỗ đã chốt ở các lệnh bán trước đây.">Lãi đã thực hiện</span></span><span class="money @(Model.NetWorth.RealizedProfit >= 0 ? "text-income" : "text-expense")">@Format.Money(Model.NetWorth.RealizedProfit)</span></div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<h2 class="pf-card-title mb-2 mt-4 d-flex align-items-center gap-2">@Ui.Icon("query_stats") Phân tích nâng cao</h2>
+<div class="row g-3 mb-3 align-items-stretch">
+    @* ---------- Dự báo số dư 30 ngày ---------- *@
+    <section class="col-12 col-xl-7" id="du-bao">
+        <div class="pf-card h-100">
+            <div class="pf-card-head">
+                <div>
+                    <h2 class="pf-card-title">Dự báo số dư 30 ngày tới</h2>
+                    <p class="pf-card-sub">Số dư hôm nay trừ dần các hóa đơn chưa trả, đến hết ngày @Format.Date(fc.To). Hóa đơn quá hạn tính là trả hôm nay.</p>
+                </div>
+                @if (fc.HasShortfall)
+                {
+                    <span class="pf-badge bad">@Ui.Icon("warning", "ic-sm") Có tài khoản thiếu tiền</span>
+                }
+                else
+                {
+                    <span class="pf-badge good">@Ui.Icon("check_circle", "ic-sm") Đủ tiền trả mọi hóa đơn</span>
+                }
+            </div>
+            <div class="row g-3 mb-2">
+                <div class="col-4"><div class="pf-stat-label">Hôm nay</div><div class="money fs-6">@Format.Money(fc.StartTotal)</div></div>
+                <div class="col-4"><div class="pf-stat-label">Phải trả</div><div class="money fs-6 text-expense">−@Format.Money(fc.TotalBills)</div></div>
+                <div class="col-4"><div class="pf-stat-label">Còn lại ngày @fc.To.Day/@fc.To.Month</div><div class="money fs-6">@Format.Money(fc.EndTotal)</div></div>
+            </div>
+            @if (fc.Steps.Count > 0)
+            {
+                // Đường bậc thang: số dư giữ nguyên giữa hai lần trả, tụt xuống đúng ngày trả.
+                const double SW = 600, SH = 110, SP = 8;
+                int span = fc.To.DayNumber - fc.From.DayNumber;
+                // Trục dọc ôm sát khoảng dao động (để thấy rõ từng bậc), chừa 25% phía dưới; số dư âm thì kẻ thêm vạch 0.
+                decimal minAfter = fc.Steps.Min(x => x.TotalAfter);
+                decimal hi = fc.StartTotal, lo = minAfter - (hi - minAfter) * 0.25m;
+                double SX(DateOnly d) => SP + (SW - 2 * SP) * (d.DayNumber - fc.From.DayNumber) / span;
+                double SY(decimal v) => SP + (SH - 2 * SP) * (double)((hi - v) / (hi - lo == 0 ? 1 : hi - lo));
+                var pts = new System.Text.StringBuilder($"M{N(SX(fc.From))},{N(SY(fc.StartTotal))}");
+                foreach (ForecastStep st in fc.Steps)
+                {
+                    pts.Append($" H{N(SX(st.Date))} V{N(SY(st.TotalAfter))}");
+                }
+                pts.Append($" H{N(SX(fc.To))}");
+                <svg viewBox="0 0 @SW @SH" style="width:100%;height:auto;display:block" class="my-2" role="img" aria-label="Đường dự báo số dư 30 ngày">
+                    @if (lo < 0 && hi > 0)
+                    {
+                        <line x1="0" x2="@SW" y1="@N(SY(0))" y2="@N(SY(0))" stroke="#ba1a1a" stroke-dasharray="4 4" />
+                    }
+                    <path d="@pts" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" />
+                    @foreach (ForecastStep st in fc.Steps)
+                    {
+                        <circle cx="@N(SX(st.Date))" cy="@N(SY(st.TotalAfter))" r="4" fill="@(st.Shortfall ? "#ba1a1a" : "#257de0")" stroke="#fff" stroke-width="2">
+                            <title>@Format.Date(st.Date): trả @st.BillName @Format.Money(st.Amount) → còn @Format.Money(st.TotalAfter)</title>
+                        </circle>
+                    }
+                </svg>
+                <div class="pf-table-wrap">
+                    <table class="pf-table">
+                        <thead><tr><th>Ngày</th><th>Hóa đơn</th><th class="d-none d-md-table-cell">Trả từ</th><th class="text-end">Số tiền</th><th class="text-end">Tổng số dư còn</th></tr></thead>
+                        <tbody>
+                        @foreach (ForecastStep st in fc.Steps)
+                        {
+                            <tr>
+                                <td class="text-nowrap text-secondary">@Format.Date(st.Date)</td>
+                                <td>
+                                    <span class="fw-semibold">@st.BillName</span>
+                                    @if (st.Shortfall)
+                                    {
+                                        <div><span class="pf-badge bad">@Ui.Icon("warning", "ic-sm") @st.AccountName thiếu @Format.Money(-st.AccountAvailableAfter)</span></div>
+                                    }
+                                </td>
+                                <td class="d-none d-md-table-cell text-secondary">@st.AccountName</td>
+                                <td class="text-end money text-expense">−@Format.Money(st.Amount)</td>
+                                <td class="text-end money">@Format.Money(st.TotalAfter)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="pf-empty">@Ui.Icon("task_alt")Không có hóa đơn nào phải trả trong 30 ngày tới.</div>
+            }
+        </div>
+    </section>
+
+    @* ---------- Quỹ khẩn cấp ---------- *@
+    <section class="col-12 col-xl-5" id="quy-khan-cap">
+        <div class="pf-card h-100">
+            <div class="pf-card-head">
+                <div>
+                    <h2 class="pf-card-title"><span class="term" title="Khoản tiền để dành cho việc bất ngờ (mất việc, ốm đau, sửa xe...). Thường khuyên đủ 3 đến 6 tháng chi tiêu.">Quỹ khẩn cấp</span></h2>
+                    <p class="pf-card-sub">Tiền sẵn có đủ sống bao nhiêu tháng nếu mất hết thu nhập?</p>
+                </div>
+                @{
+                    (string efTone, string efIcon, string efText) = ef.Level switch
+                    {
+                        EmergencyFundLevel.Good => ("good", "verified_user", "Tốt"),
+                        EmergencyFundLevel.Fair => ("warn", "info", "Trung bình"),
+                        EmergencyFundLevel.Low => ("bad", "warning", "Thấp"),
+                        _ => ("neutral", "help", "Chưa đủ dữ liệu"),
+                    };
+                }
+                <span class="pf-badge @efTone">@Ui.Icon(efIcon, "ic-sm") @efText</span>
+            </div>
+            @if (ef.MonthsCovered is decimal months)
+            {
+                const double maxMonths = 9;
+                double pos = Math.Min((double)months, maxMonths) / maxMonths * 100;
+                <div class="pf-stat-value mt-0">@months.ToString("0.#", CultureInfo.GetCultureInfo("vi-VN"))<span class="unit">tháng chi tiêu</span></div>
+                <div class="position-relative mt-3 mb-1" style="height:14px;border-radius:999px;overflow:hidden;display:flex" aria-hidden="true">
+                    <span style="width:33.33%;background:#ffdad6"></span><span style="width:33.33%;background:#ffddb8"></span><span style="width:33.34%;background:#c9f7e2"></span>
+                </div>
+                <div class="position-relative" style="height:18px" aria-hidden="true">
+                    <span style="position:absolute;left:calc(@N(pos)% - 7px);top:-22px;width:14px;height:14px;border-radius:50%;background:#0f2a59;border:3px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3)"></span>
+                    <span class="pf-tx-sub" style="position:absolute;left:0">0</span>
+                    <span class="pf-tx-sub" style="position:absolute;left:33.33%;transform:translateX(-50%)">3</span>
+                    <span class="pf-tx-sub" style="position:absolute;left:66.66%;transform:translateX(-50%)">6</span>
+                    <span class="pf-tx-sub" style="position:absolute;right:0">9+ tháng</span>
+                </div>
+                <div class="d-flex flex-column gap-2 mt-3">
+                    <div class="pf-flow-row"><span class="text-secondary"><span class="term" title="Tổng số dư dương của tiền mặt, ngân hàng, ví điện tử. Không tính thẻ tín dụng (tiền vay) và đầu tư (bán ra mất thời gian, giá lên xuống).">Tiền sẵn có</span></span><span class="money">@Format.Money(ef.LiquidMoney)</span></div>
+                    <div class="pf-flow-row"><span class="text-secondary">Chi trung bình / tháng (@ef.MonthsUsed tháng trước)</span><span class="money">@Format.Money(ef.AverageMonthlyExpense)</span></div>
+                    <div class="pf-flow-row"><span class="text-secondary">Mục tiêu 6 tháng</span><span class="money">@Format.Money(ef.Target)</span></div>
+                </div>
+                <div class="pf-alert @(ef.MissingToTarget > 0 ? "warn" : "good") mt-3 mb-0">
+                    @Ui.Icon(ef.MissingToTarget > 0 ? "info" : "check_circle")
+                    <div>
+                        @if (ef.MissingToTarget > 0)
+                        {
+                            <span>Cần để dành thêm <strong>@Format.Money(ef.MissingToTarget)</strong> để đủ 6 tháng chi tiêu.</span>
+                        }
+                        else
+                        {
+                            <span>Quỹ đã đủ 6 tháng chi tiêu. Phần dư có thể cân nhắc cho mục tiêu khác.</span>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="pf-empty">@Ui.Icon("help")Chưa có khoản chi nào trong 3 tháng trước nên chưa tính được.</div>
+            }
+        </div>
+    </section>
+</div>
+
+@* ---------- Chi theo hạng mục ---------- *@
+<section class="pf-card flush">
+    <div class="pf-card-head">
+        <div>
+            <h2 class="pf-card-title">Chi theo hạng mục @monthLabel</h2>
+            <p class="pf-card-sub">So với ngân sách đã lập (nếu có)</p>
+        </div>
+    </div>
+    @if (s.ExpensesByCategory.Count == 0)
+    {
+        <div class="pf-empty">@Ui.Icon("donut_large")Không có khoản chi nào trong @monthLabel.</div>
+    }
+    else
+    {
+        <div class="pf-table-wrap">
+            <table class="pf-table">
+                <thead><tr><th>Hạng mục</th><th class="text-end">Đã chi</th><th style="width:30%" class="d-none d-md-table-cell">Tỷ trọng</th><th class="text-end">Ngân sách</th><th class="text-end">Trạng thái</th></tr></thead>
+                <tbody>
+                @foreach (CategoryTotal c in s.ExpensesByCategory)
+                {
+                    decimal share = s.TotalExpense == 0 ? 0 : c.Amount / s.TotalExpense;
+                    BudgetSummary? b = Model.Budgets.FirstOrDefault(x => x.Budget.Category.Name == c.CategoryName);
+                    <tr>
+                        <td><div class="pf-tx"><span class="pf-cat-icon">@Ui.Icon(Ui.CategoryIcon(c.CategoryName), "ic-sm")</span><span class="fw-semibold">@c.CategoryName</span></div></td>
+                        <td class="text-end money">@Format.Money(c.Amount)</td>
+                        <td class="d-none d-md-table-cell">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="pf-progress flex-grow-1" style="height:8px"><span style="width:@N((double)share * 100)%;background:#257de0"></span></div>
+                                <span class="pf-tx-sub" style="width:3.2rem;text-align:right">@Format.Percent(share)</span>
+                            </div>
+                        </td>
+                        <td class="text-end money fw-normal">@(b is null ? "—" : Format.Money(b.Budget.Limit))</td>
+                        <td class="text-end">
+                            @if (b is not null)
+                            {
+                                string tone = b.Status switch { BudgetStatus.Exceeded => "bad", BudgetStatus.Warning => "warn", _ => "good" };
+                                <span class="pf-badge @tone">@Format.Of(b.Status)</span>
+                            }
+                            else
+                            {
+                                <span class="pf-badge neutral">Chưa lập</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

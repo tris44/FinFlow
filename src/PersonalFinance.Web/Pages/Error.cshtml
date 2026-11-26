@@ -3,12 +3,12 @@
 @{
     ViewData["Title"] = "Lỗi";
 }
-<div class="card"><div class="card-body">
-    <h1 class="h5 text-danger">Đã có lỗi xảy ra</h1>
+<div class="pf-card" style="max-width:640px;margin:3rem auto">
+    <h1 class="pf-card-title text-expense mb-2">Đã có lỗi xảy ra</h1>
     <p>Chương trình gặp lỗi không mong muốn khi xử lý yêu cầu. Hãy thử lại; nếu vẫn lỗi, kiểm tra kết nối CSDL.</p>
     @if (!string.IsNullOrEmpty(Model.RequestId))
     {
         <p class="small text-muted">Mã yêu cầu: <code>@Model.RequestId</code></p>
     }
     <a asp-page="/frm001_tong_quan" class="btn btn-primary btn-sm">Về trang tổng quan</a>
-</div></div>
+</div>

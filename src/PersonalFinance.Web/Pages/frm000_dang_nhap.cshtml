@@ -3,24 +3,95 @@
 @{
     ViewData["Title"] = "Đăng nhập";
 }
-<div class="login-wrap">
-    <div class="card login-card">
-        <div class="card-body p-4">
-            <h1 class="h4 mb-1">💰 Tài chính cá nhân</h1>
-            <p class="text-muted mb-4">Đăng nhập để tiếp tục</p>
-            <partial name="_Flash" />
-            <form method="post">
-                <div class="mb-3">
-                    <label asp-for="Username" class="form-label">Tên đăng nhập</label>
-                    <input asp-for="Username" class="form-control" autocomplete="username" autofocus />
+<div class="pf-login">
+    <header class="pf-login-foot pt-4 pb-0">
+        <span class="pf-brand p-0" style="height:auto">
+            <span class="pf-brand-logo">@Ui.Icon("account_balance_wallet")</span>
+            <span>
+                <span class="pf-brand-name d-block">Tài chính cá nhân</span>
+                <span class="pf-brand-sub">Thu chi · Ngân sách · Đầu tư</span>
+            </span>
+        </span>
+    </header>
+
+    <div class="pf-login-main">
+        <div class="pf-login-grid">
+            @* Bên trái: giới thiệu các chức năng thật của hệ thống (ẩn trên điện thoại). *@
+            <section class="pf-hero d-none d-lg-flex" aria-label="Giới thiệu">
+                <div>
+                    <span class="pf-hero-tag">@Ui.Icon("verified_user", "ic-sm") Mật khẩu được băm PBKDF2</span>
+                    <h1>Biết tiền đi đâu.<br />Quyết định chi tiêu sớm hơn.</h1>
+                    <p>Ghi thu chi theo từng tài khoản, đặt hạn mức cho từng hạng mục và theo dõi danh mục đầu tư ở cùng một chỗ.</p>
                 </div>
-                <div class="mb-3">
-                    <label asp-for="Password" class="form-label">Mật khẩu</label>
-                    <input asp-for="Password" type="password" class="form-control" autocomplete="current-password" />
-                </div>
-                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
-                <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
-            </form>
+                <ul class="pf-hero-features">
+                    <li>@Ui.Icon("swap_horiz")<div>Thu, chi, chuyển khoản<small>Số dư các tài khoản tự cập nhật; tìm và lọc theo ngày, hạng mục, từ khoá.</small></div></li>
+                    <li>@Ui.Icon("savings")<div>Ngân sách có cảnh báo<small>Báo ngay khi một hạng mục sắp chạm hoặc đã vượt hạn mức tháng.</small></div></li>
+                    <li>@Ui.Icon("event_repeat")<div>Hóa đơn định kỳ<small>Nhắc hóa đơn quá hạn; trả xong tự sinh kỳ sau.</small></div></li>
+                    <li>@Ui.Icon("show_chart")<div>Danh mục đầu tư<small>Lãi/lỗ theo giá vốn bình quân hoặc FIFO.</small></div></li>
+                </ul>
+                <svg viewBox="0 0 320 60" preserveAspectRatio="none" style="width:100%;height:56px" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="heroFill" x1="0" x2="0" y1="0" y2="1">
+                            <stop offset="0%" stop-color="#4edea3" stop-opacity=".35" />
+                            <stop offset="100%" stop-color="#4edea3" stop-opacity="0" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M0,50 Q45,45 80,30 T160,28 T240,15 T320,5 L320,60 L0,60 Z" fill="url(#heroFill)" />
+                    <path d="M0,50 Q45,45 80,30 T160,28 T240,15 T320,5" fill="none" stroke="#4edea3" stroke-width="2.5" stroke-linecap="round" />
+                </svg>
+            </section>
+
+            @* Bên phải: biểu mẫu đăng nhập. *@
+            <section class="pf-login-card">
+                <h2 class="pf-title" style="font-size:1.75rem">Chào mừng trở lại</h2>
+                <p class="text-secondary mb-4">Đăng nhập để quản lý thu chi và tài sản của bạn.</p>
+                <partial name="_Flash" />
+                <form method="post" class="d-flex flex-column gap-3">
+                    <div>
+                        <label asp-for="Username" class="form-label">Tên đăng nhập</label>
+                        <div class="pf-input-icon">
+                            @Ui.Icon("person")
+                            <input asp-for="Username" class="form-control" autocomplete="username" autofocus placeholder="VD: owner" />
+                        </div>
+                    </div>
+                    <div>
+                        <label asp-for="Password" class="form-label">Mật khẩu</label>
+                        <div class="pf-input-icon">
+                            @Ui.Icon("lock")
+                            <input asp-for="Password" type="password" class="form-control pe-5" autocomplete="current-password" placeholder="••••••••" />
+                            <button type="button" class="btn-icon position-absolute top-50 end-0 translate-middle-y me-1" id="togglePassword" aria-label="Hiện mật khẩu" aria-pressed="false">@Ui.Icon("visibility")</button>
+                        </div>
+                    </div>
+                    <div class="form-check">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label text-secondary">Ghi nhớ đăng nhập trên máy này (7 ngày)</label>
+                    </div>
+                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                    <button type="submit" class="btn btn-primary w-100" style="height:48px;font-size:1rem">Đăng nhập @Ui.Icon("login")</button>
+                </form>
+            </section>
         </div>
     </div>
+
+    <footer class="pf-login-foot">
+        <span><strong class="text-primary">Tài chính cá nhân</strong> · Bài tập lớn, Đại học Bách khoa Hà Nội</span>
+        <span>Ứng dụng chạy cục bộ trên máy này</span>
+    </footer>
 </div>
+
+@section Scripts {
+<script>
+    // Nút con mắt: đổi ô mật khẩu giữa dạng ẩn (•••) và dạng chữ.
+    (function () {
+        const btn = document.getElementById('togglePassword');
+        const input = document.getElementById('Password');
+        btn.addEventListener('click', () => {
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.setAttribute('aria-pressed', String(show));
+            btn.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+            btn.querySelector('use').setAttribute('href', '/img/icons.svg?v=2#' + (show ? 'visibility_off' : 'visibility'));
+        });
+    })();
+</script>
+}

@@ -8,6 +8,9 @@ namespace PersonalFinance.Domain.Entities;
 /// </summary>
 public abstract class Account : IEntity
 {
+    /// <summary>In số tiền trong câu báo lỗi theo kiểu Việt Nam (1.000.000), không phụ thuộc cài đặt máy.</summary>
+    private static readonly System.Globalization.CultureInfo VietnameseNumbers = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+
     protected Account(Guid id, string name, decimal balance)
     {
         if (id == Guid.Empty)
@@ -64,7 +67,7 @@ public abstract class Account : IEntity
         if (amount > AvailableToSpend)
         {
             throw new DomainException(
-                $"Tài khoản '{Name}' không đủ tiền: cần {amount:N0}, chỉ được chi tối đa {AvailableToSpend:N0}.");
+                string.Create(VietnameseNumbers, $"Tài khoản '{Name}' không đủ tiền: cần {amount:N0}, chỉ được chi tối đa {AvailableToSpend:N0}."));
         }
 
         Balance -= amount;

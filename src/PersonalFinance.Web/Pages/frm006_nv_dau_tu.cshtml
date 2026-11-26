@@ -1,0 +1,263 @@
+@page "/dau-tu"
+@model Frm006NvDauTuModel
+@{
+    ViewData["Title"] = "Đầu tư";
+    ViewData["Section"] = "Nghiệp vụ";
+    Portfolio p = Model.Portfolio;
+    decimal ratio = p.TotalCostBasis == 0 ? 0 : p.TotalUnrealizedProfit / p.TotalCostBasis;
+    string current = Model.App.Portfolio.Strategy.GetType().Name;
+}
+<div class="pf-page-head">
+    <div>
+        <span class="pf-eyebrow">Nghiệp vụ</span>
+        <h1 class="pf-title">Danh mục đầu tư</h1>
+        <p class="pf-subtitle">Cổ phiếu, chứng chỉ quỹ, vàng. Mua trừ tiền tài khoản, bán cộng tiền và ghi lãi/lỗ.</p>
+    </div>
+    <form method="post" asp-page-handler="Strategy" class="d-flex align-items-center gap-2">
+        <label for="costBasis" class="form-label mb-0 text-nowrap">
+            <span class="term" title="Khi bán một phần, giá vốn của phần bán được tính thế nào. Bình quân: lấy giá mua trung bình của mọi lần mua. FIFO: lô mua trước bán trước. Cách tính khác nhau cho ra lãi/lỗ khác nhau.">Cách tính giá vốn</span>
+        </label>
+        <select id="costBasis" name="name" class="form-select form-select-sm" style="min-width:14rem" onchange="this.form.submit()" disabled="@(!Model.App.CanModify)">
+            @foreach (var s in Model.App.Portfolio.AvailableStrategies)
+            {
+                <option value="@s.GetType().Name" selected="@(s.GetType().Name == current)">@s.Name</option>
+            }
+        </select>
+        <noscript><button class="btn btn-sm btn-soft">Đổi</button></noscript>
+    </form>
+</div>
+<partial name="_Flash" />
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
+        <div class="pf-stat-top"><div class="pf-stat-label">Giá trị thị trường</div><span class="pf-icon-box">@Ui.Icon("candlestick_chart")</span></div>
+        <div class="pf-stat-value">@Ui.Hero(p.TotalMarketValue)</div>
+        <div class="pf-stat-foot">@Model.Holdings.Count(h => h.Quantity > 0) mã đang nắm giữ</div>
+    </div></div>
+    <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
+        <div class="pf-stat-top"><div class="pf-stat-label"><span class="term" title="Tổng số tiền đã bỏ ra để mua phần đang nắm giữ.">Giá vốn</span></div><span class="pf-icon-box">@Ui.Icon("payments")</span></div>
+        <div class="pf-stat-value">@Ui.Hero(p.TotalCostBasis)</div>
+        <div class="pf-stat-foot">Theo @Model.App.Portfolio.Strategy.Name.ToLower()</div>
+    </div></div>
+    <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
+        <div class="pf-stat-top"><div class="pf-stat-label"><span class="term" title="Giá trị thị trường trừ giá vốn của phần đang giữ. Chưa bán thì chưa thành tiền thật.">Lãi chưa thực hiện</span></div><span class="pf-icon-box">@Ui.Icon(p.TotalUnrealizedProfit >= 0 ? "trending_up" : "trending_down")</span></div>
+        <div class="pf-stat-value @(p.TotalUnrealizedProfit >= 0 ? "text-income" : "text-expense")">@Ui.Hero(p.TotalUnrealizedProfit)</div>
+        <div class="pf-stat-foot"><span class="pf-badge @(p.TotalUnrealizedProfit >= 0 ? "good" : "bad")">@Format.Percent(ratio)</span> trên giá vốn</div>
+    </div></div>
+    <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
+        <div class="pf-stat-top"><div class="pf-stat-label"><span class="term" title="Lãi/lỗ đã chốt ở các lệnh bán: tiền bán trừ giá vốn của phần đã bán.">Lãi đã thực hiện</span></div><span class="pf-icon-box">@Ui.Icon("task_alt")</span></div>
+        <div class="pf-stat-value @(Model.RealizedProfit >= 0 ? "text-income" : "text-expense")">@Ui.Hero(Model.RealizedProfit)</div>
+        <div class="pf-stat-foot">Cộng dồn @Model.Trades.Count(t => t.Side == TradeSide.Sell) lệnh bán</div>
+    </div></div>
+</div>
+
+<div class="row g-3 align-items-start">
+    <div class="col-12 @(Model.App.CanModify ? "col-xl-8" : "") d-flex flex-column gap-3">
+        <section class="pf-card flush">
+            <div class="pf-card-head">
+                <div>
+                    <h2 class="pf-card-title">Tài sản đang nắm giữ</h2>
+                    <p class="pf-card-sub">Giá hiện tại do người dùng cập nhật (hệ thống không lấy giá tự động)</p>
+                </div>
+            </div>
+            @if (Model.Holdings.Count == 0)
+            {
+                <div class="pf-empty">@Ui.Icon("candlestick_chart")Chưa có mã nào trong danh mục.</div>
+            }
+            else
+            {
+                <div class="pf-table-wrap">
+                    <table class="pf-table">
+                        <thead><tr><th>Mã</th><th class="text-end">Số lượng · giá vốn TB</th><th class="text-end">Giá hiện tại</th><th class="text-end">Giá trị</th><th class="text-end">Lãi/lỗ</th></tr></thead>
+                        <tbody>
+                        @foreach (Holding h in Model.Holdings)
+                        {
+                            decimal pct = h.CostBasis == 0 ? 0 : h.UnrealizedProfit / h.CostBasis;
+                            <tr data-editable>
+                                <td>
+                                    <div class="pf-tx">
+                                        <span class="pf-tx-icon transfer">@Ui.Icon(h.Asset.Kind == AssetKind.Gold ? "savings" : h.Asset.Kind == AssetKind.Fund ? "pie_chart" : "show_chart")</span>
+                                        <div class="min-w-0">
+                                            <div class="pf-tx-title">@h.Asset.Symbol</div>
+                                            <div class="pf-tx-sub text-truncate" style="max-width:11rem" title="@h.Asset.Name">@h.Asset.Name · @Format.Of(h.Asset.Kind)</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-end">
+                                    <div class="money">@Format.Quantity(h.Quantity) <span class="pf-tx-sub fw-normal">@h.Asset.UnitName</span></div>
+                                    <div class="pf-tx-sub text-nowrap"><span class="term" title="Giá mua trung bình mỗi đơn vị của phần đang giữ.">TB</span> @Format.Money(h.AverageCost)</div>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <span class="money" data-view>@Format.Money(h.Asset.CurrentPrice)</span>
+                                    @if (Model.App.CanModify)
+                                    {
+                                        <button type="button" class="btn-icon" style="width:26px;height:26px" title="Cập nhật giá" aria-label="Cập nhật giá @h.Asset.Symbol" data-start data-view>@Ui.Icon("edit", "ic-sm")</button>
+                                        <form method="post" asp-page-handler="Price" asp-route-id="@h.Id" class="d-none gap-1 justify-content-end" data-edit>
+                                            <input name="NewPrice" type="number" min="0" step="100" value="@h.Asset.CurrentPrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" style="width:8rem" aria-label="Giá mới" />
+                                            <button class="btn btn-sm btn-primary">Lưu</button>
+                                            <button type="button" class="btn btn-sm btn-soft" data-cancel>@Ui.Icon("close", "ic-sm")</button>
+                                        </form>
+                                    }
+                                </td>
+                                <td class="text-end money">@Format.Money(h.MarketValue)</td>
+                                <td class="text-end">
+                                    <div class="money @(h.UnrealizedProfit >= 0 ? "text-income" : "text-expense")">@(h.UnrealizedProfit > 0 ? "+" : "")@Format.Money(h.UnrealizedProfit)</div>
+                                    <div class="pf-tx-sub">@Format.Percent(pct)</div>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="pf-card flush" id="lich-su-lenh">
+            <div class="pf-card-head">
+                <div>
+                    <h2 class="pf-card-title">Lịch sử lệnh</h2>
+                    <p class="pf-card-sub">@Model.Trades.Count lệnh mua, bán · mới nhất trước</p>
+                </div>
+            </div>
+            @if (Model.Trades.Count == 0)
+            {
+                <div class="pf-empty">@Ui.Icon("history_edu")Chưa có lệnh nào.</div>
+            }
+            else
+            {
+                <div class="pf-table-wrap">
+                    <table class="pf-table">
+                        <thead><tr><th>Ngày</th><th>Lệnh</th><th class="d-none d-md-table-cell">Tài khoản</th><th class="text-end d-none d-lg-table-cell">Số lượng × giá</th><th class="text-end">Thành tiền</th><th class="text-end">Lãi/lỗ đã thực hiện</th></tr></thead>
+                        <tbody>
+                        @foreach (Trade t in Model.Trades)
+                        {
+                            bool buy = t.Side == TradeSide.Buy;
+                            <tr>
+                                <td class="text-nowrap text-secondary">@Format.Date(t.Date)</td>
+                                <td class="text-nowrap"><span class="pf-badge @(buy ? "info" : "warn")">@Format.Of(t.Side)</span> <strong>@t.Holding.Asset.Symbol</strong></td>
+                                <td class="d-none d-md-table-cell text-secondary text-nowrap">@t.Account.Name</td>
+                                <td class="text-end money fw-normal d-none d-lg-table-cell">@Format.Quantity(t.Quantity) × @Format.Money(t.UnitPrice)</td>
+                                <td class="text-end money">@(buy ? "−" : "+")@Format.Money(t.Total)</td>
+                                <td class="text-end money @(buy ? "text-muted-2" : t.RealizedProfit >= 0 ? "text-income" : "text-expense")">@(buy ? "—" : Format.Money(t.RealizedProfit))</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+
+    @if (Model.App.CanModify)
+    {
+        <div class="col-12 col-xl-4 d-flex flex-column gap-3">
+            <section class="pf-card">
+                <h2 class="pf-card-title mb-3">Đặt lệnh mua / bán</h2>
+                <form method="post" asp-page-handler="Trade" novalidate class="d-flex flex-column gap-3">
+                    <div class="pf-seg" role="radiogroup" aria-label="Loại lệnh">
+                        <input type="radio" name="Order.Side" id="side-buy" value="@TradeSide.Buy" checked="@(Model.Order.Side == TradeSide.Buy)" />
+                        <label for="side-buy">Mua</label>
+                        <input type="radio" name="Order.Side" id="side-sell" value="@TradeSide.Sell" checked="@(Model.Order.Side == TradeSide.Sell)" />
+                        <label for="side-sell">Bán</label>
+                    </div>
+                    <div>
+                        <label asp-for="Order.HoldingId" class="form-label">Mã</label>
+                        <select asp-for="Order.HoldingId" class="form-select">
+                            <option value="">-- Chọn mã --</option>
+                            @foreach (Holding h in Model.Holdings)
+                            {
+                                <option value="@h.Id" data-price="@h.Asset.CurrentPrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)">@h.Asset.Symbol · đang giữ @Format.Quantity(h.Quantity)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Order.HoldingId" class="field-error"></span>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label asp-for="Order.Quantity" class="form-label">Số lượng</label>
+                            <input asp-for="Order.Quantity" type="number" min="0" step="any" class="form-control" />
+                            <span asp-validation-for="Order.Quantity" class="field-error"></span>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="Order.UnitPrice" class="form-label">Giá mỗi đơn vị</label>
+                            <input asp-for="Order.UnitPrice" type="number" min="0" step="any" class="form-control" />
+                            <span asp-validation-for="Order.UnitPrice" class="field-error"></span>
+                        </div>
+                    </div>
+                    <div class="pf-amount-words" id="orderTotal" aria-live="polite"></div>
+                    <div>
+                        <label asp-for="Order.AccountId" class="form-label">Tài khoản trả / nhận tiền</label>
+                        <select asp-for="Order.AccountId" class="form-select">
+                            <option value="">-- Chọn tài khoản --</option>
+                            @foreach (Account a in Model.Accounts)
+                            {
+                                <option value="@a.Id">@a.Name (@Format.Money(a.Balance))</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Order.AccountId" class="field-error"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Order.Date" class="form-label">Ngày</label>
+                        <input asp-for="Order.Date" type="date" class="form-control" />
+                    </div>
+                    <button class="btn btn-primary w-100">@Ui.Icon("check_circle", "ic-sm") Đặt lệnh</button>
+                </form>
+            </section>
+
+            <section class="pf-card">
+                <h2 class="pf-card-title mb-3">Thêm mã vào danh mục</h2>
+                <form method="post" asp-page-handler="AddAsset" novalidate class="row g-2">
+                    <div class="col-6">
+                        <label asp-for="NewAsset.Kind" class="form-label">Loại</label>
+                        <select asp-for="NewAsset.Kind" class="form-select">
+                            @foreach (AssetKind k in Enum.GetValues<AssetKind>())
+                            {
+                                <option value="@k">@Format.Of(k)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="NewAsset.Symbol" class="form-label">Mã</label>
+                        <input asp-for="NewAsset.Symbol" class="form-control" maxlength="20" placeholder="VD: FPT" />
+                        <span asp-validation-for="NewAsset.Symbol" class="field-error"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="NewAsset.Name" class="form-label">Tên</label>
+                        <input asp-for="NewAsset.Name" class="form-control" maxlength="100" placeholder="VD: CTCP FPT" />
+                        <span asp-validation-for="NewAsset.Name" class="field-error"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="NewAsset.Price" class="form-label">Giá hiện tại</label>
+                        <input asp-for="NewAsset.Price" type="number" min="0" step="any" class="form-control" />
+                        <span asp-validation-for="NewAsset.Price" class="field-error"></span>
+                    </div>
+                    <div class="col-12"><button class="btn btn-soft w-100 mt-1">@Ui.Icon("add", "ic-sm") Thêm mã</button></div>
+                </form>
+            </section>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+    // Chọn mã thì điền sẵn giá hiện tại; hiện thành tiền = số lượng × giá.
+    (function () {
+        const holding = document.getElementById('Order_HoldingId');
+        if (!holding) return;
+        const qty = document.getElementById('Order_Quantity');
+        const price = document.getElementById('Order_UnitPrice');
+        const total = document.getElementById('orderTotal');
+        holding.addEventListener('change', () => {
+            const opt = holding.selectedOptions[0];
+            if (opt && opt.dataset.price && !price.value) price.value = opt.dataset.price;
+            show();
+        });
+        const show = () => {
+            const t = Number(qty.value) * Number(price.value);
+            total.textContent = t > 0 ? 'Thành tiền: ' + t.toLocaleString('vi-VN') + ' @Format.CurrencyCode' : '';
+        };
+        qty.addEventListener('input', show);
+        price.addEventListener('input', show);
+        show();
+    })();
+</script>
+}

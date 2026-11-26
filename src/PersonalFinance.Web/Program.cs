@@ -92,6 +92,16 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizeFolder("/");
     options.Conventions.AllowAnonymousToPage("/frm000_dang_nhap");
     options.Conventions.AllowAnonymousToPage("/Error");
+}).AddMvcOptions(options =>
+{
+    // Câu báo lỗi mặc định của ASP.NET khi đọc ô nhập là tiếng Anh ("The value '' is invalid."): đổi sang tiếng Việt.
+    var messages = options.ModelBindingMessageProvider;
+    messages.SetAttemptedValueIsInvalidAccessor((value, _) =>
+        string.IsNullOrWhiteSpace(value) ? "Ô này không được để trống." : $"'{value}' không phải là giá trị hợp lệ.");
+    messages.SetValueMustNotBeNullAccessor(_ => "Ô này không được để trống.");
+    messages.SetValueIsInvalidAccessor(value => $"'{value}' không phải là giá trị hợp lệ.");
+    messages.SetValueMustBeANumberAccessor(_ => "Hãy nhập một số.");
+    messages.SetMissingBindRequiredValueAccessor(_ => "Thiếu giá trị bắt buộc.");
 });
 
 WebApplication app = builder.Build();

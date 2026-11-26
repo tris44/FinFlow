@@ -1,0 +1,87 @@
+@page "/nhat-ky"
+@model Frm010BcNhatKyModel
+@{
+    ViewData["Title"] = "Nhật ký thao tác";
+    ViewData["Section"] = "Báo cáo";
+    var entityTypes = Model.All.Select(e => e.EntityType).Distinct().OrderBy(x => x).ToList();
+}
+<div class="pf-page-head">
+    <div>
+        <span class="pf-eyebrow">Báo cáo · chỉ chủ sở hữu</span>
+        <h1 class="pf-title">Nhật ký thao tác</h1>
+        <p class="pf-subtitle">Mọi lần thêm, sửa, xoá dữ liệu đều được ghi tự động: ai làm, lúc nào, với đối tượng nào. Nhật ký chỉ thêm, không sửa hay xoá được.</p>
+    </div>
+</div>
+<partial name="_Flash" />
+
+@if (Model.App.CanViewAuditLog)
+{
+    <section class="pf-card py-3 mb-3">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-12 col-md-5">
+                <label class="form-label" for="tuKhoa">Từ khoá</label>
+                <div class="pf-input-icon">
+                    @Ui.Icon("search", "ic-sm")
+                    <input id="tuKhoa" name="tuKhoa" value="@Model.Keyword" class="form-control form-control-sm" placeholder="Nội dung hoặc tên người dùng" />
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="thaoTac">Thao tác</label>
+                <select id="thaoTac" name="thaoTac" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    @foreach (AuditAction a in Enum.GetValues<PersonalFinance.Domain.Auditing.AuditAction>())
+                    {
+                        <option value="@a" selected="@(Model.ActionFilter == a)">@Format.Of(a)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="doiTuong">Đối tượng</label>
+                <select id="doiTuong" name="doiTuong" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    @foreach (string t in entityTypes)
+                    {
+                        <option value="@t" selected="@(Model.EntityFilter == t)">@t</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-2 d-flex gap-2">
+                <button class="btn btn-sm btn-primary flex-fill">@Ui.Icon("tune", "ic-sm") Lọc</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="pf-card flush">
+        <div class="pf-card-head">
+            <div>
+                <h2 class="pf-card-title">@Model.Entries.Count dòng nhật ký</h2>
+                <p class="pf-card-sub">Mới nhất trước · tối đa 500 dòng gần nhất</p>
+            </div>
+        </div>
+        @if (Model.Entries.Count == 0)
+        {
+            <div class="pf-empty">@Ui.Icon("history_edu")Chưa có dòng nhật ký nào khớp điều kiện.</div>
+        }
+        else
+        {
+            <div class="pf-table-wrap">
+                <table class="pf-table">
+                    <thead><tr><th>Thời điểm</th><th>Người dùng</th><th>Thao tác</th><th class="d-none d-md-table-cell">Đối tượng</th><th>Nội dung</th></tr></thead>
+                    <tbody>
+                    @foreach (AuditEntry e in Model.Entries)
+                    {
+                        string tone = e.Action switch { AuditAction.Add => "good", AuditAction.Update => "info", _ => "bad" };
+                        <tr>
+                            <td class="text-nowrap text-secondary">@e.Timestamp.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                            <td class="fw-semibold">@e.Username</td>
+                            <td><span class="pf-badge @tone">@Format.Of(e.Action)</span></td>
+                            <td class="d-none d-md-table-cell text-secondary">@e.EntityType</td>
+                            <td>@e.Description</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

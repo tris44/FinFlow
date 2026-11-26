@@ -22,6 +22,10 @@ public class Frm000DangNhapModel : PageBase
     [BindProperty]
     public string Password { get; set; } = string.Empty;
 
+    /// <summary>Ghi nhớ đăng nhập: cookie còn sau khi tắt trình duyệt (7 ngày). Không chọn thì tắt trình duyệt là phải đăng nhập lại.</summary>
+    [BindProperty]
+    public bool RememberMe { get; set; }
+
     [BindProperty(SupportsGet = true)]
     public string? ReturnUrl { get; set; }
 
@@ -47,7 +51,12 @@ public class Frm000DangNhapModel : PageBase
                 new Claim(ClaimTypes.Name, user.Username),
             ],
             CookieAuthenticationDefaults.AuthenticationScheme);
-        await HttpContext.SignInAsync(new ClaimsPrincipal(identity));
+        var properties = new AuthenticationProperties
+        {
+            IsPersistent = RememberMe,
+            ExpiresUtc = RememberMe ? DateTimeOffset.UtcNow.AddDays(7) : null,
+        };
+        await HttpContext.SignInAsync(new ClaimsPrincipal(identity), properties);
 
         return Url.IsLocalUrl(ReturnUrl) ? LocalRedirect(ReturnUrl) : RedirectToPage("/frm001_tong_quan");
     }

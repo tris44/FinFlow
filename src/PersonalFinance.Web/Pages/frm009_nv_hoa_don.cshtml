@@ -1,0 +1,203 @@
+@page "/hoa-don"
+@model Frm009NvHoaDonModel
+@{
+    ViewData["Title"] = "Hóa đơn định kỳ";
+    ViewData["Section"] = "Nghiệp vụ";
+    var overdue = Model.Bills.Where(b => b.Status == BillStatus.Overdue).ToList();
+    var pending = Model.Bills.Where(b => b.Status == BillStatus.Pending).ToList();
+    var closed = Model.Bills.Where(b => b.Status is BillStatus.Paid or BillStatus.Cancelled).ToList();
+    string today = Model.Today.ToString("yyyy-MM-dd");
+}
+<div class="pf-page-head">
+    <div>
+        <span class="pf-eyebrow">Nghiệp vụ</span>
+        <h1 class="pf-title">Hóa đơn định kỳ</h1>
+        <p class="pf-subtitle">Điện, nước, nhà, internet, bảo hiểm… Thanh toán xong, hệ thống ghi khoản chi và tự tạo hóa đơn kỳ sau.</p>
+    </div>
+</div>
+<partial name="_Flash" />
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
+        <div class="pf-stat-top"><div class="pf-stat-label">Quá hạn</div><span class="pf-icon-box" style="color:var(--pf-bad)">@Ui.Icon("error")</span></div>
+        <div class="pf-stat-value mt-2 @(overdue.Count > 0 ? "text-expense" : "")">@overdue.Count <span class="unit">hóa đơn</span></div>
+        <div class="pf-stat-foot">@Format.Money(overdue.Sum(b => b.Amount))</div>
+    </div></div>
+    <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
+        <div class="pf-stat-top"><div class="pf-stat-label">Chờ thanh toán</div><span class="pf-icon-box">@Ui.Icon("schedule")</span></div>
+        <div class="pf-stat-value mt-2">@pending.Count <span class="unit">hóa đơn</span></div>
+        <div class="pf-stat-foot">@Format.Money(pending.Sum(b => b.Amount))</div>
+    </div></div>
+    <div class="col-12 col-xl-6"><div class="pf-card pf-stat">
+        <div class="pf-stat-top">
+            <div>
+                <div class="pf-stat-label"><span class="term" title="Số dư mọi tài khoản hôm nay trừ dần các hóa đơn chưa trả đến hạn trong 30 ngày tới. Xem chi tiết ở trang Báo cáo.">Dự báo 30 ngày tới</span></div>
+                <div class="pf-stat-hint">Phải trả @Format.Money(Model.Forecast.TotalBills) cho @Model.Forecast.Steps.Count hóa đơn</div>
+            </div>
+            <span class="pf-icon-box">@Ui.Icon("query_stats")</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-baseline gap-3 mt-2">
+            <span class="pf-stat-value mt-0">@Ui.Hero(Model.Forecast.EndTotal)</span>
+            <span class="pf-tx-sub">số dư còn lại ngày @Format.Date(Model.Forecast.To)</span>
+        </div>
+        <div class="pf-stat-foot">
+            @if (Model.Forecast.HasShortfall)
+            {
+                var first = Model.Forecast.Steps.First(s => s.Shortfall);
+                <span class="pf-badge bad">@Ui.Icon("warning", "ic-sm") @first.AccountName không đủ tiền trả "@first.BillName" ngày @Format.Date(first.Date)</span>
+            }
+            else
+            {
+                <span class="pf-badge good">@Ui.Icon("check_circle", "ic-sm") Các tài khoản đủ tiền trả mọi hóa đơn</span>
+            }
+        </div>
+    </div></div>
+</div>
+
+<div class="row g-3 align-items-start">
+    <section class="col-12 @(Model.App.CanModify ? "col-xl-8" : "")">
+        <div class="pf-card p-2">
+            @if (Model.Bills.Count == 0)
+            {
+                <div class="pf-empty">@Ui.Icon("receipt_long")Chưa có hóa đơn nào.</div>
+            }
+            @foreach (var (label, items) in new[] { ("Quá hạn", overdue), ("Chờ thanh toán", pending), ("Đã thanh toán / đã hủy", closed) })
+            {
+                if (items.Count == 0)
+                {
+                    continue;
+                }
+                <div class="pf-section-label">@label (@items.Count)</div>
+                <div class="pf-rows">
+                    @foreach (Bill bill in items)
+                    {
+                        bool late = bill.Status == BillStatus.Overdue;
+                        string badge = bill.Status switch { BillStatus.Overdue => "bad-solid", BillStatus.Pending => "warn", BillStatus.Paid => "good", _ => "neutral" };
+                        <div class="pf-item @(late ? "overdue" : "") @(bill.Status == BillStatus.Cancelled ? "muted" : "")" id="bill-@bill.Id" data-editable>
+                            <div class="pf-item-main">
+                                <div class="d-flex gap-2 min-w-0 align-items-center">
+                                    <span class="pf-bill-icon">@Ui.Icon(Ui.CategoryIcon(bill.Name + " " + bill.Category.Name))</span>
+                                    <div class="min-w-0">
+                                        <div class="pf-tx-title text-truncate">@bill.Name</div>
+                                        <div class="pf-tx-sub text-truncate">@bill.Category.Name · @bill.Account.Name · @Format.Of(bill.Frequency)</div>
+                                        <div class="pf-tx-sub @(late ? "text-expense fw-semibold" : "")">
+                                            @Ui.Icon(late ? "error" : "calendar_month", "ic-sm") @Model.DueText(bill)
+                                            @if (bill.PaidDate is DateOnly paid)
+                                            {
+                                                <span> · trả ngày @Format.Date(paid)</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-end"><div class="money text-primary">@Format.Money(bill.Amount)</div><span class="pf-badge @badge">@Format.Of(bill.Status)</span></div>
+                                @if (Model.App.CanModify)
+                                {
+                                    <div class="d-flex gap-1 justify-content-end" data-view>
+                                        @if (bill.CanPay)
+                                        {
+                                            <button type="button" class="btn btn-sm @(late ? "btn-primary" : "btn-white")" data-start>@Ui.Icon("payments", "ic-sm") Thanh toán</button>
+                                        }
+                                        @if (bill.CanCancel)
+                                        {
+                                            <form method="post" asp-page-handler="Cancel" asp-route-id="@bill.Id" class="m-0" onsubmit="return confirm('Hủy hóa đơn @bill.Name? Hóa đơn đã hủy không trả được nữa.');">
+                                                <button class="btn btn-sm btn-soft" title="Hủy hóa đơn">@Ui.Icon("block", "ic-sm") Hủy</button>
+                                            </form>
+                                        }
+                                        @if (bill.Status != BillStatus.Paid)
+                                        {
+                                            <form method="post" asp-page-handler="Delete" asp-route-id="@bill.Id" class="m-0" onsubmit="return confirm('Xoá hóa đơn @bill.Name?');">
+                                                <button class="btn-icon danger" title="Xoá" aria-label="Xoá hóa đơn @bill.Name">@Ui.Icon("delete", "ic-sm")</button>
+                                            </form>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                            @if (Model.App.CanModify && bill.CanPay)
+                            {
+                                <form method="post" asp-page-handler="Pay" asp-route-id="@bill.Id" class="pf-item-form d-none" data-edit>
+                                    <div>
+                                        <label class="form-label" for="pay-date-@bill.Id">Ngày trả</label>
+                                        <input type="date" name="PayDate" id="pay-date-@bill.Id" value="@today" max="@today" class="form-control form-control-sm" />
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <label class="form-label" for="pay-acc-@bill.Id">Trả từ tài khoản</label>
+                                        <select name="PayAccountId" id="pay-acc-@bill.Id" class="form-select form-select-sm">
+                                            @foreach (Account a in Model.Accounts)
+                                            {
+                                                <option value="@a.Id" selected="@(a.Id == bill.Account.Id)">@a.Name (có thể chi @Format.Money(a.AvailableToSpend))</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <button class="btn btn-sm btn-primary">@Ui.Icon("check_circle", "ic-sm") Xác nhận trả @Format.Money(bill.Amount)</button>
+                                    <button type="button" class="btn btn-sm btn-white" data-cancel>Thôi</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+
+    @if (Model.App.CanModify)
+    {
+        <section class="col-12 col-xl-4">
+            <div class="pf-card">
+                <h2 class="pf-card-title mb-3">Thêm hóa đơn</h2>
+                <form method="post" asp-page-handler="Create" novalidate class="d-flex flex-column gap-3">
+                    <div>
+                        <label asp-for="Input.Name" class="form-label">Tên hóa đơn</label>
+                        <input asp-for="Input.Name" class="form-control" maxlength="100" placeholder="VD: Tiền điện" />
+                        <span asp-validation-for="Input.Name" class="field-error"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Input.Amount" class="form-label">Số tiền mỗi kỳ</label>
+                        <div class="pf-amount">
+                            <input asp-for="Input.Amount" type="number" min="0" step="1000" class="form-control" placeholder="0" />
+                            <span class="unit">@Format.CurrencyCode</span>
+                        </div>
+                        <span asp-validation-for="Input.Amount" class="field-error"></span>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label asp-for="Input.DueDate" class="form-label">Hạn trả</label>
+                            <input asp-for="Input.DueDate" type="date" class="form-control" />
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="Input.Frequency" class="form-label">Lặp lại</label>
+                            <select asp-for="Input.Frequency" class="form-select">
+                                @foreach (BillFrequency f in Enum.GetValues<BillFrequency>())
+                                {
+                                    <option value="@f">@Format.Of(f)</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label asp-for="Input.CategoryId" class="form-label">Hạng mục chi</label>
+                        <select asp-for="Input.CategoryId" class="form-select">
+                            <option value="">-- Chọn hạng mục --</option>
+                            @foreach (Category c in Model.ExpenseCategories)
+                            {
+                                <option value="@c.Id">@c.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Input.CategoryId" class="field-error"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Input.AccountId" class="form-label">Tài khoản trả mặc định</label>
+                        <select asp-for="Input.AccountId" class="form-select">
+                            <option value="">-- Chọn tài khoản --</option>
+                            @foreach (Account a in Model.Accounts)
+                            {
+                                <option value="@a.Id">@a.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Input.AccountId" class="field-error"></span>
+                    </div>
+                    <button class="btn btn-primary w-100">@Ui.Icon("add", "ic-sm") Thêm hóa đơn</button>
+                </form>
+            </div>
+        </section>
+    }
+</div>

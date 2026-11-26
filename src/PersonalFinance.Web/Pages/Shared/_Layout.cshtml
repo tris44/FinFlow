@@ -1,66 +1,144 @@
 @inject PersonalFinance.Web.Composition.AppServices App
 @{
     string current = ViewContext.RouteData.Values["page"]?.ToString() ?? string.Empty;
-    string Active(params string[] pages) => pages.Contains(current) ? "active" : string.Empty;
     bool signedIn = App.Session.IsSignedIn;
+
+    // Menu bên trái, chia nhóm theo cách đặt tên màn hình: dm = danh mục, nv = nghiệp vụ, bc = báo cáo.
+    // Trang nào chưa có tệp .cshtml thì Url.Page trả về null, menu hiện mờ chữ "sắp có".
+    var menu = new (string Group, string Page, string Label, string Icon, bool OwnerOnly)[]
+    {
+        ("", "/frm001_tong_quan", "Tổng quan", "dashboard", false),
+        ("Danh mục", "/frm002_dm_tai_khoan", "Tài khoản", "account_balance_wallet", false),
+        ("Danh mục", "/frm003_dm_danh_muc", "Hạng mục thu chi", "category", false),
+        ("Nghiệp vụ", "/frm004_nv_giao_dich", "Thu chi", "swap_horiz", false),
+        ("Nghiệp vụ", "/frm005_nv_ngan_sach", "Ngân sách", "savings", false),
+        ("Nghiệp vụ", "/frm009_nv_hoa_don", "Hóa đơn định kỳ", "receipt_long", false),
+        ("Nghiệp vụ", "/frm006_nv_dau_tu", "Đầu tư", "trending_up", false),
+        ("Báo cáo", "/frm008_bc_bao_cao", "Báo cáo", "bar_chart", false),
+        ("Báo cáo", "/frm010_bc_nhat_ky", "Nhật ký thao tác", "history_edu", true),
+    };
+    string? billsUrl = Url.Page("/frm009_nv_hoa_don");
+    int overdue = signedIn ? App.Bills.CountOverdue() : 0;
+    string crumbSection = ViewData["Section"] as string ?? string.Empty;
 }
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#1d4f91" />
+    <meta name="theme-color" content="#0f2a59" />
+    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" />
     <title>@ViewData["Title"] · Tài chính cá nhân</title>
     <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/fonts.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-@if (signedIn)
+@if (!signedIn)
 {
-    <nav class="navbar navbar-expand-lg navbar-dark app-navbar sticky-top">
-        <div class="container-xl">
-            <a class="navbar-brand fw-semibold" asp-page="/frm001_tong_quan">💰 Tài chính cá nhân</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-                    aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="mainNav">
-                <ul class="navbar-nav me-auto">
-                    <li class="nav-item"><a class="nav-link @Active("/frm001_tong_quan")" asp-page="/frm001_tong_quan">Tổng quan</a></li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle @Active("/frm002_dm_tai_khoan", "/frm003_dm_danh_muc")" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Danh mục</a>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" asp-page="/frm002_dm_tai_khoan">Tài khoản</a></li>
-                            <li><a class="dropdown-item" asp-page="/frm003_dm_danh_muc">Hạng mục thu chi</a></li>
-                        </ul>
-                    </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle @Active("/frm004_nv_giao_dich")" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Nghiệp vụ</a>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" asp-page="/frm004_nv_giao_dich">Thu chi, chuyển khoản</a></li>
-                        </ul>
-                    </li>
-                </ul>
-                <div class="d-flex align-items-center gap-2 text-white-50 small">
-                    <span>
-                        @App.Session.CurrentUser!.Username
-                        @if (!App.CanModify)
+    @RenderBody()
+}
+else
+{
+    string username = App.Session.CurrentUser!.Username;
+    <aside class="offcanvas-lg offcanvas-start pf-sidebar" tabindex="-1" id="sidebar" aria-label="Menu chính">
+        <div class="offcanvas-header pb-0">
+            <span class="fw-semibold">Menu</span>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Đóng menu"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            <div class="pf-sidebar-inner">
+                <div>
+                    <a class="pf-brand" asp-page="/frm001_tong_quan">
+                        <span class="pf-brand-logo">@Ui.Icon("account_balance_wallet")</span>
+                        <span>
+                            <span class="pf-brand-name d-block">Tài chính cá nhân</span>
+                            <span class="pf-brand-sub">Thu chi · Ngân sách · Đầu tư</span>
+                        </span>
+                    </a>
+                    <nav class="pf-nav">
+                        @{ string lastGroup = string.Empty; }
+                        @foreach (var item in menu)
                         {
-                            <span class="badge text-bg-light ms-1">chỉ xem</span>
+                            if (item.OwnerOnly && !App.CanViewAuditLog)
+                            {
+                                continue;
+                            }
+                            if (item.Group != lastGroup)
+                            {
+                                lastGroup = item.Group;
+                                <div class="pf-nav-group">@item.Group</div>
+                            }
+                            string? url = Url.Page(item.Page);
+                            if (url is null)
+                            {
+                                <span class="is-soon" title="Đang xây dựng">@Ui.Icon(item.Icon) @item.Label <small>sắp có</small></span>
+                            }
+                            else
+                            {
+                                <a href="@url" class="@(current == item.Page ? "active" : "")" aria-current="@(current == item.Page ? "page" : null)">@Ui.Icon(item.Icon) @item.Label</a>
+                            }
                         }
-                    </span>
+                    </nav>
+                </div>
+                <div class="pf-user">
+                    <span class="pf-avatar" aria-hidden="true">@Ui.Initials(username)</span>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="pf-user-name text-truncate">@username</div>
+                        @if (App.CanModify)
+                        {
+                            <div class="pf-user-role text-income"><span class="pf-dot"></span>Chủ sở hữu</div>
+                        }
+                        else
+                        {
+                            <div class="pf-user-role text-muted-2"><span class="pf-dot"></span>Chỉ xem</div>
+                        }
+                    </div>
                     <form method="post" asp-page="/frm000_dang_nhap" asp-page-handler="Logout" class="m-0">
-                        <button type="submit" class="btn btn-sm btn-outline-light">Đăng xuất</button>
+                        <button type="submit" class="btn-icon" title="Đăng xuất" aria-label="Đăng xuất">@Ui.Icon("logout")</button>
                     </form>
                 </div>
             </div>
         </div>
-    </nav>
+    </aside>
+
+    <div class="pf-main">
+        <header class="pf-topbar">
+            <button class="btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Mở menu">@Ui.Icon("menu")</button>
+            <div class="pf-crumb d-none d-sm-flex">
+                @if (!string.IsNullOrEmpty(crumbSection))
+                {
+                    <span>@crumbSection</span>@Ui.Icon("chevron_right", "ic-sm")
+                }
+                <strong>@ViewData["Title"]</strong>
+            </div>
+            <form method="get" action="@Url.Page("/frm004_nv_giao_dich")" class="pf-search d-none d-md-block" role="search">
+                @Ui.Icon("search", "ic-sm")
+                <input type="search" name="Keyword" placeholder="Tìm giao dịch theo ghi chú, hạng mục…" aria-label="Tìm giao dịch" />
+            </form>
+            <div class="ms-auto d-flex align-items-center gap-2">
+                <a class="btn-icon d-md-none" href="@Url.Page("/frm004_nv_giao_dich")#loc" aria-label="Tìm giao dịch">@Ui.Icon("search")</a>
+                <a class="btn-icon pf-bell" href="@(billsUrl ?? Url.Page("/frm001_tong_quan") + "#hoa-don")"
+                   title="@(overdue > 0 ? $"{overdue} hóa đơn quá hạn" : "Không có hóa đơn quá hạn")" aria-label="Hóa đơn quá hạn: @overdue">
+                    @Ui.Icon("notifications")
+                    @if (overdue > 0)
+                    {
+                        <span class="count">@overdue</span>
+                    }
+                </a>
+                @if (App.CanModify)
+                {
+                    <a class="btn btn-primary" href="@Url.Page("/frm004_nv_giao_dich")#them">@Ui.Icon("add", "ic-sm")<span class="d-none d-sm-inline">Thêm giao dịch</span></a>
+                }
+            </div>
+        </header>
+        <main class="pf-content">
+            @RenderBody()
+        </main>
+    </div>
 }
-<main class="container-xl py-4">
-    @RenderBody()
-</main>
 <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

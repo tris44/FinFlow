@@ -80,6 +80,16 @@ Lần chạy đầu, chương trình tự:
 Muốn bắt đầu lại từ dữ liệu mẫu: đổi tên CSDL trong chuỗi kết nối, hoặc xoá CSDL bằng
 SQL Server Object Explorer trong Visual Studio rồi chạy lại chương trình.
 
+## Giao diện
+
+Bố cục và bảng màu phỏng theo bản thiết kế làm bằng Google Stitch, viết lại bằng CSS thường (`wwwroot/css/site.css`) trên nền Bootstrap 5.3. Mọi tài nguyên đều nằm trong `wwwroot`, nên web chạy được khi không có mạng:
+
+- Font Inter và Plus Jakarta Sans (bộ chữ Latin và tiếng Việt), lấy từ Fontsource, giấy phép SIL OFL 1.1 (`wwwroot/fonts/LICENSE-*.txt`).
+- Biểu tượng Material Symbols Outlined của Google, giấy phép Apache 2.0, gom vào một tệp `wwwroot/img/icons.svg`. Trong trang dùng `@Ui.Icon("tên")`.
+- Biểu đồ tròn ở trang Tổng quan được vẽ sẵn bằng SVG trên máy chủ, không cần thư viện biểu đồ.
+
+Những thứ có trong bản thiết kế nhưng hệ thống không làm (đăng nhập Google/Apple/VNeID, Face ID, quên mật khẩu, nhập sao kê) đã bỏ, để không có nút bấm vào mà không chạy.
+
 ## Cấu trúc mã nguồn
 
 | Project | Tầng | Được phép phụ thuộc vào |

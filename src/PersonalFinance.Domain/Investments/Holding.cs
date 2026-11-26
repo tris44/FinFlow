@@ -73,7 +73,7 @@ public class Holding : IEntity
         if (quantity > Quantity)
         {
             throw new DomainException(
-                $"Không thể bán {quantity:N2} {Asset.UnitName} {Asset.Symbol}: chỉ đang nắm giữ {Quantity:N2}.");
+                string.Create(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), $"Không thể bán {quantity:#,0.##} {Asset.UnitName} {Asset.Symbol}: chỉ đang nắm giữ {Quantity:#,0.##}."));
         }
 
         CostBasisResult result = strategy.Sell(_lots, quantity);

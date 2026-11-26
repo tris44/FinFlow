@@ -6,21 +6,24 @@
 }
 @if (!string.IsNullOrEmpty(success))
 {
-    <div class="alert alert-success py-2" role="status">@success</div>
+    <div class="pf-alert good" role="status">@Ui.Icon("check_circle")<div>@success</div></div>
 }
 @if (!string.IsNullOrEmpty(alerts))
 {
     foreach (string line in alerts.Split('\n'))
     {
-        <div class="alert alert-warning py-2" role="alert"><strong>Cảnh báo ngân sách:</strong> @line</div>
+        <div class="pf-alert warn" role="alert">@Ui.Icon("warning")<div><strong>Cảnh báo ngân sách:</strong> @line</div></div>
     }
 }
 @if (errors is { Count: > 0 })
 {
-    <div class="alert alert-danger py-2" role="alert">
-        @foreach (var error in errors)
-        {
-            <div>@error.ErrorMessage</div>
-        }
+    <div class="pf-alert bad" role="alert">
+        @Ui.Icon("error")
+        <div>
+            @foreach (var error in errors)
+            {
+                <div>@error.ErrorMessage</div>
+            }
+        </div>
     </div>
 }

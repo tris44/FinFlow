@@ -1,0 +1,118 @@
+@page "/ngan-sach"
+@model Frm005NvNganSachModel
+@{
+    ViewData["Title"] = "Ngân sách";
+    ViewData["Section"] = "Nghiệp vụ";
+    decimal totalLimit = Model.Budgets.Sum(b => b.Budget.Limit);
+    decimal totalSpent = Model.Budgets.Sum(b => b.Spent);
+    int exceeded = Model.Budgets.Count(b => b.Status == BudgetStatus.Exceeded);
+    int warning = Model.Budgets.Count(b => b.Status == BudgetStatus.Warning);
+}
+<div class="pf-page-head">
+    <div>
+        <span class="pf-eyebrow">Nghiệp vụ</span>
+        <h1 class="pf-title">Ngân sách tháng @Model.Month/@Model.Year</h1>
+        <p class="pf-subtitle">Đặt hạn mức chi cho từng hạng mục. Khi ghi một khoản chi làm hạng mục chạm
+            <span class="term" title="Ngưỡng cảnh báo trong cấu hình (BudgetWarningThreshold), mặc định 80% hạn mức.">ngưỡng cảnh báo</span>
+            hoặc vượt hạn mức, hệ thống báo ngay.</p>
+    </div>
+    <form method="get" class="pf-input-icon">
+        @Ui.Icon("calendar_month", "ic-sm")
+        <select name="thang" class="form-select form-select-sm" style="min-width:11rem" aria-label="Chọn tháng" onchange="this.form.submit()">
+            @foreach (var (value, label) in Model.MonthOptions)
+            {
+                <option value="@value" selected="@(value == Model.MonthValue)">@label</option>
+            }
+        </select>
+    </form>
+</div>
+<partial name="_Flash" />
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
+        <div class="pf-stat-label">Tổng hạn mức</div>
+        <div class="pf-stat-value mt-2">@Ui.Hero(totalLimit)</div>
+        <div class="pf-stat-foot">@Model.Budgets.Count hạng mục có ngân sách</div>
+    </div></div>
+    <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
+        <div class="pf-stat-label">Đã chi</div>
+        <div class="pf-stat-value mt-2">@Ui.Hero(totalSpent)</div>
+        <div class="pf-stat-foot">@(totalLimit == 0 ? "" : Format.Percent(totalSpent / totalLimit) + " tổng hạn mức")</div>
+    </div></div>
+    <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
+        <div class="pf-stat-label">Còn được chi</div>
+        <div class="pf-stat-value mt-2 @(totalLimit - totalSpent < 0 ? "text-expense" : "")">@Ui.Hero(totalLimit - totalSpent)</div>
+        <div class="pf-stat-foot">Tổng hạn mức trừ đã chi</div>
+    </div></div>
+    <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
+        <div class="pf-stat-label">Cần chú ý</div>
+        <div class="d-flex gap-2 mt-3 flex-wrap">
+            <span class="pf-badge bad-solid">@exceeded vượt</span>
+            <span class="pf-badge warn">@warning sắp chạm</span>
+        </div>
+        <div class="pf-stat-foot mt-2">Số hạng mục theo trạng thái</div>
+    </div></div>
+</div>
+
+<div class="row g-3 align-items-start">
+    <section class="col-12 @(Model.App.CanModify ? "col-xl-8" : "")">
+        <div class="pf-card">
+            <div class="pf-card-head">
+                <div>
+                    <h2 class="pf-card-title">Tiến độ từng hạng mục</h2>
+                    <p class="pf-card-sub">Xanh: trong hạn mức · Vàng: sắp chạm · Đỏ: đã vượt</p>
+                </div>
+            </div>
+            @if (Model.Budgets.Count == 0)
+            {
+                <div class="pf-empty">@Ui.Icon("savings")Chưa lập ngân sách cho tháng @Model.Month/@Model.Year.</div>
+            }
+            @foreach (BudgetSummary b in Model.Budgets)
+            {
+                <partial name="_BudgetRow" model="new BudgetRowModel(b, Model.App.CanModify, Model.MonthValue)" />
+            }
+        </div>
+    </section>
+
+    @if (Model.App.CanModify)
+    {
+        <section class="col-12 col-xl-4">
+            <div class="pf-card">
+                <h2 class="pf-card-title mb-1">Lập ngân sách</h2>
+                <p class="pf-card-sub mb-3">Cho tháng @Model.Month/@Model.Year. Mỗi hạng mục chỉ có một ngân sách mỗi tháng.</p>
+                @if (Model.FreeCategories.Count == 0)
+                {
+                    <div class="pf-empty py-2">Mọi hạng mục chi đã có ngân sách tháng này.</div>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Create" asp-route-thang="@Model.MonthValue" novalidate class="d-flex flex-column gap-3">
+                        <div>
+                            <label asp-for="CategoryId" class="form-label">Hạng mục chi</label>
+                            <div class="pf-input-icon">
+                                @Ui.Icon("category")
+                                <select asp-for="CategoryId" class="form-select">
+                                    <option value="">-- Chọn hạng mục --</option>
+                                    @foreach (Category c in Model.FreeCategories)
+                                    {
+                                        <option value="@c.Id">@c.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <span asp-validation-for="CategoryId" class="field-error"></span>
+                        </div>
+                        <div>
+                            <label asp-for="Limit" class="form-label">Hạn mức trong tháng</label>
+                            <div class="pf-amount">
+                                <input asp-for="Limit" type="number" min="0" step="100000" class="form-control" placeholder="0" />
+                                <span class="unit">@Format.CurrencyCode</span>
+                            </div>
+                            <span asp-validation-for="Limit" class="field-error"></span>
+                        </div>
+                        <button class="btn btn-primary w-100">@Ui.Icon("add", "ic-sm") Lập ngân sách</button>
+                    </form>
+                }
+            </div>
+        </section>
+    }
+</div>

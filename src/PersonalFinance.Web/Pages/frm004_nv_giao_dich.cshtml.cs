@@ -37,6 +37,43 @@ public class Frm004NvGiaoDichModel : PageBase
     [BindProperty(SupportsGet = true)]
     public string? Keyword { get; set; }
 
+    /// <summary>Trang đang xem của bảng kết quả (?trang=2). Mỗi trang 15 giao dịch.</summary>
+    [BindProperty(SupportsGet = true, Name = "trang")]
+    public int PageNumber { get; set; } = 1;
+
+    public const int PageSize = 15;
+
+    public int PageCount => Math.Max(1, (int)Math.Ceiling(Transactions.Count / (double)PageSize));
+
+    /// <summary>Các giao dịch của trang đang xem (Transactions là toàn bộ kết quả lọc, dùng để tính tổng).</summary>
+    public IReadOnlyList<Transaction> PageRows => Transactions.Skip((PageNumber - 1) * PageSize).Take(PageSize).ToList();
+
+    /// <summary>Bộ lọc hiện tại, để giữ nguyên khi chuyển trang hoặc xoá một dòng.</summary>
+    public Dictionary<string, string?> FilterRoute(int? page = null) => new()
+    {
+        ["From"] = From?.ToString("yyyy-MM-dd"),
+        ["To"] = To?.ToString("yyyy-MM-dd"),
+        ["FilterKind"] = FilterKind?.ToString(),
+        ["FilterAccountId"] = FilterAccountId?.ToString(),
+        ["FilterCategoryId"] = FilterCategoryId?.ToString(),
+        ["Keyword"] = Keyword,
+        ["trang"] = (page ?? PageNumber) > 1 ? (page ?? PageNumber).ToString() : null,
+    };
+
+    /// <summary>
+    /// Địa chỉ của nút xoá: bộ lọc hiện tại cộng mã giao dịch. Phải gộp chung một chỗ vì asp-all-route-data
+    /// thay cả bộ tham số, nếu viết riêng asp-route-id thì mã giao dịch bị mất.
+    /// </summary>
+    public Dictionary<string, string?> DeleteRoute(Guid id)
+    {
+        Dictionary<string, string?> route = FilterRoute();
+        route["id"] = id.ToString();
+        return route;
+    }
+
+    public bool HasFilter => From is not null || To is not null || FilterKind is not null
+        || FilterAccountId is not null || FilterCategoryId is not null || !string.IsNullOrWhiteSpace(Keyword);
+
     [BindProperty]
     public NewTransactionInput Input { get; set; } = new();
 
@@ -56,6 +93,14 @@ public class Frm004NvGiaoDichModel : PageBase
         Load();
     }
 
+    /// <summary>Xuất các giao dịch đang lọc ra tệp Excel (giữ nguyên điều kiện lọc trên địa chỉ trang).</summary>
+    public IActionResult OnGetExcel()
+    {
+        Load();
+        byte[] file = new XlsxWriter().AddTransactions("Giao dịch", Transactions).ToBytes();
+        return File(file, ExcelExport.ContentType, $"giao-dich-{_clock.Today:yyyy-MM-dd}.xlsx");
+    }
+
     public IActionResult OnPostAdd()
     {
         Validate();
@@ -73,7 +118,7 @@ public class Frm004NvGiaoDichModel : PageBase
     {
         if (Run(() => App.Transactions.Delete(id), "Đã xoá giao dịch và hoàn lại số dư."))
         {
-            return RedirectToPage(new { From, To, FilterKind, FilterAccountId, FilterCategoryId, Keyword });
+            return RedirectToPage(FilterRoute());
         }
 
         Load();
@@ -139,6 +184,7 @@ public class Frm004NvGiaoDichModel : PageBase
         {
             Transactions = App.Transactions.Search(
                 new TransactionFilter(From, To, FilterKind, FilterAccountId, FilterCategoryId, Keyword));
+            PageNumber = Math.Clamp(PageNumber, 1, PageCount);
         }
         catch (Domain.Exceptions.DomainException ex)
         {

@@ -1,38 +1,30 @@
-# Kịch bản demo (khoảng 7 phút)
+# Kịch bản demo bản web (khoảng 7 phút)
 
-Chuẩn bị: máy đã có SQL Server Express LocalDB; chạy bản đóng gói trong thư mục `publish`. Lần chạy đầu chương trình tự tạo CSDL và nạp dữ liệu mẫu.
-Dữ liệu mẫu thuộc tháng 9–11/2026; ở form Ngân sách và Báo cáo chọn tháng 11, năm 2026.
+**Chuẩn bị**
 
-| # | Thao tác | Điều cần chỉ ra | Tiêu chí |
+- Máy có SQL Server Express LocalDB. Chạy `dotnet run --project src/PersonalFinance.Web`, mở <http://localhost:5000>. Lần chạy đầu, chương trình tự tạo CSDL và nạp dữ liệu mẫu.
+- Không có LocalDB thì đặt `"UseInMemoryDemo": true` trong `src/PersonalFinance.Web/appsettings.json`: dữ liệu mẫu nằm trong bộ nhớ, tắt web là mất.
+- Dữ liệu mẫu thuộc tháng 9 đến 11/2026. Ngày demo khác thì số "quá hạn", "còn N ngày" sẽ khác.
+- Tài khoản: `owner` / `Owner@123` (chủ sở hữu), `khach` / `Khach@123` (chỉ xem).
+- Nên demo trên dữ liệu sạch: xoá CSDL cũ hoặc đổi tên CSDL trong chuỗi kết nối để chương trình tạo lại.
+
+| # | Thao tác | Điều cần chỉ ra | Kỹ thuật |
 |---|---|---|---|
-| 0 | Đăng nhập `khach` / `Khach@123`, mở Danh mục → Tài khoản: nút Thêm/Xoá bị khoá; Hệ thống → Đăng xuất | Phân quyền 2 lớp: giao diện khoá nút, Service chặn (có test gọi thẳng Service) | 1.1, 3.3 |
-| 1 | Đăng nhập `owner` / `Owner@123`, mở Danh mục → Tài khoản | 4 loại tài khoản; thẻ Visa có số dư âm và cột "Còn được chi" | 2, 14 |
-| 2 | Nghiệp vụ → Ghi thu chi: ghi khoản Chi 5.000.000 từ "Ví tiền mặt", danh mục Ăn uống | Bị từ chối "không đủ tiền". Quy tắc nằm ở `Account.Withdraw`, không nằm ở Form | 3, 4, 13 |
-| 3 | Ghi lại khoản Chi đó với số tiền 600.000 | Thành công, kèm cảnh báo ngân sách Ăn uống VƯỢT hạn mức (2.470.000 + 600.000 trên 3.000.000) | 10, 11 (Observer) |
-| 4 | Nghiệp vụ → Ngân sách tháng, tháng 11/2026 | Màu dòng theo tình trạng: Ăn uống và Mua sắm đã vượt | 1 |
-| 5 | Nghiệp vụ → Ghi thu chi: chọn khoản chi vừa ghi, bấm Xoá | Số dư ví được hoàn lại (`Transaction.Revert`) | 14 |
-| 6 | Nghiệp vụ → Danh mục đầu tư: chọn FPT, bấm Mua 1,5 cổ phiếu | Bị từ chối: cổ phiếu phải là số nguyên (`Stock` ghi đè quy định của `Asset`) | 14 |
-| 7 | Chọn FPT, bấm Bán 1000 cổ phiếu | Bị từ chối: chỉ đang nắm giữ 150 | 3 |
-| 8 | Ô "Giá vốn" chọn FIFO, bán 50 FPT giá 120.000; xem Nghiệp vụ → Lịch sử lệnh mua bán | Lãi 1.250.000 theo FIFO (lô cũ nhất giá 95.000). Nếu chọn bình quân thì lãi là 750.000. Đổi cách tính lúc chạy mà không sửa `Holding` | 9, 11 (Strategy) |
-| 8b | Thanh trạng thái báo "Có N hóa đơn quá hạn" (ngày 29/11 sẽ là 2: Tiền điện và Internet). Mở Nghiệp vụ → Hóa đơn định kỳ | Dòng "Tiền điện" màu hồng (Quá hạn) đứng đầu; đủ 4 trạng thái | 11 (State) |
-| 8c | Chọn "Tiền điện", bấm Thanh toán, trả từ "Tài khoản lương" | Hóa đơn thành Đã thanh toán, xuất hiện kỳ tháng 12; mở Ghi thu chi thấy khoản chi mới; số dư giảm 850.000 | 3, 11 |
-| 8d | Chọn lại "Tiền điện" đã trả, bấm Thanh toán lần nữa; chọn "Gói xem phim" (Đã hủy), bấm Thanh toán | Cả hai bị từ chối: trạng thái tự quyết, Form không có `if` theo trạng thái | 11 (State) |
-| 8e | Hệ thống → Nhật ký thao tác | Thấy các dòng vừa làm ở bước 8c: "Thêm giao dịch", "Sửa tài khoản", "Sửa hóa đơn", "Thêm hóa đơn", người dùng owner | 11 (Decorator) |
-| 9 | Báo cáo → Thu chi và tài sản ròng, tháng 11/2026 | Tổng thu, tổng chi, chi theo danh mục, tài sản ròng | 1 |
-| 10 | Đóng chương trình, mở lại | Dữ liệu còn nguyên (SQL Server) | 16 |
-| 11 | Mở `appsettings.json` bằng Notepad, đổi `Database=PersonalFinance` thành `Database=PersonalFinanceDemo`, mở lại | Chương trình tự tạo CSDL mới và nạp dữ liệu mẫu, không build lại | 17, 19 |
-| 12 | (Nếu được hỏi) Sửa chuỗi kết nối thành tên máy chủ không tồn tại, mở chương trình | Hộp thoại báo không kết nối được SQL Server kèm hướng dẫn, chương trình thoát êm | 19 |
-| 13 | Chạy `dotnet test` trong thư mục mã nguồn | toàn bộ test đều qua | 18 |
-| 14 | Chạy `git log --oneline` | Lịch sử commit theo từng milestone, có tag v1.0 và v1.1 | 20 |
+| 1 | Đăng nhập `owner`. Xem Tổng quan | 4 chỉ số; ngân sách xanh/vàng/đỏ; biểu đồ tròn cơ cấu chi; hóa đơn cần chú ý; chuông đỏ đếm hóa đơn quá hạn | Trang chỉ gọi Service |
+| 2 | Nút "Thêm giao dịch" → bấm "Lưu giao dịch" khi để trống | Lỗi hiện ngay tại từng ô, bằng tiếng Việt | Báo lỗi tại ô (như ErrorProvider) |
+| 3 | Ghi Chi 150.000, hạng mục Mua sắm, từ Ví MoMo | Thành công, kèm dòng vàng "Cảnh báo ngân sách: Mua sắm đã VƯỢT hạn mức" | Observer: `BudgetMonitor` → `BudgetAlertCollector` |
+| 4 | Ghi Chi 5.000.000, Ăn uống, từ Ví tiền mặt | Bị từ chối "không đủ tiền", số dư giữ nguyên | Quy tắc ở `Account.Withdraw`, không ở trang |
+| 5 | Ô từ khoá gõ "chợ", bấm Lọc, rồi "Xuất Excel" | 9 giao dịch; mở tệp Excel: ngày dạng dd/mm/yyyy, số có dấu chấm | `XlsxWriter` tự viết, không thư viện ngoài |
+| 6 | Menu Hóa đơn định kỳ → "Tiền điện" (quá hạn) → Thanh toán → Xác nhận | Hóa đơn thành "Đã thanh toán", xuất hiện kỳ tháng 12, chuông hết số; nút Thanh toán của hóa đơn đã trả biến mất | State; Unit of Work (4 thay đổi cùng thành công) |
+| 7 | Menu Đầu tư → "Cách tính giá vốn" chọn FIFO → đặt lệnh Bán 10 FPT giá 120.000 từ Tài khoản chứng khoán | Thông báo lãi 250.000 (lấy lô cũ giá 95.000). Nếu chọn Bình quân gia quyền thì lãi 150.000 (giá vốn TB 105.000) | Strategy: đổi cách tính lúc chạy, `Holding` không sửa |
+| 8 | Menu Báo cáo | Biểu đồ cột 6 tháng; tài sản ròng; **Dự báo số dư 30 ngày**; **Quỹ khẩn cấp**; bảng chi theo hạng mục so với ngân sách; nút Xuất Excel (3 trang tính) | Hai chức năng nâng cao lấy từ phản hồi người dùng MISA (`PlanningService`) |
+| 9 | Menu Nhật ký thao tác | Các dòng vừa làm ở bước 3, 6, 7: ai, lúc nào, thêm/sửa gì | Decorator: `AuditingRepository` |
+| 10 | Đăng xuất, đăng nhập `khach` | Không có nút "Thêm giao dịch", không có biểu mẫu ghi; menu không có Nhật ký | Phân quyền lớp 1 (giao diện) |
+| 11 | Gõ thẳng địa chỉ `/nhat-ky` | Báo "Không có quyền", không hiện dòng nào | Phân quyền lớp 2 (Service gọi `Require`) |
+| 12 | (Tuỳ chọn) Mở trên điện thoại cùng mạng Wi-Fi | Menu thu vào nút ☰, bảng gọn cột | Giao diện tự co giãn |
 
-## Mở rộng trực tiếp trên code (tiêu chí 12)
+## Nếu được hỏi thêm
 
-Đã thực hành: thêm loại tài khoản "Ví điện tử" bằng 3 bước.
-
-1. Thêm `EWallet` vào `AccountKind.cs`.
-2. Tạo `EWalletAccount.cs` kế thừa `Account`.
-3. Thêm một nhánh `case` vào `AccountFactory.cs`.
-
-Nếu được yêu cầu mở rộng tại chỗ, làm đúng 3 bước này cho một loại mới
-(ví dụ loại tài sản "Trái phiếu": `AssetKind.cs`, `Bond.cs` kế thừa `Asset`, `AssetFactory.cs`),
-rồi thêm một dòng chữ hiển thị trong `DisplayText.cs`.
+- **Chạy test:** `dotnet test` (223 unit test). Bấm thử giao diện tự động: xem `tests/ui/README.md` (41 bước).
+- **Thêm cách tính giá vốn LIFO:** tạo lớp `LifoCostStrategy` cài `ICostBasisStrategy`, thêm vào mảng `strategies` trong `AppServices.Create`. Không sửa `Holding` hay `PortfolioService`.
+- **Đổi CSDL:** sửa `ConnectionString` trong `appsettings.json`, chạy lại; chương trình tự tạo bảng và dữ liệu mẫu.

@@ -33,6 +33,7 @@ public sealed class AppServices
         ReportService reports,
         BillService bills,
         AuditService audit,
+        PlanningService planning,
         BudgetAlertCollector budgetAlerts)
     {
         Session = session;
@@ -45,6 +46,7 @@ public sealed class AppServices
         Reports = reports;
         Bills = bills;
         Audit = audit;
+        Planning = planning;
         BudgetAlerts = budgetAlerts;
     }
 
@@ -67,6 +69,9 @@ public sealed class AppServices
     public BillService Bills { get; }
 
     public AuditService Audit { get; }
+
+    /// <summary>Dự báo số dư 30 ngày và đánh giá quỹ khẩn cấp.</summary>
+    public PlanningService Planning { get; }
 
     /// <summary>Người quan sát (mẫu Observer) gom các cảnh báo ngân sách phát sinh trong lượt yêu cầu này.</summary>
     public BudgetAlertCollector BudgetAlerts { get; }
@@ -116,6 +121,7 @@ public sealed class AppServices
             new ReportService(accounts, transactions, holdings, trades),
             new BillService(bills, accounts, categories, transactions, budgetMonitor, clock, store.UnitOfWork, session),
             new AuditService(store.AuditLog, session),
+            new PlanningService(accounts, transactions, bills, clock),
             budgetAlerts);
     }
 }

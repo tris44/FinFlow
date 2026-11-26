@@ -2,63 +2,73 @@
 @model Frm003DmDanhMucModel
 @{
     ViewData["Title"] = "Hạng mục thu chi";
+    ViewData["Section"] = "Danh mục";
 }
-<h1 class="page-title">Hạng mục thu chi</h1>
-<p class="page-subtitle">Dùng để phân loại giao dịch, lập ngân sách và báo cáo.</p>
+<div class="pf-page-head">
+    <div>
+        <span class="pf-eyebrow">Danh mục</span>
+        <h1 class="pf-title">Hạng mục thu chi</h1>
+        <p class="pf-subtitle">Dùng để phân loại giao dịch, lập ngân sách và lên báo cáo.</p>
+    </div>
+</div>
 <partial name="_Flash" />
 
-<div class="row g-3">
+<div class="row g-3 align-items-start">
     @foreach (CategoryKind kind in new[] { CategoryKind.Expense, CategoryKind.Income })
     {
-        <div class="col-12 col-md-6 col-lg-4">
-            <div class="card h-100">
-                <div class="card-header">@(kind == CategoryKind.Expense ? "Hạng mục chi" : "Hạng mục thu")</div>
-                <ul class="list-group list-group-flush">
-                    @foreach (Category c in Model.Categories.Where(c => c.Kind == kind))
+        var items = Model.Categories.Where(c => c.Kind == kind).ToList();
+        <div class="col-12 col-md-6 col-xl-4">
+            <section class="pf-card p-2">
+                <div class="d-flex justify-content-between align-items-center px-3 pt-2 pb-1">
+                    <h2 class="pf-card-title">@(kind == CategoryKind.Expense ? "Hạng mục chi" : "Hạng mục thu")</h2>
+                    <span class="pf-badge @(kind == CategoryKind.Expense ? "bad" : "good")">@items.Count</span>
+                </div>
+                <div class="pf-list">
+                    @foreach (Category c in items)
                     {
-                        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
-                            <span>@c.Name</span>
+                        <div class="pf-list-item" data-row>
+                            <span class="pf-tx-icon @(kind == CategoryKind.Expense ? "expense" : "income")" style="width:34px;height:34px">@Ui.Icon(Ui.CategoryIcon(c.Name), "ic-sm")</span>
+                            <span class="flex-grow-1 fw-semibold" data-view>@c.Name</span>
                             @if (Model.App.CanModify)
                             {
-                                <span class="d-flex gap-1">
-                                    <form method="post" asp-page-handler="Rename" asp-route-id="@c.Id" class="d-flex gap-1">
-                                        <input name="NewName" value="@c.Name" class="form-control form-control-sm" style="width: 9rem" aria-label="Tên mới" />
-                                        <button class="btn btn-sm btn-outline-primary">Lưu</button>
-                                    </form>
-                                    <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" onsubmit="return confirm('Xoá danh mục này?');">
-                                        <button class="btn btn-sm btn-outline-danger">Xoá</button>
+                                <form method="post" asp-page-handler="Rename" asp-route-id="@c.Id" class="flex-grow-1 d-none gap-1" data-edit>
+                                    <input name="NewName" value="@c.Name" class="form-control form-control-sm" aria-label="Tên mới của @c.Name" maxlength="50" />
+                                    <button class="btn btn-sm btn-primary">Lưu</button>
+                                    <button type="button" class="btn btn-sm btn-soft" data-cancel>Huỷ</button>
+                                </form>
+                                <span class="d-flex gap-1" data-view>
+                                    <button type="button" class="btn-icon" title="Đổi tên" aria-label="Đổi tên @c.Name" data-start>@Ui.Icon("edit", "ic-sm")</button>
+                                    <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" class="m-0" onsubmit="return confirm('Xoá hạng mục @c.Name?');">
+                                        <button class="btn-icon danger" title="Xoá" aria-label="Xoá @c.Name">@Ui.Icon("delete", "ic-sm")</button>
                                     </form>
                                 </span>
                             }
-                        </li>
+                        </div>
                     }
-                </ul>
-            </div>
+                </div>
+            </section>
         </div>
     }
     @if (Model.App.CanModify)
     {
-        <div class="col-12 col-lg-4">
-            <div class="card">
-                <div class="card-header">Thêm hạng mục</div>
-                <div class="card-body">
-                    <form method="post" asp-page-handler="Create" novalidate>
-                        <div class="mb-2">
-                            <label asp-for="Name" class="form-label">Tên</label>
-                            <input asp-for="Name" class="form-control" maxlength="50" />
-                            <span asp-validation-for="Name" class="field-error"></span>
-                        </div>
-                        <div class="mb-3">
-                            <label asp-for="Kind" class="form-label">Loại</label>
-                            <select asp-for="Kind" class="form-select">
-                                <option value="@CategoryKind.Expense">Chi</option>
-                                <option value="@CategoryKind.Income">Thu</option>
-                            </select>
-                        </div>
-                        <button class="btn btn-primary">Thêm</button>
-                    </form>
-                </div>
-            </div>
+        <div class="col-12 col-xl-4">
+            <section class="pf-card">
+                <h2 class="pf-card-title mb-3">Thêm hạng mục</h2>
+                <form method="post" asp-page-handler="Create" novalidate class="d-flex flex-column gap-3">
+                    <div class="pf-seg" role="radiogroup" aria-label="Loại hạng mục">
+                        <input type="radio" name="Kind" id="kind-expense" value="@CategoryKind.Expense" checked="@(Model.Kind == CategoryKind.Expense)" />
+                        <label for="kind-expense">Chi</label>
+                        <input type="radio" name="Kind" id="kind-income" value="@CategoryKind.Income" checked="@(Model.Kind == CategoryKind.Income)" />
+                        <label for="kind-income">Thu</label>
+                    </div>
+                    <div>
+                        <label asp-for="Name" class="form-label">Tên hạng mục</label>
+                        <input asp-for="Name" class="form-control" maxlength="50" placeholder="VD: Sức khỏe" />
+                        <span asp-validation-for="Name" class="field-error"></span>
+                    </div>
+                    <button class="btn btn-primary">@Ui.Icon("add", "ic-sm") Thêm hạng mục</button>
+                </form>
+            </section>
         </div>
     }
 </div>

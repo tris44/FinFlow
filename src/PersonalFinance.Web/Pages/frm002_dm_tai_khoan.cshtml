@@ -2,106 +2,131 @@
 @model Frm002DmTaiKhoanModel
 @{
     ViewData["Title"] = "Tài khoản";
+    ViewData["Section"] = "Danh mục";
     Account? s = Model.Selected;
 }
-<h1 class="page-title">Tài khoản</h1>
-<p class="page-subtitle">Tiền mặt, ngân hàng, thẻ tín dụng, ví điện tử. Chọn một tài khoản để xem chi tiết và giao dịch.</p>
+<div class="pf-page-head">
+    <div>
+        <span class="pf-eyebrow">Danh mục</span>
+        <h1 class="pf-title">Tài khoản</h1>
+        <p class="pf-subtitle">Tiền mặt, ngân hàng, thẻ tín dụng, ví điện tử. Chọn một tài khoản để xem chi tiết và giao dịch.</p>
+    </div>
+    <span class="pf-pill">Tổng số dư @Format.Money(Model.Accounts.Sum(a => a.Balance))</span>
+</div>
 <partial name="_Flash" />
 
-<div class="row g-3">
-    <div class="col-12 col-lg-5">
-        <div class="card mb-3">
-            <div class="card-header">Danh sách tài khoản</div>
-            <div class="list-group list-group-flush">
+<div class="row g-3 align-items-start">
+    <div class="col-12 col-lg-5 d-flex flex-column gap-3">
+        <section class="pf-card p-2">
+            <div class="px-3 pt-2 pb-1 pf-card-title">Danh sách tài khoản</div>
+            <nav class="pf-list">
                 @foreach (Account a in Model.Accounts)
                 {
-                    <a asp-route-id="@a.Id" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center @(s?.Id == a.Id ? "active" : "")">
-                        <span>
-                            <span class="fw-semibold">@a.Name</span><br />
-                            <span class="small @(s?.Id == a.Id ? "" : "text-muted")">@Format.Of(a.Kind)@(string.IsNullOrEmpty(a.DetailText) ? "" : " · " + a.DetailText)</span>
+                    bool active = s?.Id == a.Id;
+                    <a asp-route-id="@a.Id" class="@(active ? "active" : "")" aria-current="@(active ? "true" : null)">
+                        <span class="pf-cat-icon">@Ui.Icon(Ui.AccountIcon(a.Kind))</span>
+                        <span class="flex-grow-1 min-w-0">
+                            <span class="pf-tx-title d-block text-truncate" style="color:inherit">@a.Name</span>
+                            <span class="pf-tx-sub">@Format.Of(a.Kind)@(string.IsNullOrEmpty(a.DetailText) ? "" : " · " + a.DetailText)</span>
                         </span>
-                        <span class="money @(a.Balance < 0 && s?.Id != a.Id ? "text-expense" : "")">@Format.Money(a.Balance)</span>
+                        <span class="money @(a.Balance < 0 ? "text-expense" : "")">@Format.Money(a.Balance)</span>
                     </a>
                 }
-            </div>
-        </div>
+            </nav>
+        </section>
 
         @if (Model.App.CanModify)
         {
-            <div class="card">
-                <div class="card-header">Thêm tài khoản</div>
-                <div class="card-body">
-                    <form method="post" asp-page-handler="Create" novalidate>
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <label asp-for="Input.Kind" class="form-label">Loại</label>
-                                <select asp-for="Input.Kind" class="form-select" id="accountKind">
-                                    @foreach (AccountKind k in Enum.GetValues<AccountKind>())
-                                    {
-                                        <option value="@k">@Format.Of(k)</option>
-                                    }
-                                </select>
-                            </div>
-                            <div class="col-6">
-                                <label asp-for="Input.OpeningBalance" class="form-label">Số dư ban đầu</label>
-                                <input asp-for="Input.OpeningBalance" type="number" step="1000" class="form-control" />
-                            </div>
-                            <div class="col-12">
-                                <label asp-for="Input.Name" class="form-label">Tên tài khoản</label>
-                                <input asp-for="Input.Name" class="form-control" maxlength="100" />
-                                <span asp-validation-for="Input.Name" class="field-error"></span>
-                            </div>
-                            <div class="col-6" data-for="Bank">
-                                <label asp-for="Input.BankName" class="form-label">Ngân hàng</label>
-                                <input asp-for="Input.BankName" class="form-control" />
-                                <span asp-validation-for="Input.BankName" class="field-error"></span>
-                            </div>
-                            <div class="col-6" data-for="Credit">
-                                <label asp-for="Input.CreditLimit" class="form-label">Hạn mức thẻ</label>
-                                <input asp-for="Input.CreditLimit" type="number" step="1000" class="form-control" />
-                                <span asp-validation-for="Input.CreditLimit" class="field-error"></span>
-                            </div>
+            <section class="pf-card">
+                <h2 class="pf-card-title mb-3">Thêm tài khoản</h2>
+                <form method="post" asp-page-handler="Create" novalidate>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label asp-for="Input.Kind" class="form-label">Loại</label>
+                            <select asp-for="Input.Kind" class="form-select" id="accountKind">
+                                @foreach (AccountKind k in Enum.GetValues<AccountKind>())
+                                {
+                                    <option value="@k">@Format.Of(k)</option>
+                                }
+                            </select>
                         </div>
-                        <button type="submit" class="btn btn-primary mt-3">Thêm tài khoản</button>
-                    </form>
-                </div>
-            </div>
+                        <div class="col-6">
+                            <label asp-for="Input.OpeningBalance" class="form-label">Số dư ban đầu</label>
+                            <input asp-for="Input.OpeningBalance" type="number" step="1000" class="form-control" />
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Input.Name" class="form-label">Tên tài khoản</label>
+                            <input asp-for="Input.Name" class="form-control" maxlength="100" placeholder="VD: Tài khoản lương" />
+                            <span asp-validation-for="Input.Name" class="field-error"></span>
+                        </div>
+                        <div class="col-12" data-for="Bank">
+                            <label asp-for="Input.BankName" class="form-label">Ngân hàng</label>
+                            <input asp-for="Input.BankName" class="form-control" placeholder="VD: Vietcombank" />
+                            <span asp-validation-for="Input.BankName" class="field-error"></span>
+                        </div>
+                        <div class="col-12" data-for="Credit">
+                            <label asp-for="Input.CreditLimit" class="form-label"><span class="term" title="Số tiền tối đa ngân hàng cho phép nợ trên thẻ.">Hạn mức thẻ</span></label>
+                            <input asp-for="Input.CreditLimit" type="number" step="1000" class="form-control" />
+                            <span asp-validation-for="Input.CreditLimit" class="field-error"></span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 mt-3">@Ui.Icon("add", "ic-sm") Thêm tài khoản</button>
+                </form>
+            </section>
         }
     </div>
 
-    <div class="col-12 col-lg-7">
+    <div class="col-12 col-lg-7 d-flex flex-column gap-3">
         @if (s is not null)
         {
-            <div class="card mb-3">
-                <div class="card-body">
-                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <section class="pf-card">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                    <div class="d-flex gap-3">
+                        <span class="pf-icon-box" style="width:48px;height:48px">@Ui.Icon(Ui.AccountIcon(s.Kind), "ic-lg")</span>
                         <div>
-                            <div class="stat-label">@Format.Of(s.Kind)@(string.IsNullOrEmpty(s.DetailText) ? "" : " · " + s.DetailText)</div>
-                            <div class="h5 mb-1">@s.Name</div>
-                            <div class="stat-value">@Format.Money(s.Balance)</div>
-                            <div class="small text-muted"><span class="term" title="Số tiền tối đa còn chi được. Với thẻ tín dụng là số dư cộng hạn mức.">Có thể chi</span>: @Format.Money(s.AvailableToSpend)</div>
+                            <div class="pf-stat-label">@Format.Of(s.Kind)@(string.IsNullOrEmpty(s.DetailText) ? "" : " · " + s.DetailText)</div>
+                            <h2 class="pf-card-title" style="font-size:1.2rem">@s.Name</h2>
                         </div>
-                        @if (Model.App.CanModify)
-                        {
-                            <div class="d-flex gap-2">
-                                <form method="post" asp-page-handler="Rename" asp-route-id="@s.Id" class="d-flex gap-1">
-                                    <input name="NewName" class="form-control form-control-sm" placeholder="Tên mới" value="@s.Name" />
-                                    <button class="btn btn-sm btn-outline-primary text-nowrap">Đổi tên</button>
-                                </form>
-                                <form method="post" asp-page-handler="Delete" asp-route-id="@s.Id" onsubmit="return confirm('Xoá tài khoản này?');">
-                                    <button class="btn btn-sm btn-outline-danger">Xoá</button>
-                                </form>
-                            </div>
-                        }
+                    </div>
+                    @if (Model.App.CanModify)
+                    {
+                        <div class="d-flex gap-2 flex-wrap">
+                            <form method="post" asp-page-handler="Rename" asp-route-id="@s.Id" class="d-flex gap-1">
+                                <input name="NewName" class="form-control form-control-sm" placeholder="Tên mới" value="@s.Name" aria-label="Tên mới" />
+                                <button class="btn btn-sm btn-soft text-nowrap">@Ui.Icon("edit", "ic-sm") Đổi tên</button>
+                            </form>
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@s.Id" onsubmit="return confirm('Xoá tài khoản này?');">
+                                <button class="btn btn-sm btn-danger-soft">@Ui.Icon("delete", "ic-sm") Xoá</button>
+                            </form>
+                        </div>
+                    }
+                </div>
+                <div class="row g-3 mt-1">
+                    <div class="col-6">
+                        <div class="pf-stat-label">Số dư</div>
+                        <div class="pf-stat-value mt-1 @(s.Balance < 0 ? "text-expense" : "")">@Ui.Hero(s.Balance)</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="pf-stat-label"><span class="term" title="Số tiền tối đa còn chi được. Với thẻ tín dụng là số dư cộng hạn mức.">Có thể chi</span></div>
+                        <div class="pf-stat-value mt-1">@Ui.Hero(s.AvailableToSpend)</div>
                     </div>
                 </div>
-            </div>
-            <div class="card">
-                <div class="card-header">Giao dịch của tài khoản (@Model.SelectedTransactions.Count)</div>
-                <div class="card-body p-0">
-                    <partial name="_TransactionTable" model="Model.SelectedTransactions" />
+            </section>
+            <section class="pf-card flush">
+                <div class="pf-card-head">
+                    <div>
+                        <h2 class="pf-card-title">Giao dịch của tài khoản</h2>
+                        <p class="pf-card-sub">@Model.SelectedTransactions.Count giao dịch, gồm cả chuyển khoản đi và đến</p>
+                    </div>
+                    <a class="btn btn-sm btn-soft" asp-page="/frm004_nv_giao_dich" asp-route-FilterAccountId="@s.Id">Lọc trong sổ thu chi @Ui.Icon("chevron_right", "ic-sm")</a>
                 </div>
-            </div>
+                @{ var table = new TransactionTableModel(Model.SelectedTransactions, "Tài khoản này chưa có giao dịch."); }
+                <partial name="_TransactionTable" model="table" />
+            </section>
+        }
+        else
+        {
+            <section class="pf-card"><div class="pf-empty">@Ui.Icon("account_balance_wallet")Chưa có tài khoản nào. Hãy thêm tài khoản đầu tiên.</div></section>
         }
     </div>
 </div>

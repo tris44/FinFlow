@@ -1,27 +1,54 @@
-@model IReadOnlyList<Transaction>
-@* Bảng giao dịch dùng chung cho trang tổng quan, trang giao dịch và chi tiết tài khoản. *@
-@if (Model.Count == 0)
+@model TransactionTableModel
+@* Bảng giao dịch dùng chung: tổng quan, trang thu chi, chi tiết tài khoản. Cột cuối (xoá) chỉ có khi trang truyền vào DeleteForm. *@
+@if (Model.Rows.Count == 0)
 {
-    <p class="text-muted p-3 mb-0">Không có giao dịch nào.</p>
+    <div class="pf-empty">@Ui.Icon("inbox")@Model.EmptyText</div>
 }
 else
 {
-    <div class="table-responsive"><table class="table table-hover align-middle">
-        <thead><tr><th>Ngày</th><th>Loại</th><th>Tài khoản</th><th>Danh mục / Đến</th><th>Ghi chú</th><th class="text-end">Số tiền</th></tr></thead>
-        <tbody>
-        @foreach (Transaction t in Model)
-        {
-            string css = t.Kind switch { TransactionKind.Income => "text-income", TransactionKind.Expense => "text-expense", _ => "" };
-            string sign = t.Kind switch { TransactionKind.Income => "+", TransactionKind.Expense => "−", _ => "" };
-            <tr>
-                <td class="text-nowrap">@Format.Date(t.Date)</td>
-                <td>@Format.Of(t.Kind)</td>
-                <td>@t.MainAccount.Name</td>
-                <td>@t.CounterpartyName</td>
-                <td class="text-muted">@t.Note</td>
-                <td class="text-end money @css">@sign@Format.Money(t.Amount)</td>
-            </tr>
-        }
-        </tbody>
-    </table></div>
+    <div class="pf-table-wrap">
+        <table class="pf-table">
+            <thead>
+                <tr>
+                    <th>Nội dung &amp; hạng mục</th>
+                    <th class="d-none d-md-table-cell">Tài khoản</th>
+                    <th class="d-none d-sm-table-cell">Ngày</th>
+                    <th class="text-end">Số tiền</th>
+                    @if (Model.DeleteForm is not null)
+                    {
+                        <th class="text-end"><span class="visually-hidden">Thao tác</span></th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (Transaction t in Model.Rows)
+            {
+                string title = string.IsNullOrWhiteSpace(t.Note) ? (t.Category?.Name ?? Format.Of(t.Kind)) : t.Note;
+                string subtitle = t.Kind == TransactionKind.Transfer ? $"Chuyển đến {t.CounterpartyName}" : t.CounterpartyName;
+                <tr>
+                    <td>
+                        <div class="pf-tx">
+                            <span class="pf-tx-icon @Ui.KindCss(t.Kind)">@Ui.Icon(Ui.TransactionIcon(t))</span>
+                            <div class="min-w-0">
+                                <div class="pf-tx-title text-truncate">@title</div>
+                                <div class="pf-tx-sub">
+                                    @subtitle
+                                    <span class="d-md-none"> · @t.MainAccount.Name</span>
+                                    <span class="d-sm-none"> · @Format.Date(t.Date)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="d-none d-md-table-cell text-secondary">@t.MainAccount.Name</td>
+                    <td class="d-none d-sm-table-cell text-secondary text-nowrap">@Format.Date(t.Date)</td>
+                    <td class="text-end money @Ui.AmountCss(t.Kind)">@Ui.Sign(t.Kind)@Format.Money(t.Amount)</td>
+                    @if (Model.DeleteForm is not null)
+                    {
+                        <td class="text-end">@Model.DeleteForm(t)</td>
+                    }
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
 }

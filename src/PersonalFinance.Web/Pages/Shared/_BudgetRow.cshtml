@@ -1,0 +1,55 @@
+@model BudgetRowModel
+@* Một dòng ngân sách: biểu tượng, đã chi / hạn mức, phần trăm, thanh tiến độ. Trang Ngân sách truyền ShowActions để hiện nút sửa, xoá. *@
+@{
+    BudgetSummary b = Model.Summary;
+    decimal ratio = b.Budget.Limit == 0 ? 0 : b.Spent / b.Budget.Limit;
+    string tone = b.Status switch { BudgetStatus.Exceeded => "bad", BudgetStatus.Warning => "warn", _ => "good" };
+}
+<div class="pf-budget" data-budget>
+    <div class="pf-budget-row">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+            <span class="pf-cat-icon @(tone == "bad" ? "bad" : "")">@Ui.Icon(Ui.CategoryIcon(b.Budget.Category.Name))</span>
+            <div class="min-w-0">
+                <div class="pf-budget-name d-flex align-items-center gap-2 flex-wrap">
+                    @b.Budget.Category.Name
+                    @if (b.Status == BudgetStatus.Exceeded)
+                    {
+                        <span class="pf-badge bad">@Ui.Icon("error", "ic-sm") Vượt @Format.Money(-b.Remaining)</span>
+                    }
+                    else if (b.Status == BudgetStatus.Warning)
+                    {
+                        <span class="pf-badge warn">@Ui.Icon("warning", "ic-sm") Sắp chạm hạn mức</span>
+                    }
+                </div>
+                <div class="pf-tx-sub">Đã chi @Format.Money(b.Spent) của @Format.Money(b.Budget.Limit)</div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+            <span class="pf-badge @(tone == "bad" ? "bad-solid" : tone)" title="@Format.Of(b.Status)">@Format.Percent(ratio)</span>
+            <span class="money d-none d-sm-inline @(tone == "bad" ? "text-expense" : tone == "good" ? "text-income" : "")">
+                @(b.Remaining >= 0 ? $"Còn {Format.Money(b.Remaining)}" : $"−{Format.Money(-b.Remaining)}")
+            </span>
+            @if (Model.ShowActions)
+            {
+                <button type="button" class="btn-icon" title="Đổi hạn mức" aria-label="Đổi hạn mức @b.Budget.Category.Name" data-start>@Ui.Icon("edit", "ic-sm")</button>
+                <form method="post" asp-page-handler="Delete" asp-route-id="@b.Budget.Id" asp-route-thang="@Model.MonthValue" class="m-0"
+                      onsubmit="return confirm('Xoá ngân sách @b.Budget.Category.Name?');">
+                    <button class="btn-icon danger" title="Xoá" aria-label="Xoá ngân sách @b.Budget.Category.Name">@Ui.Icon("delete", "ic-sm")</button>
+                </form>
+            }
+        </div>
+    </div>
+    <div class="pf-progress" role="progressbar" aria-label="@b.Budget.Category.Name: @Format.Of(b.Status)"
+         aria-valuenow="@((int)(ratio * 100))" aria-valuemin="0" aria-valuemax="100">
+        <span class="@tone" style="width: @(Math.Min(100, (int)(ratio * 100)))%"></span>
+    </div>
+    @if (Model.ShowActions)
+    {
+        <form method="post" asp-page-handler="Change" asp-route-id="@b.Budget.Id" asp-route-thang="@Model.MonthValue" class="d-none gap-2 align-items-center" data-edit>
+            <input name="NewLimit" type="number" min="0" step="100000" value="@b.Budget.Limit.ToString("0", System.Globalization.CultureInfo.InvariantCulture)"
+                   class="form-control form-control-sm" style="max-width:12rem" aria-label="Hạn mức mới" />
+            <button class="btn btn-sm btn-primary">Lưu</button>
+            <button type="button" class="btn btn-sm btn-soft" data-cancel>Huỷ</button>
+        </form>
+    }
+</div>

@@ -121,8 +121,9 @@ public class PortfolioService
         if (total > account.AvailableToSpend)
         {
             throw new DomainException(
-                $"Tài khoản '{account.Name}' không đủ tiền để mua: cần {total:N0}, "
-                + $"chỉ được chi tối đa {account.AvailableToSpend:N0}.");
+                string.Create(
+                    System.Globalization.CultureInfo.GetCultureInfo("vi-VN"),
+                    $"Tài khoản '{account.Name}' không đủ tiền để mua: cần {total:N0}, chỉ được chi tối đa {account.AvailableToSpend:N0}."));
         }
 
         // 2. Thêm lô (có thể bị từ chối vì giá không hợp lệ; khi đó tiền chưa bị trừ).
