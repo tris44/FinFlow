@@ -1,0 +1,113 @@
+@page "/"
+@model Frm001TongQuanModel
+@{
+    ViewData["Title"] = "Tổng quan";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3">
+    <div>
+        <h1 class="page-title">Tổng quan</h1>
+        <div class="page-subtitle mb-0">Hôm nay @Format.Date(Model.Today)</div>
+    </div>
+</div>
+<partial name="_Flash" />
+
+<div class="row g-3 mb-3">
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="stat-label"><span class="term" title="Tổng tiền trong mọi tài khoản cộng giá trị thị trường của các khoản đầu tư (thẻ tín dụng đang nợ thì trừ đi).">Tài sản ròng</span></div>
+            <div class="stat-value">@Format.Money(Model.NetWorth.NetWorth)</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-6 col-xl-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="stat-label">Tiền trong tài khoản</div>
+            <div class="stat-value">@Format.Money(Model.NetWorth.CashTotal)</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-6 col-xl-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="stat-label">Giá trị đầu tư</div>
+            <div class="stat-value">@Format.Money(Model.NetWorth.InvestmentValue)</div>
+            <div class="small @(Model.NetWorth.UnrealizedProfit >= 0 ? "text-income" : "text-expense")">
+                <span class="term" title="Lãi/lỗ của phần đang nắm giữ nếu bán theo giá hiện tại; chưa bán thì chưa thành tiền thật.">Lãi chưa thực hiện</span>
+                @Format.Money(Model.NetWorth.UnrealizedProfit)
+            </div>
+        </div></div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="stat-label">Tháng @Model.Today.Month/@Model.Today.Year</div>
+            <div class="d-flex justify-content-between"><span>Thu</span><span class="money text-income">@Format.Money(Model.ThisMonth.TotalIncome)</span></div>
+            <div class="d-flex justify-content-between"><span>Chi</span><span class="money text-expense">@Format.Money(Model.ThisMonth.TotalExpense)</span></div>
+            <div class="d-flex justify-content-between fw-semibold border-top mt-1 pt-1"><span>Còn lại</span><span class="money">@Format.Money(Model.ThisMonth.Net)</span></div>
+        </div></div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">Ngân sách tháng này</div>
+            <div class="card-body">
+                @if (Model.Budgets.Count == 0)
+                {
+                    <p class="text-muted mb-0">Chưa lập ngân sách cho tháng này.</p>
+                }
+                @foreach (BudgetSummary b in Model.Budgets)
+                {
+                    decimal ratio = b.Budget.Limit == 0 ? 0 : b.Spent / b.Budget.Limit;
+                    string bar = b.Status switch { BudgetStatus.Exceeded => "bg-danger", BudgetStatus.Warning => "bg-warning", _ => "bg-success" };
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small">
+                            <span class="fw-semibold">@b.Budget.Category.Name</span>
+                            <span class="money">@Format.Money(b.Spent) / @Format.Money(b.Budget.Limit)</span>
+                        </div>
+                        <div class="progress" role="progressbar" aria-label="@b.Budget.Category.Name" aria-valuenow="@((int)(ratio * 100))" aria-valuemin="0" aria-valuemax="100" style="height: 8px">
+                            <div class="progress-bar @bar" style="width: @(Math.Min(100, (int)(ratio * 100)))%"></div>
+                        </div>
+                        <div class="small text-muted">@Format.Of(b.Status)</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">Hóa đơn cần chú ý</div>
+            <div class="card-body p-0">
+                @if (Model.BillsToWatch.Count == 0)
+                {
+                    <p class="text-muted p-3 mb-0">Không có hóa đơn quá hạn hay sắp đến hạn.</p>
+                }
+                else
+                {
+                    <div class="table-responsive"><table class="table align-middle">
+                        <thead><tr><th>Hóa đơn</th><th>Hạn</th><th class="text-end">Số tiền</th><th>Trạng thái</th></tr></thead>
+                        <tbody>
+                        @foreach (Bill bill in Model.BillsToWatch)
+                        {
+                            <tr>
+                                <td>@bill.Name</td>
+                                <td>@Format.Date(bill.DueDate)</td>
+                                <td class="text-end money">@Format.Money(bill.Amount)</td>
+                                <td><span class="badge @(bill.Status == BillStatus.Overdue ? "text-bg-danger" : "text-bg-secondary")">@Format.Of(bill.Status)</span></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table></div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between">
+                <span>Giao dịch gần đây</span>
+                <a asp-page="/frm004_nv_giao_dich" class="small fw-normal">Xem tất cả</a>
+            </div>
+            <div class="card-body p-0">
+                <partial name="_TransactionTable" model="Model.Recent" />
+            </div>
+        </div>
+    </div>
+</div>

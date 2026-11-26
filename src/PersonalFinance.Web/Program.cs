@@ -1,0 +1,112 @@
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.WebEncoders;
+using PersonalFinance.Domain.Exceptions;
+using PersonalFinance.Domain.Security;
+using PersonalFinance.Domain.Time;
+using PersonalFinance.Infrastructure.Configuration;
+using PersonalFinance.Infrastructure.Persistence;
+using PersonalFinance.Infrastructure.Persistence.SqlServer;
+using PersonalFinance.Infrastructure.Security;
+using PersonalFinance.Infrastructure.Time;
+using PersonalFinance.Services.Security;
+using PersonalFinance.Web.Common;
+using PersonalFinance.Web.Composition;
+
+// =====================================================================
+// Composition root của bản web: nơi duy nhất biết tới tầng Infrastructure.
+// Các trang (Pages) chỉ nhận AppServices, không biết dữ liệu nằm ở SQL Server hay trong bộ nhớ.
+// =====================================================================
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+AppConfig config;
+IDataStore? sharedStore = null;
+var clock = new SystemClock();
+var hasher = new Pbkdf2PasswordHasher();
+try
+{
+    config = AppConfigLoader.Load(builder.Environment.ContentRootPath);
+    if (config.UseInMemoryDemo)
+    {
+        // Chạy thử: một bộ kho trong bộ nhớ dùng chung cho mọi lượt yêu cầu, nạp sẵn dữ liệu mẫu.
+        sharedStore = DemoData.Create(hasher);
+    }
+    else
+    {
+        // Chạy thật: chuẩn bị CSDL một lần lúc khởi động (tạo bảng, dữ liệu mẫu nếu còn trống).
+        string scripts = Path.Combine(AppContext.BaseDirectory, "Database");
+        SqlServerDataStore.Open(config.ConnectionString, scripts, config.SeedSampleData);
+    }
+}
+catch (AppException ex)
+{
+    Console.Error.WriteLine("Không khởi động được chương trình:");
+    Console.Error.WriteLine(ex.Message);
+    return 1;
+}
+
+Format.CurrencyCode = config.CurrencyCode == "VND" ? "đ" : config.CurrencyCode;
+
+builder.Services.AddSingleton(config);
+builder.Services.AddSingleton<IClock>(clock);
+builder.Services.AddSingleton<IPasswordHasher>(hasher);
+if (sharedStore is not null)
+{
+    builder.Services.AddSingleton(sharedStore);
+}
+else
+{
+    // Mỗi lượt yêu cầu một bộ kho (một kết nối) riêng.
+    builder.Services.AddScoped<IDataStore>(_ => SqlServerDataStore.Connect(config.ConnectionString));
+}
+
+// Mỗi lượt yêu cầu: một phiên đăng nhập và một bộ service riêng.
+builder.Services.AddScoped<UserSession>();
+builder.Services.AddScoped(services => AppServices.Create(
+    services.GetRequiredService<IDataStore>(),
+    services.GetRequiredService<UserSession>(),
+    clock,
+    hasher,
+    config));
+
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/dang-nhap";
+        options.AccessDeniedPath = "/dang-nhap";
+        options.Cookie.Name = "pf.auth";
+        options.Cookie.HttpOnly = true;
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+    });
+
+// Giữ nguyên chữ tiếng Việt trong HTML (mặc định ASP.NET mã hoá thành &#x...; khó đọc khi xem mã nguồn trang).
+builder.Services.Configure<WebEncoderOptions>(options =>
+    options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
+
+builder.Services.AddRazorPages(options =>
+{
+    // Mọi trang đều phải đăng nhập, trừ trang đăng nhập và trang báo lỗi.
+    options.Conventions.AuthorizeFolder("/");
+    options.Conventions.AllowAnonymousToPage("/frm000_dang_nhap");
+    options.Conventions.AllowAnonymousToPage("/Error");
+});
+
+WebApplication app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error");
+}
+
+app.UseStaticFiles();
+app.UseRouting();
+app.UseAuthentication();
+app.UseMiddleware<SessionLoader>();
+app.UseAuthorization();
+app.MapRazorPages();
+
+app.Run();
+return 0;

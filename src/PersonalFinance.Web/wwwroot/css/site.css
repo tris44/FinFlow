@@ -1,0 +1,57 @@
+/* Giao diện chung: nền sáng, thẻ trắng bo góc, màu chủ đạo xanh đậm. Tự co giãn theo màn hình (Bootstrap). */
+:root {
+  --pf-primary: #1d4f91;
+  --pf-bg: #f3f5f9;
+  --pf-income: #198754;
+  --pf-expense: #c0392b;
+  --bs-primary: #1d4f91;
+  --bs-primary-rgb: 29, 79, 145;
+  --bs-link-color: #1d4f91;
+  --bs-link-color-rgb: 29, 79, 145;
+}
+
+body { background: var(--pf-bg); font-size: .95rem; }
+.app-navbar { background: var(--pf-primary); }
+.app-navbar .nav-link.active { font-weight: 600; color: #fff; }
+
+.page-title { font-size: 1.4rem; font-weight: 600; margin-bottom: .25rem; }
+.page-subtitle { color: #6c757d; margin-bottom: 1.25rem; }
+
+.card { border: 0; border-radius: .75rem; box-shadow: 0 1px 3px rgba(16, 24, 40, .08); }
+.card-header { background: transparent; border-bottom: 1px solid #eef0f4; font-weight: 600; }
+
+.stat-label { color: #6c757d; font-size: .85rem; }
+.stat-value { font-size: 1.45rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.text-income { color: var(--pf-income); }
+.text-expense { color: var(--pf-expense); }
+
+.table { --bs-table-bg: transparent; margin-bottom: 0; }
+.table > :not(caption) > * > * { padding: .55rem .75rem; }
+.table thead th { color: #6c757d; font-weight: 500; font-size: .85rem; border-bottom-width: 1px; }
+.table-hover tbody tr.selected { background: #e8f0fb; }
+
+.btn-primary { --bs-btn-bg: #1d4f91; --bs-btn-border-color: #1d4f91; --bs-btn-hover-bg: #163e73; --bs-btn-hover-border-color: #163e73; }
+
+.form-label { font-size: .85rem; color: #495057; margin-bottom: .2rem; }
+.field-error { color: var(--pf-expense); font-size: .8rem; }
+.input-validation-error { border-color: var(--pf-expense); }
+
+.term { border-bottom: 1px dotted #6c757d; cursor: help; }
+
+.login-wrap { min-height: 80vh; display: flex; align-items: center; justify-content: center; }
+.login-card { width: 100%; max-width: 380px; }
+
+.list-group-item.active { background: var(--pf-primary); border-color: var(--pf-primary); }
+.btn-outline-primary {
+  --bs-btn-color: #1d4f91; --bs-btn-border-color: #1d4f91;
+  --bs-btn-hover-bg: #1d4f91; --bs-btn-hover-border-color: #1d4f91;
+  --bs-btn-active-bg: #1d4f91; --bs-btn-active-border-color: #1d4f91;
+}
+.form-control:focus, .form-select:focus { border-color: #8fb0dc; box-shadow: 0 0 0 .2rem rgba(29, 79, 145, .15); }
+.table td { font-size: .9rem; }
+@media (max-width: 576px) {
+  .stat-value { font-size: 1.15rem; }
+  .page-title { font-size: 1.25rem; }
+}

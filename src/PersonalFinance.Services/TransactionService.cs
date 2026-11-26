@@ -48,6 +48,21 @@ public class TransactionService
         return _transactions.GetAll().OrderByDescending(transaction => transaction.Date).ToList();
     }
 
+    /// <summary>Tìm kiếm, lọc giao dịch theo nhiều tiêu chí; mới nhất đứng trước.</summary>
+    public IReadOnlyList<Transaction> Search(TransactionFilter filter)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        if (filter.From is DateOnly from && filter.To is DateOnly to && from > to)
+        {
+            throw new DomainException("Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.");
+        }
+
+        return _transactions.GetAll()
+            .Where(filter.Matches)
+            .OrderByDescending(transaction => transaction.Date)
+            .ToList();
+    }
+
     public Transaction AddIncome(DateOnly date, decimal amount, Guid accountId, Guid categoryId, string? note = null)
     {
         _session.Require(Permission.ModifyData);

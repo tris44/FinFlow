@@ -1,6 +1,6 @@
 # Quản lý tài chính cá nhân và danh mục đầu tư
 
-Bài tập cuối kỳ. Ứng dụng desktop C# WinForms, kiến trúc 4 tầng, lưu dữ liệu bằng SQL Server (mặc định SQL Server Express LocalDB).
+Bài tập cuối kỳ. Ứng dụng web C# ASP.NET Core Razor Pages (dùng được trên máy tính và điện thoại), kiến trúc 4 tầng, lưu dữ liệu bằng SQL Server (mặc định SQL Server Express LocalDB).
 
 ## Chức năng
 
@@ -37,8 +37,11 @@ giao diện khoá nút, và mọi phương thức thay đổi dữ liệu trong 
 ```
 dotnet build
 dotnet test
-dotnet run --project src/PersonalFinance.WinForms
+dotnet run --project src/PersonalFinance.Web
 ```
+
+Mở trình duyệt vào **http://localhost:5000** rồi đăng nhập.
+Không có SQL Server? Đặt `"UseInMemoryDemo": true` trong `src/PersonalFinance.Web/appsettings.json` để chạy thử với dữ liệu mẫu trong bộ nhớ.
 
 ## Đóng gói và chạy trên máy khác
 
@@ -46,8 +49,8 @@ dotnet run --project src/PersonalFinance.WinForms
 publish.cmd
 ```
 
-Lệnh này tạo thư mục `publish` chứa `PersonalFinance.WinForms.exe`, `appsettings.json` và thư mục `Database` (script tạo bảng và dữ liệu mẫu).
-Chép cả thư mục `publish` sang máy khác rồi chạy file `.exe`. Lần đóng gói đầu tiên cần mạng để tải bộ thư viện chạy của .NET.
+Lệnh này tạo thư mục `publish` chứa `PersonalFinance.Web.exe`, `appsettings.json` và thư mục `Database` (script tạo bảng và dữ liệu mẫu).
+Chép cả thư mục `publish` sang máy khác, chạy file `.exe`, rồi mở trình duyệt vào http://localhost:5000. Lần đóng gói đầu tiên cần mạng để tải bộ thư viện chạy của .NET.
 
 ## Cấu hình
 
@@ -57,6 +60,7 @@ File `appsettings.json` nằm cạnh file `.exe`. Sửa bằng Notepad, không c
 |---|---|---|
 | `ConnectionString` | Chuỗi kết nối SQL Server; đổi máy chủ CSDL chỉ cần sửa dòng này | LocalDB, CSDL `PersonalFinance` |
 | `SeedSampleData` | Nạp dữ liệu mẫu khi CSDL còn trống | `true` |
+| `UseInMemoryDemo` | Chạy thử với dữ liệu trong bộ nhớ, không cần SQL Server | `false` |
 | `CurrencyCode` | Mã tiền tệ hiển thị | `VND` |
 | `BudgetWarningThreshold` | Tỉ lệ ngân sách đã dùng thì cảnh báo, trong (0, 1] | `0.8` |
 | `CostBasisMethod` | Cách tính giá vốn mặc định: `Average` hoặc `Fifo` | `Average` |
@@ -83,7 +87,7 @@ SQL Server Object Explorer trong Visual Studio rồi chạy lại chương trìn
 | `src/PersonalFinance.Domain` | Nghiệp vụ: thực thể, quy tắc, interface, Factory, Strategy | không project nào |
 | `src/PersonalFinance.Services` | Use case: điều phối các thực thể; Observer cảnh báo ngân sách | Domain |
 | `src/PersonalFinance.Infrastructure` | Lưu trữ SQL Server (ADO.NET, câu lệnh có tham số), cấu hình | Domain |
-| `src/PersonalFinance.WinForms` | Giao diện và composition root (`Program.cs`) | Domain, Services, Infrastructure |
+| `src/PersonalFinance.Web` | Giao diện web (Razor Pages) và composition root (`Program.cs`, `Composition/AppServices.cs`) | Domain, Services, Infrastructure |
 | `tests/PersonalFinance.Tests` | Kiểm thử (xUnit) | Domain, Services, Infrastructure |
 
 
@@ -92,7 +96,7 @@ SQL Server Object Explorer trong Visual Studio rồi chạy lại chương trìn
 | Mẫu | Vai trò | Lớp |
 |---|---|---|
 | Strategy | Cách tính giá vốn khi bán, đổi được lúc chạy | `ICostBasisStrategy`, `AverageCostStrategy`, `FifoCostStrategy`; dùng bởi `Holding.Sell` |
-| Observer | Phát cảnh báo ngân sách tới các bên đã đăng ký | `BudgetMonitor` (chủ thể), `IBudgetObserver`, `frm001_man_hinh_chinh` (người quan sát) |
+| Observer | Phát cảnh báo ngân sách tới các bên đã đăng ký | `BudgetMonitor` (chủ thể), `IBudgetObserver`, `BudgetAlertCollector` (người quan sát của bản web) |
 | State | Máy trạng thái hóa đơn: mỗi trạng thái tự quyết được làm gì, chuyển sang đâu | `BillState` và 4 lớp con `PendingBillState`, `OverdueBillState`, `PaidBillState`, `CancelledBillState`; dùng bởi `Bill` |
 | Decorator | Bọc kho dữ liệu để ghi nhật ký mọi thao tác ghi, không sửa kho hay service | `AuditingRepository<T>` bọc 7 kho trong `Program.cs`; ghi vào `IAuditLog` |
 | Simple Factory | Tạo đúng lớp con theo loại | `AccountFactory`, `TransactionFactory`, `AssetFactory` |

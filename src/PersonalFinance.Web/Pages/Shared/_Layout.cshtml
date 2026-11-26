@@ -1,0 +1,66 @@
+@inject PersonalFinance.Web.Composition.AppServices App
+@{
+    string current = ViewContext.RouteData.Values["page"]?.ToString() ?? string.Empty;
+    string Active(params string[] pages) => pages.Contains(current) ? "active" : string.Empty;
+    bool signedIn = App.Session.IsSignedIn;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1d4f91" />
+    <title>@ViewData["Title"] · Tài chính cá nhân</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+@if (signedIn)
+{
+    <nav class="navbar navbar-expand-lg navbar-dark app-navbar sticky-top">
+        <div class="container-xl">
+            <a class="navbar-brand fw-semibold" asp-page="/frm001_tong_quan">💰 Tài chính cá nhân</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                    aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link @Active("/frm001_tong_quan")" asp-page="/frm001_tong_quan">Tổng quan</a></li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle @Active("/frm002_dm_tai_khoan", "/frm003_dm_danh_muc")" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Danh mục</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" asp-page="/frm002_dm_tai_khoan">Tài khoản</a></li>
+                            <li><a class="dropdown-item" asp-page="/frm003_dm_danh_muc">Hạng mục thu chi</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle @Active("/frm004_nv_giao_dich")" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Nghiệp vụ</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" asp-page="/frm004_nv_giao_dich">Thu chi, chuyển khoản</a></li>
+                        </ul>
+                    </li>
+                </ul>
+                <div class="d-flex align-items-center gap-2 text-white-50 small">
+                    <span>
+                        @App.Session.CurrentUser!.Username
+                        @if (!App.CanModify)
+                        {
+                            <span class="badge text-bg-light ms-1">chỉ xem</span>
+                        }
+                    </span>
+                    <form method="post" asp-page="/frm000_dang_nhap" asp-page-handler="Logout" class="m-0">
+                        <button type="submit" class="btn btn-sm btn-outline-light">Đăng xuất</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </nav>
+}
+<main class="container-xl py-4">
+    @RenderBody()
+</main>
+<script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

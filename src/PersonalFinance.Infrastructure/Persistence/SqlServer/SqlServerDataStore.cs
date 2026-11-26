@@ -11,7 +11,7 @@ namespace PersonalFinance.Infrastructure.Persistence.SqlServer;
 /// Cửa vào của tầng lưu trữ SQL Server. Bên ngoài (Program.cs) chỉ nhận về các interface
 /// <see cref="IRepository{T}"/> và <see cref="IUnitOfWork"/>, không thấy bất kỳ chi tiết SQL nào.
 /// </summary>
-public sealed class SqlServerDataStore
+public sealed class SqlServerDataStore : IDataStore
 {
     private SqlServerDataStore(SqlServerSession session)
     {
@@ -50,6 +50,15 @@ public sealed class SqlServerDataStore
     public IAuditLog AuditLog { get; }
 
     public IUnitOfWork UnitOfWork { get; }
+
+    /// <summary>
+    /// Mở một bộ kho mới trên CSDL đã sẵn sàng, không chạy script nào. Ứng dụng web gọi hàm này
+    /// cho mỗi lượt yêu cầu, để hai người dùng cùng lúc không dùng chung một kết nối.
+    /// </summary>
+    public static SqlServerDataStore Connect(string connectionString)
+    {
+        return new SqlServerDataStore(new SqlServerSession(connectionString));
+    }
 
     /// <summary>
     /// Chuẩn bị CSDL (tạo database, bảng, dữ liệu mẫu nếu cần) rồi trả về bộ kho dữ liệu.

@@ -1,0 +1,27 @@
+@model IReadOnlyList<Transaction>
+@* Bảng giao dịch dùng chung cho trang tổng quan, trang giao dịch và chi tiết tài khoản. *@
+@if (Model.Count == 0)
+{
+    <p class="text-muted p-3 mb-0">Không có giao dịch nào.</p>
+}
+else
+{
+    <div class="table-responsive"><table class="table table-hover align-middle">
+        <thead><tr><th>Ngày</th><th>Loại</th><th>Tài khoản</th><th>Danh mục / Đến</th><th>Ghi chú</th><th class="text-end">Số tiền</th></tr></thead>
+        <tbody>
+        @foreach (Transaction t in Model)
+        {
+            string css = t.Kind switch { TransactionKind.Income => "text-income", TransactionKind.Expense => "text-expense", _ => "" };
+            string sign = t.Kind switch { TransactionKind.Income => "+", TransactionKind.Expense => "−", _ => "" };
+            <tr>
+                <td class="text-nowrap">@Format.Date(t.Date)</td>
+                <td>@Format.Of(t.Kind)</td>
+                <td>@t.MainAccount.Name</td>
+                <td>@t.CounterpartyName</td>
+                <td class="text-muted">@t.Note</td>
+                <td class="text-end money @css">@sign@Format.Money(t.Amount)</td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+}

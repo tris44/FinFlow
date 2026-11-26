@@ -1,0 +1,64 @@
+@page "/danh-muc"
+@model Frm003DmDanhMucModel
+@{
+    ViewData["Title"] = "Hạng mục thu chi";
+}
+<h1 class="page-title">Hạng mục thu chi</h1>
+<p class="page-subtitle">Dùng để phân loại giao dịch, lập ngân sách và báo cáo.</p>
+<partial name="_Flash" />
+
+<div class="row g-3">
+    @foreach (CategoryKind kind in new[] { CategoryKind.Expense, CategoryKind.Income })
+    {
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">@(kind == CategoryKind.Expense ? "Hạng mục chi" : "Hạng mục thu")</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (Category c in Model.Categories.Where(c => c.Kind == kind))
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                            <span>@c.Name</span>
+                            @if (Model.App.CanModify)
+                            {
+                                <span class="d-flex gap-1">
+                                    <form method="post" asp-page-handler="Rename" asp-route-id="@c.Id" class="d-flex gap-1">
+                                        <input name="NewName" value="@c.Name" class="form-control form-control-sm" style="width: 9rem" aria-label="Tên mới" />
+                                        <button class="btn btn-sm btn-outline-primary">Lưu</button>
+                                    </form>
+                                    <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" onsubmit="return confirm('Xoá danh mục này?');">
+                                        <button class="btn btn-sm btn-outline-danger">Xoá</button>
+                                    </form>
+                                </span>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
+    @if (Model.App.CanModify)
+    {
+        <div class="col-12 col-lg-4">
+            <div class="card">
+                <div class="card-header">Thêm hạng mục</div>
+                <div class="card-body">
+                    <form method="post" asp-page-handler="Create" novalidate>
+                        <div class="mb-2">
+                            <label asp-for="Name" class="form-label">Tên</label>
+                            <input asp-for="Name" class="form-control" maxlength="50" />
+                            <span asp-validation-for="Name" class="field-error"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Kind" class="form-label">Loại</label>
+                            <select asp-for="Kind" class="form-select">
+                                <option value="@CategoryKind.Expense">Chi</option>
+                                <option value="@CategoryKind.Income">Thu</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary">Thêm</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -25,6 +25,12 @@ public sealed record AppConfig
     /// <summary>Phương pháp tính giá vốn mặc định khi bán tài sản: "Average" hoặc "Fifo".</summary>
     public string CostBasisMethod { get; init; } = "Average";
 
+    /// <summary>
+    /// true: chạy thử với dữ liệu mẫu trong bộ nhớ, không cần SQL Server (tắt là mất dữ liệu).
+    /// Mặc định false: dùng SQL Server theo <see cref="ConnectionString"/>.
+    /// </summary>
+    public bool UseInMemoryDemo { get; init; }
+
     /// <summary>Phương pháp mặc định có phải FIFO không (không phân biệt hoa thường).</summary>
     public bool UsesFifoByDefault => string.Equals(CostBasisMethod, "Fifo", StringComparison.OrdinalIgnoreCase);
 }
