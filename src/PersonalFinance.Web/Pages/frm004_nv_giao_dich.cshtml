@@ -10,7 +10,7 @@
     <div>
         <span class="pf-eyebrow">Sổ thu chi</span>
         <h1 class="pf-title">Thu chi, chuyển khoản</h1>
-        <p class="pf-subtitle">Ghi giao dịch mới; tìm và lọc theo ngày, loại, tài khoản, hạng mục, từ khoá.</p>
+        <p class="pf-subtitle">Ghi giao dịch mới; tìm và lọc theo ngày, loại, tài khoản, hạng mục, từ khoá</p>
     </div>
 </div>
 <partial name="_Flash" />
@@ -191,7 +191,7 @@
             <partial name="_TransactionTable" model="table" />
             @if (Model.Transactions.Count > 0)
             {
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-4 py-3" style="background:rgba(239,244,255,.4)">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-4 py-3 pf-toolbar">
                     <span class="pf-tx-sub">Hiển thị @first–@last trên tổng số @Model.Transactions.Count giao dịch</span>
                     @if (Model.PageCount > 1)
                     {

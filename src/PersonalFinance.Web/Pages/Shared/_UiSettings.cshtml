@@ -1,0 +1,62 @@
+@* Bảng "Tùy chỉnh giao diện" (trượt từ bên phải). Chỉ đổi cách hiển thị, lưu ở trình duyệt (localStorage),
+   không gửi lên máy chủ và không ảnh hưởng dữ liệu. Phần xử lý nằm trong wwwroot/js/site.js. *@
+@{
+    var groups = new (string Name, string Legend, string Cols, (string Value, string Label, string Thumb)[] Options)[]
+    {
+        ("theme", "Chế độ màu", "cols-3", new[]
+        {
+            ("light", "Sáng", ""),
+            ("dark", "Tối", "is-dark"),
+            ("auto", "Theo máy", "is-auto"),
+        }),
+        ("topbar", "Thanh trên", "", new[]
+        {
+            ("light", "Sáng", ""),
+            ("dark", "Tối", "top-dark"),
+        }),
+        ("menu", "Thanh menu", "", new[]
+        {
+            ("dark", "Tối", ""),
+            ("light", "Sáng", "menu-light"),
+        }),
+        ("sidebar", "Kiểu thanh menu", "", new[]
+        {
+            ("full", "Đầy đủ", ""),
+            ("small", "Thu gọn", "side-small"),
+            ("hover", "Thu gọn, rê chuột để mở", "side-hover"),
+            ("hidden", "Ẩn, bấm nút để mở", "side-hidden"),
+        }),
+    };
+}
+<aside class="offcanvas offcanvas-end pf-settings" tabindex="-1" id="pf-settings" aria-labelledby="pf-settings-title">
+    <div class="offcanvas-header">
+        <h2 class="offcanvas-title" id="pf-settings-title">Tùy chỉnh giao diện</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form data-ui-settings>
+            @foreach (var g in groups)
+            {
+                <fieldset class="pf-set-group">
+                    <legend>@g.Legend</legend>
+                    <div class="pf-set-options @g.Cols">
+                        @foreach (var o in g.Options)
+                        {
+                            string id = $"ui-{g.Name}-{o.Value}";
+                            <input type="radio" name="@g.Name" id="@id" value="@o.Value" />
+                            <label for="@id">
+                                <span class="pf-thumb @o.Thumb" aria-hidden="true"><i class="s"></i><i class="t"></i><i class="c"></i></span>
+                                @o.Label
+                            </label>
+                        }
+                    </div>
+                    @if (g.Name == "sidebar")
+                    {
+                        <p class="pf-set-note">Kiểu thanh menu chỉ áp dụng trên màn hình rộng. Trên điện thoại, menu luôn trượt ra từ nút ☰.</p>
+                    }
+                </fieldset>
+            }
+            <button type="button" class="btn btn-soft w-100" data-ui-reset>@Ui.Icon("restart_alt", "ic-sm") Về mặc định</button>
+        </form>
+    </div>
+</aside>

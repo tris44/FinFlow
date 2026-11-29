@@ -6,10 +6,10 @@
 <div class="pf-login">
     <header class="pf-login-foot pt-4 pb-0">
         <span class="pf-brand p-0" style="height:auto">
-            <span class="pf-brand-logo">@Ui.Icon("account_balance_wallet")</span>
+            <span class="pf-mark" aria-hidden="true"></span>
             <span>
-                <span class="pf-brand-name d-block">Tài chính cá nhân</span>
-                <span class="pf-brand-sub">Thu chi · Ngân sách · Đầu tư</span>
+                <span class="pf-brand-name d-block">FinFlow</span>
+                <span class="pf-brand-sub">Tài chính cá nhân</span>
             </span>
         </span>
     </header>
@@ -19,9 +19,9 @@
             @* Bên trái: giới thiệu các chức năng thật của hệ thống (ẩn trên điện thoại). *@
             <section class="pf-hero d-none d-lg-flex" aria-label="Giới thiệu">
                 <div>
-                    <span class="pf-hero-tag">@Ui.Icon("verified_user", "ic-sm") Mật khẩu được băm PBKDF2</span>
-                    <h1>Biết tiền đi đâu.<br />Quyết định chi tiêu sớm hơn.</h1>
-                    <p>Ghi thu chi theo từng tài khoản, đặt hạn mức cho từng hạng mục và theo dõi danh mục đầu tư ở cùng một chỗ.</p>
+                    <span class="pf-hero-tag">@Ui.Icon("verified_user", "ic-sm") Mật khẩu được băm, không lưu dạng gốc</span>
+                    <h1>Tiêu đồng nào,<br />biết đồng đó</h1>
+                    <p>Ghi thu chi theo từng tài khoản, đặt hạn mức cho từng hạng mục và theo dõi khoản đầu tư, tất cả ở một chỗ.</p>
                 </div>
                 <ul class="pf-hero-features">
                     <li>@Ui.Icon("swap_horiz")<div>Thu, chi, chuyển khoản<small>Số dư các tài khoản tự cập nhật; tìm và lọc theo ngày, hạng mục, từ khoá.</small></div></li>
@@ -29,22 +29,12 @@
                     <li>@Ui.Icon("event_repeat")<div>Hóa đơn định kỳ<small>Nhắc hóa đơn quá hạn; trả xong tự sinh kỳ sau.</small></div></li>
                     <li>@Ui.Icon("show_chart")<div>Danh mục đầu tư<small>Lãi/lỗ theo giá vốn bình quân hoặc FIFO.</small></div></li>
                 </ul>
-                <svg viewBox="0 0 320 60" preserveAspectRatio="none" style="width:100%;height:56px" aria-hidden="true">
-                    <defs>
-                        <linearGradient id="heroFill" x1="0" x2="0" y1="0" y2="1">
-                            <stop offset="0%" stop-color="#4edea3" stop-opacity=".35" />
-                            <stop offset="100%" stop-color="#4edea3" stop-opacity="0" />
-                        </linearGradient>
-                    </defs>
-                    <path d="M0,50 Q45,45 80,30 T160,28 T240,15 T320,5 L320,60 L0,60 Z" fill="url(#heroFill)" />
-                    <path d="M0,50 Q45,45 80,30 T160,28 T240,15 T320,5" fill="none" stroke="#4edea3" stroke-width="2.5" stroke-linecap="round" />
-                </svg>
             </section>
 
             @* Bên phải: biểu mẫu đăng nhập. *@
             <section class="pf-login-card">
-                <h2 class="pf-title" style="font-size:1.75rem">Chào mừng trở lại</h2>
-                <p class="text-secondary mb-4">Đăng nhập để quản lý thu chi và tài sản của bạn.</p>
+                <h2 class="pf-title">Đăng nhập</h2>
+                <p class="text-secondary mb-4">Quản lý thu chi, ngân sách và tài sản của bạn</p>
                 <partial name="_Flash" />
                 <form method="post" class="d-flex flex-column gap-3">
                     <div>
@@ -67,15 +57,20 @@
                         <label asp-for="RememberMe" class="form-check-label text-secondary">Ghi nhớ đăng nhập trên máy này (7 ngày)</label>
                     </div>
                     <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
-                    <button type="submit" class="btn btn-primary w-100" style="height:48px;font-size:1rem">Đăng nhập @Ui.Icon("login")</button>
+                    <button type="submit" class="btn btn-primary w-100" style="height:48px;font-size:1rem">@Ui.Icon("login") Đăng nhập</button>
                 </form>
             </section>
         </div>
     </div>
 
     <footer class="pf-login-foot">
-        <span><strong class="text-primary">Tài chính cá nhân</strong> · Bài tập lớn, Đại học Bách khoa Hà Nội</span>
-        <span>Ứng dụng chạy cục bộ trên máy này</span>
+        <span>© 2026 FinFlow</span>
+        <nav class="d-flex flex-wrap gap-3" aria-label="Liên kết thêm">
+            <a href="/gioi-thieu">Giới thiệu</a>
+            <a href="/chinh-sach-bao-mat">Chính sách bảo mật</a>
+            <a href="/dieu-khoan">Điều khoản sử dụng</a>
+            <a href="/lien-he">Liên hệ</a>
+        </nav>
     </footer>
 </div>
 
@@ -90,7 +85,7 @@
             input.type = show ? 'text' : 'password';
             btn.setAttribute('aria-pressed', String(show));
             btn.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
-            btn.querySelector('use').setAttribute('href', '/img/icons.svg?v=2#' + (show ? 'visibility_off' : 'visibility'));
+            btn.querySelector('use').setAttribute('href', '/img/icons.svg?v=3#' + (show ? 'visibility_off' : 'visibility'));
         });
     })();
 </script>

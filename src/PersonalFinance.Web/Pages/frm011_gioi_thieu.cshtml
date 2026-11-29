@@ -1,0 +1,134 @@
+@page "/gioi-thieu"
+@* Trang giới thiệu ứng dụng cho người chưa đăng nhập (không cần tài khoản).
+   Chỉ có nội dung tĩnh: không gọi dịch vụ nào, không đọc dữ liệu. Ảnh chụp màn hình nằm trong wwwroot/img/gioi-thieu. *@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinFlow — Ghi chép thu chi, ngân sách và đầu tư</title>
+<meta name="description" content="Ghi thu chi, đặt ngân sách, nhắc hạn hóa đơn và theo dõi khoản đầu tư trong một ứng dụng.">
+<link rel="icon" href="~/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="~/css/fonts.css" asp-append-version="true">
+<link rel="stylesheet" href="~/css/gioi-thieu.css" asp-append-version="true">
+</head>
+<body data-scene="0">
+
+<header class="lp-top">
+  <a class="lp-brand" href="#"><svg viewBox="-50 -50 100 100" aria-hidden="true" data-rosette="mini"></svg>FinFlow</a>
+  <nav aria-label="Điều hướng chính">
+    <a class="hide-sm" href="#tinh-nang" data-goto="0">Tính năng</a>
+    <a class="btn btn-line" href="/dang-nhap">Đăng nhập</a>
+  </nav>
+</header>
+
+<main>
+<section class="lp-story" id="tinh-nang" style="--n: 6" aria-label="Các tính năng">
+  <div class="lp-stage">
+    <svg class="lp-rosette" viewBox="-460 -460 920 920" aria-hidden="true" data-rosette="big"></svg>
+
+    <div class="lp-hero">
+      <h1><span>Tiêu đồng nào,</span> <span>biết <em>đồng đó</em></span></h1>
+      <p>Ghi thu chi, đặt ngân sách, nhắc hạn hóa đơn, theo dõi khoản đầu tư — gói gọn trong một ứng dụng. Sắp tiêu quá tay là có cảnh báo ngay.</p>
+      <div class="lp-actions">
+        <a class="btn btn-ink" href="/dang-nhap">Bắt đầu ngay</a>
+        <a class="link-arrow" href="#tinh-nang" data-goto="0">Xem ứng dụng làm được gì <span aria-hidden="true">↓</span></a>
+      </div>
+    </div>
+
+    <div class="lp-copy">
+      <div class="lp-scenes">
+        <article class="lp-scene" data-i="0">
+          <p class="kicker">01 · Tổng quan</p>
+          <h2>Mở app là biết mình đang có bao nhiêu</h2>
+          <p class="desc">Tổng tài sản, tiền trong từng tài khoản và hóa đơn sắp đến hạn đều nằm ngay trang đầu.</p>
+          <ul><li>Tài sản ròng và số dư từng tài khoản</li><li>Tháng này tiêu vào đâu nhiều nhất</li><li>Hóa đơn sắp đến hạn</li></ul>
+        </article>
+        <article class="lp-scene" data-i="1">
+          <p class="kicker">02 · Thu chi</p>
+          <h2>Chi gì, thu gì, ghi lại là xong</h2>
+          <p class="desc">Ghi khoản thu, khoản chi hay chuyển tiền giữa các tài khoản. Cần tìm lại thì lọc hoặc gõ từ khóa.</p>
+          <ul><li>Lọc theo ngày, hạng mục, từ khóa</li><li>Chuyển tiền qua lại giữa các tài khoản</li><li>Xuất ra Excel đúng những gì đang lọc</li></ul>
+        </article>
+        <article class="lp-scene" data-i="2">
+          <p class="kicker">03 · Ngân sách</p>
+          <h2>Đặt hạn mức, khỏi lo tiêu quá tay</h2>
+          <p class="desc">Mỗi tháng đặt mức chi cho ăn uống, đi lại, mua sắm… Gần chạm mức thì thanh tiến độ chuyển vàng, vượt thì chuyển đỏ.</p>
+          <ul><li>Hạn mức riêng cho từng hạng mục</li><li>Báo ngay khi sắp chạm hoặc đã vượt</li><li>Lên kế hoạch trước cho hai tháng tới</li></ul>
+        </article>
+        <article class="lp-scene" data-i="3">
+          <p class="kicker">04 · Hóa đơn</p>
+          <h2>Tiền điện, tiền nhà — không còn quên hạn</h2>
+          <p class="desc">Khoản nào trả định kỳ thì nhập một lần, đến kỳ app tự nhắc. Bảng dự báo cho biết tài khoản nào sắp cạn tiền.</p>
+          <ul><li>Lặp lại hằng tháng, hằng quý hoặc hằng năm</li><li>Chọn tài khoản trả và ngày trả</li><li>Dự báo số dư 30 ngày tới</li></ul>
+        </article>
+        <article class="lp-scene" data-i="4">
+          <p class="kicker">05 · Đầu tư</p>
+          <h2>Cổ phiếu, vàng hay chứng chỉ quỹ — lãi lỗ nhìn là thấy</h2>
+          <p class="desc">Ghi lệnh mua, bán; app tự tính giá vốn và lãi lỗ cho từng mã.</p>
+          <ul><li>Tính giá vốn kiểu nhập trước xuất trước hoặc bình quân</li><li>Lãi lỗ đã chốt của từng mã</li><li>Xem lại toàn bộ lịch sử lệnh</li></ul>
+        </article>
+        <article class="lp-scene" data-i="5">
+          <p class="kicker">06 · Báo cáo</p>
+          <h2>Nhìn lại sáu tháng, biết mình tiêu thế nào</h2>
+          <p class="desc">So thu chi qua từng tháng, xem quỹ dự phòng đủ sống được mấy tháng, rồi tải hết về Excel.</p>
+          <ul><li>Thu chi 6 tháng gần nhất</li><li>Quỹ dự phòng đủ dùng mấy tháng</li><li>Xuất báo cáo ra Excel</li></ul>
+        </article>
+      </div>
+      <div class="lp-dots" role="group" aria-label="Chọn tính năng">
+        <button type="button" style="--dot: var(--c0)" aria-label="Tổng quan"></button>
+        <button type="button" style="--dot: var(--c1)" aria-label="Thu chi"></button>
+        <button type="button" style="--dot: var(--c2)" aria-label="Ngân sách"></button>
+        <button type="button" style="--dot: var(--c3)" aria-label="Hóa đơn"></button>
+        <button type="button" style="--dot: var(--c4)" aria-label="Đầu tư"></button>
+        <button type="button" style="--dot: var(--c5)" aria-label="Báo cáo"></button>
+      </div>
+    </div>
+
+    <figure class="lp-note" aria-label="Ảnh chụp màn hình ứng dụng">
+      <div class="note-band">
+        <svg viewBox="-50 -50 100 100" aria-hidden="true" data-rosette="mini"></svg>
+        <span class="nm">FinFlow</span>
+        <span class="note-serial" aria-hidden="true">FF 2026 0001</span>
+        <div class="note-flip" aria-live="polite">
+          <span><i>Tổng quan</i><b>01</b></span>
+          <span aria-hidden="true"><i>Thu chi</i><b>02</b></span>
+          <span aria-hidden="true"><i>Ngân sách</i><b>03</b></span>
+          <span aria-hidden="true"><i>Hóa đơn</i><b>04</b></span>
+          <span aria-hidden="true"><i>Đầu tư</i><b>05</b></span>
+          <span aria-hidden="true"><i>Báo cáo</i><b>06</b></span>
+        </div>
+      </div>
+      <div class="note-window">
+        <picture><source media="(max-width: 899px)" srcset="/img/gioi-thieu/dien-thoai-0.webp"><img src="/img/gioi-thieu/may-tinh-0.webp" alt="Trang Tổng quan: tài sản ròng, cơ cấu chi tiêu, hóa đơn cần chú ý"></picture>
+        <picture><source media="(max-width: 899px)" srcset="/img/gioi-thieu/dien-thoai-1.webp"><img src="/img/gioi-thieu/may-tinh-1.webp" alt="Trang Thu chi: danh sách giao dịch có bộ lọc"></picture>
+        <picture><source media="(max-width: 899px)" srcset="/img/gioi-thieu/dien-thoai-2.webp"><img src="/img/gioi-thieu/may-tinh-2.webp" alt="Trang Ngân sách: thanh tiến độ và cảnh báo vượt hạn mức"></picture>
+        <picture><source media="(max-width: 899px)" srcset="/img/gioi-thieu/dien-thoai-3.webp"><img src="/img/gioi-thieu/may-tinh-3.webp" alt="Trang Hóa đơn: hóa đơn định kỳ và dự báo số dư"></picture>
+        <picture><source media="(max-width: 899px)" srcset="/img/gioi-thieu/dien-thoai-4.webp"><img src="/img/gioi-thieu/may-tinh-4.webp" alt="Trang Đầu tư: tài sản nắm giữ và lãi lỗ"></picture>
+        <picture><source media="(max-width: 899px)" srcset="/img/gioi-thieu/dien-thoai-5.webp"><img src="/img/gioi-thieu/may-tinh-5.webp" alt="Trang Báo cáo: thu chi sáu tháng và quỹ dự phòng"></picture>
+      </div>
+      <div class="note-micro" aria-hidden="true">TIÊU ĐỒNG NÀO BIẾT ĐỒNG ĐÓ · FINFLOW · TIÊU ĐỒNG NÀO BIẾT ĐỒNG ĐÓ · FINFLOW · TIÊU ĐỒNG NÀO BIẾT ĐỒNG ĐÓ · FINFLOW · TIÊU ĐỒNG NÀO BIẾT ĐỒNG ĐÓ · FINFLOW</div>
+    </figure>
+  </div>
+</section>
+
+<section class="lp-end">
+  <svg class="lp-rosette" viewBox="-460 -460 920 920" aria-hidden="true" data-rosette="big"></svg>
+  <h2>Bắt đầu ghi chép từ hôm nay</h2>
+  <p>Chạy ngay trên trình duyệt, máy tính hay điện thoại đều dùng được. Không cần cài đặt gì thêm.</p>
+  <a class="btn btn-ink" href="/dang-nhap">Vào ứng dụng</a>
+  <div class="lp-facts"><span>Dùng trên máy tính và điện thoại</span><span>Xuất Excel</span><span>Lưu lại mọi thao tác</span></div>
+</section>
+</main>
+
+<footer class="lp-foot">
+  <span>© 2026 FinFlow</span>
+  <span><a href="#tinh-nang" data-goto="0">Tính năng</a><a href="/chinh-sach-bao-mat">Chính sách bảo mật</a><a href="/dieu-khoan">Điều khoản sử dụng</a><a href="/lien-he">Liên hệ</a></span>
+</footer>
+
+<script src="~/js/gioi-thieu.js" asp-append-version="true"></script>
+</body>
+</html>

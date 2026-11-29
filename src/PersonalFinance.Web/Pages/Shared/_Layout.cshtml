@@ -22,13 +22,27 @@
     string crumbSection = ViewData["Section"] as string ?? string.Empty;
 }
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-bs-theme="light" data-topbar="light" data-menu="dark" data-sidebar="full">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0f2a59" />
+    <meta name="theme-color" content="#1f252b" />
+    @* Áp lựa chọn giao diện đã lưu trước khi trang vẽ ra, tránh nháy màu. Chỉ là sở thích hiển thị, lưu ở trình duyệt. *@
+    <script>
+        (function () {
+            try {
+                var s = JSON.parse(localStorage.getItem('pf.ui') || '{}'), h = document.documentElement;
+                var t = s.theme || 'light';
+                if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                h.setAttribute('data-bs-theme', t);
+                if (s.topbar) h.dataset.topbar = s.topbar;
+                if (s.menu) h.dataset.menu = s.menu;
+                if (s.sidebar) h.dataset.sidebar = s.sidebar;
+            } catch (e) { }
+        })();
+    </script>
     <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" />
-    <title>@ViewData["Title"] · Tài chính cá nhân</title>
+    <title>@ViewData["Title"] · FinFlow</title>
     <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/fonts.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -49,13 +63,16 @@ else
         <div class="offcanvas-body p-0">
             <div class="pf-sidebar-inner">
                 <div>
-                    <a class="pf-brand" asp-page="/frm001_tong_quan">
-                        <span class="pf-brand-logo">@Ui.Icon("account_balance_wallet")</span>
-                        <span>
-                            <span class="pf-brand-name d-block">Tài chính cá nhân</span>
-                            <span class="pf-brand-sub">Thu chi · Ngân sách · Đầu tư</span>
-                        </span>
-                    </a>
+                    <div class="pf-brand-row">
+                        <a class="pf-brand" asp-page="/frm001_tong_quan" title="FinFlow">
+                            <span class="pf-mark" aria-hidden="true"></span>
+                            <span class="pf-brand-text pf-hide-small">
+                                <span class="pf-brand-name d-block">FinFlow</span>
+                                <span class="pf-brand-sub">Tài chính cá nhân</span>
+                            </span>
+                        </a>
+                        <button type="button" class="pf-side-toggle" data-side-toggle title="Thu gọn / mở rộng menu" aria-label="Thu gọn hoặc mở rộng menu">@Ui.Icon("left_panel_close")</button>
+                    </div>
                     <nav class="pf-nav">
                         @{ string lastGroup = string.Empty; }
                         @foreach (var item in menu)
@@ -72,18 +89,18 @@ else
                             string? url = Url.Page(item.Page);
                             if (url is null)
                             {
-                                <span class="is-soon" title="Đang xây dựng">@Ui.Icon(item.Icon) @item.Label <small>sắp có</small></span>
+                                <span class="is-soon" title="Đang xây dựng">@Ui.Icon(item.Icon) <span class="pf-nav-label pf-hide-small">@item.Label</span> <small class="pf-hide-small">sắp có</small></span>
                             }
                             else
                             {
-                                <a href="@url" class="@(current == item.Page ? "active" : "")" aria-current="@(current == item.Page ? "page" : null)">@Ui.Icon(item.Icon) @item.Label</a>
+                                <a href="@url" class="@(current == item.Page ? "active" : "")" aria-current="@(current == item.Page ? "page" : null)" title="@item.Label">@Ui.Icon(item.Icon)<span class="pf-nav-label pf-hide-small">@item.Label</span></a>
                             }
                         }
                     </nav>
                 </div>
                 <div class="pf-user">
                     <span class="pf-avatar" aria-hidden="true">@Ui.Initials(username)</span>
-                    <div class="flex-grow-1 min-w-0">
+                    <div class="flex-grow-1 min-w-0 pf-hide-small">
                         <div class="pf-user-name text-truncate">@username</div>
                         @if (App.CanModify)
                         {
@@ -105,19 +122,21 @@ else
     <div class="pf-main">
         <header class="pf-topbar">
             <button class="btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Mở menu">@Ui.Icon("menu")</button>
-            <div class="pf-crumb d-none d-sm-flex">
+            <button class="btn-icon pf-menu-btn d-none" type="button" data-side-open aria-label="Mở menu">@Ui.Icon("menu")</button>
+            <div class="pf-crumb">
                 @if (!string.IsNullOrEmpty(crumbSection))
                 {
-                    <span>@crumbSection</span>@Ui.Icon("chevron_right", "ic-sm")
+                    <small class="d-none d-sm-flex">@crumbSection</small>
                 }
                 <strong>@ViewData["Title"]</strong>
             </div>
-            <form method="get" action="@Url.Page("/frm004_nv_giao_dich")" class="pf-search d-none d-md-block" role="search">
-                @Ui.Icon("search", "ic-sm")
-                <input type="search" name="Keyword" placeholder="Tìm giao dịch theo ghi chú, hạng mục…" aria-label="Tìm giao dịch" />
-            </form>
-            <div class="ms-auto d-flex align-items-center gap-2">
-                <a class="btn-icon d-md-none" href="@Url.Page("/frm004_nv_giao_dich")#loc" aria-label="Tìm giao dịch">@Ui.Icon("search")</a>
+            <div class="ms-auto d-flex align-items-center gap-1 gap-sm-2">
+                <form method="get" action="@Url.Page("/frm004_nv_giao_dich")" class="pf-search d-none d-xl-block me-1" role="search">
+                    @Ui.Icon("search", "ic-sm")
+                    <input type="search" name="Keyword" placeholder="Tìm giao dịch" aria-label="Tìm giao dịch" />
+                </form>
+                <a class="btn-icon d-xl-none" href="@Url.Page("/frm004_nv_giao_dich")#loc" aria-label="Tìm giao dịch" title="Tìm giao dịch">@Ui.Icon("search")</a>
+                <button type="button" class="btn-icon pf-theme-btn" data-theme-toggle title="Đổi chế độ sáng / tối" aria-label="Đổi chế độ sáng hoặc tối">@Ui.Icon("dark_mode", "ic-dark")@Ui.Icon("light_mode", "ic-light")</button>
                 <a class="btn-icon pf-bell" href="@(billsUrl ?? Url.Page("/frm001_tong_quan") + "#hoa-don")"
                    title="@(overdue > 0 ? $"{overdue} hóa đơn quá hạn" : "Không có hóa đơn quá hạn")" aria-label="Hóa đơn quá hạn: @overdue">
                     @Ui.Icon("notifications")
@@ -126,9 +145,10 @@ else
                         <span class="count">@overdue</span>
                     }
                 </a>
+                <button type="button" class="btn-icon" data-bs-toggle="offcanvas" data-bs-target="#pf-settings" aria-controls="pf-settings" title="Tùy chỉnh giao diện" aria-label="Tùy chỉnh giao diện">@Ui.Icon("settings")</button>
                 @if (App.CanModify)
                 {
-                    <a class="btn btn-primary" href="@Url.Page("/frm004_nv_giao_dich")#them">@Ui.Icon("add", "ic-sm")<span class="d-none d-sm-inline">Thêm giao dịch</span></a>
+                    <a class="btn btn-primary ms-1" href="@Url.Page("/frm004_nv_giao_dich")#them">@Ui.Icon("add", "ic-sm")<span class="d-none d-sm-inline">Thêm giao dịch</span></a>
                 }
             </div>
         </header>
@@ -136,6 +156,8 @@ else
             @RenderBody()
         </main>
     </div>
+    <div class="pf-scrim" data-side-close></div>
+    <partial name="_UiSettings" />
 }
 <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>

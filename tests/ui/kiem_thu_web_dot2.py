@@ -45,12 +45,20 @@ async def main():
 
         # ---- Hóa đơn ----
         await pg.goto(BASE + "/hoa-don")
+        # Dữ liệu mẫu có ngày cố định nên số hóa đơn quá hạn tăng dần theo lịch thật:
+        # so sánh trước/sau thay vì đòi về 0.
+        overdue_before = await pg.locator(".pf-item.overdue").count()
+        bell = pg.locator(".pf-bell .count")
+        bell_before = int(await bell.inner_text()) if await bell.count() else 0
         item = pg.locator(".pf-item.overdue").first
         name = await item.locator(".pf-tx-title").inner_text()
         await item.locator("[data-start]").click()
         await item.locator("button:has-text('Xác nhận trả')").click(); await pg.wait_for_load_state("networkidle")
         check("hóa đơn: trả hóa đơn quá hạn", "tạo hóa đơn kỳ sau" in await alert(pg, "good"), name)
-        check("hóa đơn: hết quá hạn, chuông về 0", await pg.locator(".pf-item.overdue").count() == 0 and await pg.locator(".pf-bell .count").count() == 0)
+        bell_after = int(await bell.inner_text()) if await bell.count() else 0
+        check("hóa đơn: bớt một hóa đơn quá hạn, chuông giảm 1",
+              await pg.locator(".pf-item.overdue").count() == overdue_before - 1 and bell_after == bell_before - 1,
+              f"{bell_before} → {bell_after}")
         pending_before = await pg.locator(".pf-item:has(.pf-badge.warn)").count()
         await pg.locator(".pf-item:has(.pf-badge.warn)").last.locator("button:has-text('Hủy')").click(); await pg.wait_for_load_state("networkidle")
         check("hóa đơn: hủy", "Đã hủy" in await alert(pg, "good") and await pg.locator(".pf-item:has(.pf-badge.warn)").count() == pending_before - 1)

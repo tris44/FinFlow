@@ -22,7 +22,7 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 AppConfig config;
 IDataStore? sharedStore = null;
-var clock = new SystemClock();
+IClock clock = new SystemClock();
 var hasher = new Pbkdf2PasswordHasher();
 try
 {
@@ -47,6 +47,20 @@ catch (AppException ex)
 }
 
 Format.CurrencyCode = config.CurrencyCode == "VND" ? "đ" : config.CurrencyCode;
+
+// Trình diễn: ghim "hôm nay" vào một ngày cố định để dữ liệu mẫu (tháng 11/2026) luôn hiện đúng như kịch bản.
+string? demoToday = builder.Configuration["DemoToday"];
+if (!string.IsNullOrWhiteSpace(demoToday))
+{
+    if (!DateOnly.TryParseExact(demoToday.Trim(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out DateOnly pinned))
+    {
+        Console.Error.WriteLine($"Không khởi động được chương trình: DemoToday = \"{demoToday}\" không đúng dạng yyyy-MM-dd.");
+        return 1;
+    }
+    clock = new FixedClock(pinned);
+    Console.WriteLine($"Đang ghim ngày hôm nay là {pinned:dd/MM/yyyy} (DemoToday trong appsettings.json).");
+}
 
 builder.Services.AddSingleton(config);
 builder.Services.AddSingleton<IClock>(clock);
@@ -80,6 +94,12 @@ builder.Services
         options.Cookie.HttpOnly = true;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
+        // Khách chưa đăng nhập mở địa chỉ gốc thì thấy trang giới thiệu; các trang khác vẫn chuyển tới trang đăng nhập.
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.Redirect(context.Request.Path == "/" ? "/gioi-thieu" : context.RedirectUri);
+            return Task.CompletedTask;
+        };
     });
 
 // Giữ nguyên chữ tiếng Việt trong HTML (mặc định ASP.NET mã hoá thành &#x...; khó đọc khi xem mã nguồn trang).
@@ -91,6 +111,10 @@ builder.Services.AddRazorPages(options =>
     // Mọi trang đều phải đăng nhập, trừ trang đăng nhập và trang báo lỗi.
     options.Conventions.AuthorizeFolder("/");
     options.Conventions.AllowAnonymousToPage("/frm000_dang_nhap");
+    options.Conventions.AllowAnonymousToPage("/frm011_gioi_thieu");
+    options.Conventions.AllowAnonymousToPage("/frm012_chinh_sach_bao_mat");
+    options.Conventions.AllowAnonymousToPage("/frm013_dieu_khoan");
+    options.Conventions.AllowAnonymousToPage("/frm014_lien_he");
     options.Conventions.AllowAnonymousToPage("/Error");
 }).AddMvcOptions(options =>
 {

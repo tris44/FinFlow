@@ -1,0 +1,45 @@
+@* Khung cho các trang công khai (chính sách, điều khoản, liên hệ): không cần đăng nhập, không có menu ứng dụng. *@
+<!DOCTYPE html>
+<html lang="vi" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+        (function () {
+            try {
+                var s = JSON.parse(localStorage.getItem('pf.ui') || '{}'), t = s.theme || 'light';
+                if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-bs-theme', t);
+            } catch (e) { }
+        })();
+    </script>
+    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" />
+    <title>@ViewData["Title"] · FinFlow</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/fonts.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="pf-public">
+    <header class="pf-pub-top">
+        <a class="pf-brand" href="/gioi-thieu">
+            <span class="pf-mark" aria-hidden="true"></span>
+            <span class="pf-brand-name">FinFlow</span>
+        </a>
+        <nav aria-label="Điều hướng">
+            <a href="/gioi-thieu">Giới thiệu</a>
+            <a class="btn btn-primary btn-sm" href="/dang-nhap">Đăng nhập</a>
+        </nav>
+    </header>
+    <main class="pf-doc">
+        @RenderBody()
+    </main>
+    <footer class="pf-pub-foot">
+        <span>© 2026 FinFlow</span>
+        <nav aria-label="Liên kết thêm">
+            <a href="/chinh-sach-bao-mat">Chính sách bảo mật</a>
+            <a href="/dieu-khoan">Điều khoản sử dụng</a>
+            <a href="/lien-he">Liên hệ</a>
+        </nav>
+    </footer>
+</body>
+</html>

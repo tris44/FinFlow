@@ -38,7 +38,7 @@
 @* ---------- 4 ô số liệu ---------- *@
 <div class="row g-3 mb-3">
     <div class="col-12 col-sm-6 col-xl-3">
-        <div class="pf-card pf-stat">
+        <div class="pf-card pf-stat pf-note-card">
             <div class="pf-stat-top">
                 <div>
                     <div class="pf-stat-label"><span class="term" title="Tiền trong mọi tài khoản cộng giá trị thị trường của các khoản đầu tư. Thẻ tín dụng đang nợ thì số dư âm, tự trừ đi.">Tài sản ròng</span></div>
@@ -156,49 +156,26 @@
             }
             else
             {
-                const double r = 65;
-                double circumference = 2 * Math.PI * r;
-                double gap = Model.Slices.Count > 1 ? 2 : 0;
-                double offset = 0;
                 decimal total = Model.Slices.Sum(s => s.Amount);
-                <div class="row g-4 align-items-center">
-                    <div class="col-12 col-md-5">
-                        <div class="pf-donut">
-                            <svg viewBox="0 0 160 160" role="img" aria-label="Biểu đồ tròn cơ cấu chi tiêu @monthLabel">
-                                <circle cx="80" cy="80" r="@r" fill="none" stroke="#eff4ff" stroke-width="18" />
-                                @foreach (DonutSlice slice in Model.Slices)
-                                {
-                                    double length = circumference * (double)(slice.Amount / total);
-                                    double drawn = Math.Max(0.5, length - gap);
-                                    <circle class="slice" cx="80" cy="80" r="@r" fill="none" stroke="@slice.Color" stroke-width="18"
-                                            stroke-dasharray="@drawn.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) @circumference.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
-                                            stroke-dashoffset="@((-offset).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))">
-                                        <title>@slice.Name: @Format.Money(slice.Amount) (@Format.Percent(slice.Amount / total))</title>
-                                    </circle>
-                                    offset += length;
-                                }
-                            </svg>
-                            <div class="pf-donut-center">
-                                <span class="pf-tx-sub">Tổng chi</span>
-                                <span class="money text-primary">@Format.Money(Model.Summary.TotalExpense)</span>
-                                <span class="pf-tx-sub">@monthLabel</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-12 col-md-7">
-                        <ul class="pf-legend">
-                            @foreach (DonutSlice slice in Model.Slices)
-                            {
-                                <li>
-                                    <span class="pf-swatch" style="background:@slice.Color"></span>
-                                    <span class="text-truncate">@slice.Name</span>
-                                    <span class="money">@Format.Money(slice.Amount)</span>
-                                    <span class="pct">@Format.Percent(slice.Amount / total)</span>
-                                </li>
-                            }
-                        </ul>
-                    </div>
+                string Pct(decimal part) => ((double)(part / total) * 100).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+                @* Tỷ trọng là các phần của một tổng: dùng một thanh xếp chồng và danh sách số liệu, so sánh dễ hơn biểu đồ tròn. *@
+                <div class="pf-share" role="img" aria-label="Thanh tỷ trọng chi tiêu @monthLabel, chi tiết ở danh sách bên dưới">
+                    @foreach (DonutSlice slice in Model.Slices)
+                    {
+                        <span style="width:@Pct(slice.Amount)%;background:@slice.Color" title="@slice.Name: @Format.Money(slice.Amount) (@Format.Percent(slice.Amount / total))"></span>
+                    }
                 </div>
+                <ul class="pf-legend mt-3">
+                    @foreach (DonutSlice slice in Model.Slices)
+                    {
+                        <li>
+                            <span class="pf-swatch" style="background:@slice.Color"></span>
+                            <span class="text-truncate">@slice.Name</span>
+                            <span class="money">@Format.Money(slice.Amount)</span>
+                            <span class="pct">@Format.Percent(slice.Amount / total)</span>
+                        </li>
+                    }
+                </ul>
             }
         </section>
     </div>

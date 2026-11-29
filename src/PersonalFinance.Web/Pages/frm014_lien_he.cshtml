@@ -1,0 +1,38 @@
+@page "/lien-he"
+@* Đổi thông tin liên hệ ở đây. Không có biểu mẫu gửi thư vì hệ thống không có máy chủ thư; dùng liên kết mailto. *@
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Liên hệ";
+    const string email = "tringuyen0104@gmail.com";
+    const string github = "https://github.com/tris44";
+}
+<h1>Liên hệ</h1>
+<p class="pf-doc-lead">Góp ý, báo lỗi hay câu hỏi về dữ liệu, bạn gửi qua một trong hai cách dưới đây.</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6">
+        <a class="pf-card pf-contact" href="mailto:@email?subject=G%C3%B3p%20%C3%BD%20FinFlow">
+            @Ui.Icon("inbox")
+            <span>
+                <strong>Email</strong>
+                <span class="d-block">@email</span>
+            </span>
+        </a>
+    </div>
+    <div class="col-12 col-md-6">
+        <a class="pf-card pf-contact" href="@github" rel="noopener">
+            @Ui.Icon("label")
+            <span>
+                <strong>GitHub</strong>
+                <span class="d-block">github.com/tris44</span>
+            </span>
+        </a>
+    </div>
+</div>
+
+<h2>Báo lỗi thế nào cho nhanh</h2>
+<ul>
+    <li>Bạn đang ở trang nào và bấm những gì trước khi lỗi xuất hiện</li>
+    <li>Thông báo lỗi hiện trên màn hình, nếu có</li>
+    <li>Ảnh chụp màn hình; nhớ che số tiền hoặc tên tài khoản nếu không muốn chia sẻ</li>
+</ul>

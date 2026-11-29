@@ -52,7 +52,8 @@
 </div>
 
 <div class="row g-3 align-items-start">
-    <div class="col-12 @(Model.App.CanModify ? "col-xl-8" : "") d-flex flex-column gap-3">
+    <div class="col-12">
+    @* Bảng tài sản nắm giữ có 5 cột số nên đặt rộng hết trang, không bị cắt cột Lãi/lỗ *@
         <section class="pf-card flush">
             <div class="pf-card-head">
                 <div>
@@ -111,6 +112,8 @@
                 </div>
             }
         </section>
+    </div>
+    <div class="col-12 @(Model.App.CanModify ? "col-xl-8" : "") d-flex flex-column gap-3">
 
         <section class="pf-card flush" id="lich-su-lenh">
             <div class="pf-card-head">
