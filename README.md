@@ -57,8 +57,8 @@
 **Cần:** Windows 10 trở lên, [.NET SDK 10](https://dotnet.microsoft.com/download) và SQL Server Express LocalDB (cài kèm Visual Studio; kiểm tra bằng `sqllocaldb info`).
 
 ```
-git clone https://github.com/tris44/finflow.git
-cd finflow
+git clone https://github.com/tris44/FinFlow.git
+cd FinFlow
 dotnet run --project src/PersonalFinance.Web
 ```
 
@@ -71,7 +71,7 @@ Mở **http://localhost:5000**. Lần chạy đầu, chương trình tự tạo 
 
 Không có SQL Server? Đặt `"UseInMemoryDemo": true` trong `src/PersonalFinance.Web/appsettings.json`: dữ liệu mẫu nằm trong bộ nhớ, tắt web là mất.
 
-Kịch bản demo khoảng 7 phút: [`docs/DEMO-SCRIPT.md`](docs/DEMO-SCRIPT.md).
+Muốn tự demo từng bước: xem [`docs/DEMO-SCRIPT.md`](docs/DEMO-SCRIPT.md).
 
 ## Kiến trúc
 
@@ -93,7 +93,7 @@ Quy tắc nghiệp vụ (ví dụ "không được chi quá số dư") nằm ở
 | `src/PersonalFinance.Services` | Use case, Observer cảnh báo ngân sách, Decorator ghi nhật ký, dự báo | Domain |
 | `src/PersonalFinance.Infrastructure` | Lưu trữ SQL Server, khởi tạo CSDL, cấu hình | Domain |
 | `src/PersonalFinance.Web` | Giao diện Razor Pages, composition root (`Composition/AppServices.cs`) | Domain, Services, Infrastructure |
-| `tests/PersonalFinance.Tests` | Unit test xUnit | Domain, Services, Infrastructure |
+| `tests/PersonalFinance.Tests` | Unit test và test tích hợp (xUnit) | Domain, Services, Infrastructure |
 | `tests/ui` | Kịch bản bấm thử giao diện (Playwright, Python) | chạy trên web đang mở |
 
 ### Mẫu thiết kế
@@ -120,7 +120,16 @@ dotnet test
 - nhật ký thao tác;
 - trường hợp biên.
 
-Danh sách ca kiểm thử: [`docs/TEST-CASES.md`](docs/TEST-CASES.md).
+**7 test tích hợp trên SQL Server LocalDB thật:** mỗi test tạo một CSDL riêng rồi xoá khi xong, kiểm tra:
+- tạo bảng và nạp dữ liệu mẫu đúng một lần;
+- lưu giao dịch qua service, huỷ toàn bộ khi lỗi giữa chừng (rollback);
+- ràng buộc CHECK và khoá ngoại chặn dữ liệu sai ngay cả khi bỏ qua tầng Domain;
+- chống SQL injection;
+- ghi nhật ký thao tác vào bảng.
+
+Máy không có LocalDB thì nhóm này tự bỏ qua. Chỉ chạy nhóm này: `dotnet test --filter Category=Integration`.
+
+Danh sách ca kiểm thử: [`docs/TEST-CASES.md`](docs/TEST-CASES.md). Ma trận truy vết từ chức năng đến trang, phương thức và test: [`docs/MA-TRAN-TRUY-VET.md`](docs/MA-TRAN-TRUY-VET.md).
 
 **41 bước bấm thử giao diện tự động** (Playwright) chạy trên trình duyệt thật, gồm:
 - báo lỗi tại ô nhập, cảnh báo ngân sách, chặn chi quá số dư;

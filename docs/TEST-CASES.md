@@ -1,6 +1,7 @@
 # Bảng ca kiểm thử chính
 
-Toàn bộ 170 ca kiểm thử (unit test, không cần CSDL) nằm trong `tests/PersonalFinance.Tests` và chạy bằng `dotnet test`.
+Toàn bộ 223 unit test (không cần CSDL) và 7 test tích hợp (chạy trên SQL Server LocalDB) nằm trong `tests/PersonalFinance.Tests`, chạy bằng `dotnet test`.
+Mỗi chức năng được lần theo đến test nào: xem [`MA-TRAN-TRUY-VET.md`](MA-TRAN-TRUY-VET.md).
 Bảng dưới chọn ra các ca tiêu biểu cho những phương thức xử lý chính, dùng làm minh chứng cho tiêu chí 18.
 
 | # | Phương thức được kiểm | Tình huống | Kết quả mong đợi | Tên test (file) |
@@ -23,12 +24,12 @@ Bảng dưới chọn ra các ca tiêu biểu cho những phương thức xử l
 | 16 | `PortfolioService.UseStrategy` | Đổi sang FIFO rồi bán | Lãi tính theo FIFO | `UseStrategy_ChangesHowNextSaleIsCosted` (PortfolioServiceTests) |
 | 17 | `ReportService.GetNetWorth` | Có tiền, nợ thẻ và cổ phiếu | Tài sản ròng = tiền + giá trị thị trường | `GetNetWorth_AddsCashAndInvestmentsAtMarketValue` (ReportServiceTests) |
 | 18 | `TransactionService` + `IUnitOfWork` | CSDL hỏng đúng lúc lưu (Unit of Work giả ném lỗi) | Báo `RepositoryException`, không ghi gì, không phát cảnh báo ngân sách | `AddExpense_WhenSavingFails_ReportsErrorAndSendsNoBudgetAlert` (TransactionServiceTests) |
-| 19 | `IRepository<T>` | 7 ca hợp đồng chung cho mọi loại kho (hiện chạy trên kho bộ nhớ; kho SQL Server dùng lại ở bộ integration test) | Kho giữ đúng hợp đồng thêm/sửa/xoá/tìm | `RepositoryContractTests` |
+| 19 | `IRepository<T>` | 7 ca hợp đồng chung cho mọi loại kho (chạy trên kho bộ nhớ) | Kho giữ đúng hợp đồng thêm/sửa/xoá/tìm | `RepositoryContractTests` |
+| 20 | `AccountFactory.Create` | Tạo theo từng loại, thiếu tên ngân hàng | Đúng lớp con; thiếu dữ liệu thì ném lỗi | `AccountFactory_CreatesClassMatchingKind` (FactoryTests) |
 | 21 | Mọi phương thức ghi của 6 Service | Vai trò Khách gọi thẳng Service (bỏ qua giao diện), 17 thao tác ghi | Mỗi thao tác ném `PermissionDeniedException`, dữ liệu không đổi | `Viewer_CallingAnyWriteOperation_IsDenied`, `Viewer_DeniedWrite_ChangesNothing` (PermissionTests) |
 | 22 | `UserSession.Require` | Chưa đăng nhập mà ghi dữ liệu | Bị chặn, báo cần đăng nhập | `NobodySignedIn_WriteIsDenied` (PermissionTests) |
 | 23 | `AuthService.Login` | Sai mật khẩu và sai tên đăng nhập | Cùng một thông báo (không lộ tên tồn tại), không đăng nhập | `Login_WrongPasswordAndUnknownUser_GiveTheSameMessage` (AuthTests) |
 | 24 | `Pbkdf2PasswordHasher` | Băm cùng mật khẩu hai lần; mã băm hỏng định dạng | Hai mã khác nhau (muối), không chứa mật khẩu gốc; mã hỏng trả về false thay vì lỗi | `Hash_NeverContainsThePassword_AndDiffersEachTime`, `Verify_MalformedStoredHash_ReturnsFalseInsteadOfCrashing` (AuthTests) |
-| 20 | `AccountFactory.Create` | Tạo theo từng loại, thiếu tên ngân hàng | Đúng lớp con; thiếu dữ liệu thì ném lỗi | `AccountFactory_CreatesClassMatchingKind` (FactoryTests) |
 | 25 | `BillService.Pay` | Trả hóa đơn 300.000 từ tài khoản 1.000.000 | Khoản chi 300.000, số dư 700.000, hóa đơn Đã thanh toán, có hóa đơn kỳ sau hạn +1 tháng | `Pay_RecordsExpense_UpdatesBalance_MarksPaid_AndCreatesNextPeriod` (BillServiceTests) |
 | 26 | `BillService.Pay` | Trả hóa đơn lớn hơn số dư | Bị từ chối; số dư, trạng thái, số hóa đơn giữ nguyên | `Pay_NotEnoughMoney_ChangesNothing` (BillServiceTests) |
 | 27 | `BillService.Pay` | Trả một hóa đơn hai lần | Lần 2 bị từ chối, tiền chỉ bị trừ một lần | `Pay_Twice_SecondTimeIsRejected_AndMoneyIsTakenOnce` (BillServiceTests) |
@@ -57,7 +58,7 @@ Kỳ sau: hằng tháng +1, hằng quý +3, hằng năm +12 tháng; 31/01 + 1 th
 | # | Tình huống | Kết quả mong đợi | Tên test (file) |
 |---|---|---|---|
 | B1 | Script SQL có dòng `GO`, khối chỉ chứa chú thích | Tách đúng thành các khối lệnh | `SplitBatches_SplitsOnGoLines_AndSkipsCommentOnlyBlocks` (DatabaseScriptTests) |
-| B2 | Script đi kèm solution | Đủ 9 bảng, dữ liệu mẫu ≥ 60 bản ghi, hóa đơn mẫu đủ 4 trạng thái | `SchemaAndSeedScripts_ShipWithTheSolution` (DatabaseScriptTests) |
+| B2 | Script đi kèm solution | Đủ 10 bảng, dữ liệu mẫu ≥ 60 bản ghi, hóa đơn mẫu đủ 4 trạng thái | `SchemaAndSeedScripts_ShipWithTheSolution` (DatabaseScriptTests) |
 | B3 | Mua tài sản khi CSDL hỏng lúc lưu | Báo `RepositoryException`, không ghi lệnh | `Buy_WhenSavingFails_ReportsError` (PortfolioServiceTests) |
 | B6 | Cộng 0,1 và 0,2 | Đúng bằng 0,3 nhờ kiểu `decimal` | `MoneyUsesDecimal_SoSmallAmountsAddUpExactly` (BusinessEdgeCaseTests) |
 | B7 | Xoá khoản thu khi tiền đã bị tiêu | Bị từ chối, dữ liệu giữ nguyên | `DeletingIncomeWhoseMoneyWasAlreadySpent_IsRejectedAndKeepsEverything` (BusinessEdgeCaseTests) |
@@ -94,4 +95,16 @@ dù có lỗi lập trình ở tầng trên, dữ liệu sai vẫn không vào �
 | `CK_Bills_PaidShape` | Hóa đơn "Đã thanh toán" mà thiếu ngày trả hoặc khoản chi; hóa đơn chưa trả mà lại có ngày trả |
 | `FK_Bills_PaymentTransaction` | Xoá khoản chi đang là khoản thanh toán của một hóa đơn |
 
-Bộ integration test chạy trên SQL Server thật (đa bảng, rollback, báo cáo, phân quyền) sẽ được bổ sung ở milestone N7.
+## Test tích hợp trên SQL Server LocalDB
+
+File `tests/PersonalFinance.Tests/Integration/SqlServerIntegrationTests.cs`. Mỗi test tạo một CSDL riêng tên `FinFlowTest_...`, chạy đúng các script trong `Database/` như lúc chương trình khởi động, rồi xoá CSDL khi xong. Máy không có LocalDB thì các test này báo "bỏ qua" (Skipped) thay vì báo lỗi. Chỉ chạy nhóm này: `dotnet test --filter Category=Integration`.
+
+| # | Tình huống | Kết quả mong đợi | Tên test |
+|---|---|---|---|
+| I1 | Khởi động lần đầu trên CSDL trống, rồi khởi động lại | Có đủ 10 bảng; 5 tài khoản, 9 hạng mục, 38 giao dịch, 2 người dùng, 6 hóa đơn; lần hai không tạo trùng | `FirstStart_CreatesTenTables_AndLoadsSampleDataOnce` |
+| I2 | Ghi khoản chi 150.000 qua `TransactionService` | Mở kết nối mới vẫn đọc được giao dịch và số dư mới 850.000 | `Expense_ThroughService_IsSavedWithNewBalance` |
+| I3 | Lỗi xảy ra giữa một Unit of Work đã chạy câu INSERT | Giao dịch CSDL bị huỷ, không còn dòng nào | `ErrorInsideUnitOfWork_RollsBackEveryWrite` |
+| I4 | Gửi thẳng câu `UPDATE` đặt số dư âm, bỏ qua lớp `Account` | `CK_Accounts_Balance` chặn (lỗi 547), số dư giữ nguyên | `CheckConstraint_BlocksNegativeBalance_EvenWhenDomainIsBypassed` |
+| I5 | Xoá tài khoản còn giao dịch ngay ở kho dữ liệu | `FK_Transactions_Account` chặn (lỗi 547), tài khoản còn nguyên | `ForeignKey_BlocksDeletingAccountThatStillHasTransactions` |
+| I6 | Ghi chú chứa `x'); DROP TABLE dbo.Transactions; --` | Bảng vẫn còn, ghi chú lưu đúng từng ký tự | `SqlInjectionText_IsStoredAsPlainText` |
+| I7 | Thêm tài khoản qua kho đã bọc `AuditingRepository` | Bảng `AuditLogs` có đúng 1 dòng: thao tác Thêm, đúng mã, người dùng `owner` | `AuditingDecorator_WritesRowsIntoAuditLogsTable` |

@@ -1,4 +1,4 @@
-# Kịch bản demo bản web (khoảng 7 phút)
+# Kịch bản demo bản web
 
 **Chuẩn bị**
 
