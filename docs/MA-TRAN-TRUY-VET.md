@@ -4,7 +4,7 @@ Mỗi chức năng lá trong sơ đồ phân cấp chức năng (BFD) được l
 
 - **Unit test**: `tests/PersonalFinance.Tests`, chạy bằng `dotnet test`. Tên trong bảng là tên phương thức test, kèm tên lớp test trong ngoặc.
 - **Tích hợp**: `tests/PersonalFinance.Tests/Integration`, chạy trên SQL Server LocalDB thật.
-- **Giao diện**: các bước bấm thử tự động trong `tests/ui/kiem_thu_web_dot1.py` và `kiem_thu_web_dot2.py`, ghi theo tên bước.
+- **Giao diện**: các bước bấm thử tự động (Playwright cho .NET) trong `tests/PersonalFinance.UiTests`, ghi theo tên bước.
 
 ## F1.1. Quản trị hệ thống
 
@@ -12,8 +12,10 @@ Mỗi chức năng lá trong sơ đồ phân cấp chức năng (BFD) được l
 |---|---|---|---|---|---|
 | F1.1.1 | Đăng nhập | `frm000_dang_nhap` | `AuthService.Login`, `Pbkdf2PasswordHasher.Verify` | `Login_WithCorrectPassword_SignsIn`, `Login_WrongPasswordAndUnknownUser_GiveTheSameMessage`, `Hash_NeverContainsThePassword_AndDiffersEachTime` (AuthTests) | Giao diện: "sai mật khẩu báo lỗi", "ghi nhớ đăng nhập: cookie có hạn" |
 | F1.1.2 | Đăng xuất | `_Layout` (nút đăng xuất) | `AuthService.Logout` | `Logout_ClearsTheSession` (AuthTests) | |
-| F1.1.3 | Phân quyền chủ sở hữu, chỉ xem | mọi trang | `UserSession.Require`, `Permission` | `Viewer_CallingAnyWriteOperation_IsDenied`, `Viewer_DeniedWrite_ChangesNothing`, `NobodySignedIn_WriteIsDenied`, `PermissionMatrix_OwnerHasAll_ViewerOnlyViews` (PermissionTests) | Giao diện: "người xem không thấy biểu mẫu", "POST giả của người xem bị chặn", "khách: không có biểu mẫu ghi ở 3 trang mới" |
-| F1.1.4 | Xem nhật ký thao tác | `frm010_bc_nhat_ky` | `AuditingRepository<T>` (ghi), `AuditService.GetRecent` (xem) | `Add_SavesToInnerRepository_AndWritesOneEntry`, `Remove_DescribesItemBeforeItIsGone`, `AuditService_ViewerIsDenied_OwnerSeesNewestFirst` (AuditingRepositoryTests) | Tích hợp: `AuditingDecorator_WritesRowsIntoAuditLogsTable`. Giao diện: "nhật ký: chủ sở hữu thấy các thao tác vừa làm", "khách: gõ thẳng /nhat-ky bị chặn ở Service" |
+| F1.1.3 | Phân quyền 3 vai trò: chủ sổ, thành viên, người xem | mọi trang | `UserSession.Require`, `User.Has`, `Permission` | `Viewer_CallingAnyWriteOperation_IsDenied`, `Viewer_DeniedWrite_ChangesNothing`, `NobodySignedIn_WriteIsDenied` (PermissionTests), `PermissionMatrix_ThreeRoles`, `Member_And_Viewer_CannotManageMembers` (MemberTests) | Giao diện: "người xem không thấy biểu mẫu", "POST giả của người xem bị chặn", "vai trò Thành viên: ghi được, không thấy Nhật ký và Thành viên", "vai trò Thành viên: POST giả thêm chủ sổ bị chặn ở Service" |
+| F1.1.4 | Xem nhật ký thao tác | `frm010_bc_nhat_ky` | `AuditingRepository<T>` (ghi), `AuditService.GetRecent` (xem) | `Add_SavesToInnerRepository_AndWritesOneEntry`, `Remove_DescribesItemBeforeItIsGone`, `AuditService_ViewerIsDenied_OwnerSeesNewestFirst` (AuditingRepositoryTests) | Tích hợp: `AuditingDecorator_WritesRowsIntoAuditLogsTable`. Giao diện: "nhật ký: chủ sổ thấy các thao tác vừa làm", "người xem: gõ thẳng /nhat-ky bị chặn ở Service" |
+| F1.1.5 | Quản lý thành viên (chủ sổ) | `frm016_ht_thanh_vien` | `MemberService.Add`, `ChangeRole`, `ResetPassword`, `Remove` | `Owner_AddsMember_WhoCanThenLogIn_AndIsLogged`, `Owner_CannotChangeOwnRole_OrRemoveSelf`, `Household_AlwaysKeepsAnOwner_OwnersCanHandOverToEachOther`, `ResetPassword_OldPasswordStopsWorking`, `Remove_Member_CannotLogInAnymore` (MemberTests) | Tích hợp: `BalanceAdjustment_And_Goal_And_MemberRole_PassDatabaseConstraints`. Giao diện: "thành viên: mật khẩu yếu bị từ chối", "thành viên: thêm với vai trò Thành viên", "thành viên: đổi vai trò sang Người xem" |
+| F1.1.6 | Đổi mật khẩu, tên hiển thị | `frm017_ht_ho_so` | `AuthService.ChangePassword`, `UpdateDisplayName`; `PasswordPolicy` | `ChangePassword_RequiresCurrentPassword_AndANewOne`, `Add_WeakPassword_IsRejected` (MemberTests) | Giao diện: "hồ sơ: sai mật khẩu hiện tại bị từ chối", "hồ sơ: đổi mật khẩu rồi đăng nhập bằng mật khẩu mới" |
 
 ## F1.2. Quản lý danh mục
 
@@ -28,7 +30,7 @@ Mỗi chức năng lá trong sơ đồ phân cấp chức năng (BFD) được l
 
 | Mã | Chức năng | Trang | Phương thức xử lý | Unit test | Tích hợp / giao diện |
 |---|---|---|---|---|---|
-| F1.3.1 | Ghi khoản thu, khoản chi | `frm004_nv_giao_dich` | `TransactionService.AddIncome`, `AddExpense` | `AddExpense_UpdatesBalanceAndStoresTransaction`, `AddExpense_WhenInsufficient_ThrowsAndStoresNothing`, `AddExpense_DatedTomorrow_ThrowsAndStoresNothing` (TransactionServiceTests) | Tích hợp: `Expense_ThroughService_IsSavedWithNewBalance`, `SqlInjectionText_IsStoredAsPlainText`. Giao diện: "báo lỗi từng ô, tiếng Việt", "ghi chi thành công", "chặn chi quá số dư" |
+| F1.3.1 | Ghi khoản thu, khoản chi | `frm004_nv_giao_dich`, hộp Thêm ghi chép ở mọi trang | `TransactionService.AddIncome`, `AddExpense` | `AddExpense_UpdatesBalanceAndStoresTransaction`, `AddExpense_WhenInsufficient_ThrowsAndStoresNothing`, `AddExpense_DatedTomorrow_ThrowsAndStoresNothing` (TransactionServiceTests) | Tích hợp: `Expense_ThroughService_IsSavedWithNewBalance`, `SqlInjectionText_IsStoredAsPlainText`. Giao diện: "báo lỗi từng ô, tiếng Việt", "ghi chi thành công", "chặn chi quá số dư" |
 | F1.3.2 | Chuyển khoản | `frm004_nv_giao_dich` | `TransactionService.AddTransfer` | `AddTransfer_MovesMoneyBetweenAccounts` (TransactionServiceTests), `Transfer_Apply_WhenSourceInsufficient_ChangesNeitherAccount` (TransactionTests) | Giao diện: "chuyển khoản ẩn ô hạng mục", "chuyển cùng tài khoản bị chặn" |
 | F1.3.3 | Xoá giao dịch | `frm004_nv_giao_dich` | `TransactionService.Delete` | `Delete_RevertsBalanceAndRemovesTransaction` (TransactionServiceTests), `DeletingIncomeWhoseMoneyWasAlreadySpent_IsRejectedAndKeepsEverything` (BusinessEdgeCaseTests) | Tích hợp: `ErrorInsideUnitOfWork_RollsBackEveryWrite`. Giao diện: "xoá xong vẫn ở trang 2" |
 | F1.3.4 | Tìm kiếm, lọc giao dịch | `frm004_nv_giao_dich` | `TransactionService.Search`, `TransactionFilter` | `CombinedCriteria_MustAllMatch`, `Keyword_AlsoMatchesCategoryName`, `FromAfterTo_IsRejected` (TransactionSearchTests) | Giao diện: "lọc từ khoá 'chợ'", "phân trang trang 2" |
@@ -37,6 +39,8 @@ Mỗi chức năng lá trong sơ đồ phân cấp chức năng (BFD) được l
 | F1.3.7 | Lập, xoá hóa đơn định kỳ | `frm009_nv_hoa_don` | `BillService.Create`, `Delete` | `InvalidBill_IsRejected` (BillStateTests), `Delete_PaidBill_IsRejected` (BillServiceTests) | Giao diện: "hóa đơn: thêm thiếu dữ liệu báo lỗi", "hóa đơn: thêm mới" |
 | F1.3.8 | Thanh toán hóa đơn | `frm009_nv_hoa_don` | `BillService.Pay`, `BillState` (mẫu State) | `Pay_RecordsExpense_UpdatesBalance_MarksPaid_AndCreatesNextPeriod`, `Pay_Twice_SecondTimeIsRejected_AndMoneyIsTakenOnce`, `Pay_DatabaseFailsMidway_NothingIsSaved` (BillServiceTests) | Giao diện: "hóa đơn: trả hóa đơn quá hạn", "hóa đơn: bớt một hóa đơn quá hạn, chuông giảm 1" |
 | F1.3.9 | Hủy hóa đơn | `frm009_nv_hoa_don` | `BillService.Cancel` | `Pending_Cancel_BecomesCancelled`, `Paid_Cancel_IsRejected` (BillStateTests) | Giao diện: "hóa đơn: hủy" |
+| F1.3.10 | Điều chỉnh số dư | hộp Thêm ghi chép (`_QuickAdd`, xử lý ở `frm004_nv_giao_dich`) | `TransactionService.AdjustBalance`, `BalanceAdjustment` | `ActualHigher_RecordsAdjustUp_ForTheDifference`, `ActualLower_RecordsAdjustDown`, `SameBalance_IsRejected_AndNothingStored`, `Adjustment_IsNotCountedAsIncomeOrExpense_InMonthlyReport`, `DeletingAdjustment_RestoresBalance` (BalanceAdjustmentTests) | Tích hợp: `BalanceAdjustment_And_Goal_And_MemberRole_PassDatabaseConstraints`. Giao diện: "điều chỉnh số dư: ghi phần chênh lệch", "điều chỉnh số dư: số đã khớp thì báo lỗi" |
+| F1.3.11 | Lập mục tiêu tiết kiệm, góp, rút | `frm015_nv_muc_tieu` | `GoalService.Create`, `Update`, `Contribute`, `Withdraw`, `Delete`; `SavingsGoal` | `MonthlyNeeded_SplitsRemainingOverMonthsLeft_IncludingThisMonth`, `Withdraw_MoreThanSaved_IsRejected_AndKeepsAmount`, `PastDeadline_NotReached_IsOverdue`, `GoalService_ContributeAndWithdraw_AreSaved`, `GoalService_Viewer_CannotChangeGoals` (SavingsGoalTests) | Giao diện: "mục tiêu: tạo mới, có số tiền cần để dành mỗi tháng", "mục tiêu: góp thêm, tiến độ 16,7%", "mục tiêu: rút quá số đã góp bị chặn" |
 
 ## F1.4. Quản lý đầu tư
 
@@ -51,7 +55,7 @@ Mỗi chức năng lá trong sơ đồ phân cấp chức năng (BFD) được l
 
 | Mã | Chức năng | Trang | Phương thức xử lý | Unit test | Tích hợp / giao diện |
 |---|---|---|---|---|---|
-| F1.5.1 | Xem tổng quan tài chính | `frm001_tong_quan` | `ReportService.GetNetWorth`, `GetMonthlySummary`; `BudgetService.GetSummaries` | `GetNetWorth_AddsCashAndInvestmentsAtMarketValue` (ReportServiceTests), `BudgetService_GetSummaries_ReportsSpentRemainingAndStatus` (ManagementServiceTests) | Giao diện: "vào tổng quan", "đổi tháng 10" |
+| F1.5.1 | Xem tổng quan tài chính | `frm001_tong_quan` | `ReportService.GetNetWorth`, `GetMonthlySummary` (tháng này và tháng trước); `BudgetService.GetSummaries`; `GoalService.GetAll` | `GetNetWorth_AddsCashAndInvestmentsAtMarketValue` (ReportServiceTests), `BudgetService_GetSummaries_ReportsSpentRemainingAndStatus` (ManagementServiceTests) | Giao diện: "vào tổng quan, chào theo tên", "đổi tháng 10", "tổng quan: biểu đồ chi tiêu cộng dồn và tài khoản theo loại" |
 | F1.5.2 | Lập báo cáo thu chi tháng | `frm008_bc_bao_cao` | `ReportService.GetMonthlySummary` | `GetMonthlySummary_TotalsIncomeAndExpenseOfThatMonthOnly`, `GetMonthlySummary_EmptyMonth_ReturnsZeros` (ReportServiceTests) | |
 | F1.5.3 | Lập báo cáo tài sản ròng | `frm008_bc_bao_cao` | `ReportService.GetNetWorth` | `GetNetWorth_AddsCashAndInvestmentsAtMarketValue` (ReportServiceTests) | |
 | F1.5.4 | Xem lãi/lỗ đầu tư | `frm006_nv_dau_tu`, `frm008_bc_bao_cao` | `PortfolioService.GetPortfolio` | `Portfolio_SumsHoldingsAndComputesAllocation`, `Sell_AtLowerPrice_ReturnsLoss` (InvestmentTests) | |
@@ -66,6 +70,7 @@ Mỗi chức năng lá trong sơ đồ phân cấp chức năng (BFD) được l
 | Dữ liệu không dở dang khi lỗi giữa chừng | Unit of Work: giao dịch CSDL bọc các thao tác nhiều bảng | `AddExpense_WhenSavingFails_ReportsErrorAndSendsNoBudgetAlert`, `Pay_DatabaseFailsMidway_NothingIsSaved`; tích hợp `ErrorInsideUnitOfWork_RollsBackEveryWrite` |
 | Chống SQL injection | Mọi câu lệnh truyền dữ liệu qua tham số | Tích hợp `SqlInjectionText_IsStoredAsPlainText` |
 | Ràng buộc dữ liệu ở cả CSDL | CHECK, khoá ngoại, UNIQUE trong `Database/01_schema.sql` | Tích hợp `CheckConstraint_BlocksNegativeBalance_EvenWhenDomainIsBypassed`, `ForeignKey_BlocksDeletingAccountThatStillHasTransactions` |
-| Máy mới chạy là dùng được | Tự tạo CSDL, bảng và dữ liệu mẫu lần đầu; chạy lại không nạp trùng | Tích hợp `FirstStart_CreatesTenTables_AndLoadsSampleDataOnce` |
+| Máy mới chạy là dùng được | Tự tạo CSDL, bảng và dữ liệu mẫu lần đầu; chạy lại không nạp trùng; CSDL bản cũ tự được nâng cấp | Tích hợp `FirstStart_CreatesElevenTables_AndLoadsSampleDataOnce` |
+| Không lộ số tiền khi cho người khác xem màn hình | Nút con mắt làm mờ mọi số tiền, nhớ ở trình duyệt | Giao diện: "ẩn số tiền: bật, giữ sau khi tải lại, tắt được" |
 | Mật khẩu không lưu dạng gốc | PBKDF2-SHA256 có muối | `Hash_NeverContainsThePassword_AndDiffersEachTime` (AuthTests) |
 | Tiền tính chính xác | Kiểu `decimal` | `MoneyUsesDecimal_SoSmallAmountsAddUpExactly` (BusinessEdgeCaseTests) |

@@ -27,6 +27,13 @@ var hasher = new Pbkdf2PasswordHasher();
 try
 {
     config = AppConfigLoader.Load(builder.Environment.ContentRootPath);
+
+    // Cho phép bật dữ liệu mẫu mà không sửa appsettings.json, VD: dotnet run -- --UseInMemoryDemo=true
+    // (biến môi trường UseInMemoryDemo=true cũng được; kiểm thử giao diện dùng cách này).
+    if (builder.Configuration.GetValue<bool?>("UseInMemoryDemo") is bool demo)
+    {
+        config = config with { UseInMemoryDemo = demo };
+    }
     if (config.UseInMemoryDemo)
     {
         // Chạy thử: một bộ kho trong bộ nhớ dùng chung cho mọi lượt yêu cầu, nạp sẵn dữ liệu mẫu.
@@ -59,7 +66,7 @@ if (!string.IsNullOrWhiteSpace(demoToday))
         return 1;
     }
     clock = new FixedClock(pinned);
-    Console.WriteLine($"Đang ghim ngày hôm nay là {pinned:dd/MM/yyyy} (DemoToday trong appsettings.json).");
+    Console.WriteLine($"Đang ghim ngày hôm nay là {pinned:dd/MM/yyyy} (cấu hình DemoToday).");
 }
 
 builder.Services.AddSingleton(config);
@@ -136,6 +143,27 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseStaticFiles();
+
+if (sharedStore is not null)
+{
+    // Dữ liệu mẫu trong bộ nhớ là một bộ kho dùng chung, không an toàn khi nhiều người ghi cùng lúc.
+    // Cho các lượt yêu cầu (trừ file tĩnh ở trên) đi qua lần lượt từng lượt một; mỗi lượt chỉ vài mili giây
+    // nên nhiều người dùng cùng lúc vẫn thấy mượt. Chế độ SQL Server không cần vì CSDL tự xử lý đồng thời.
+    var oneAtATime = new SemaphoreSlim(1, 1);
+    app.Use(async (context, next) =>
+    {
+        await oneAtATime.WaitAsync(context.RequestAborted);
+        try
+        {
+            await next(context);
+        }
+        finally
+        {
+            oneAtATime.Release();
+        }
+    });
+}
+
 app.UseRouting();
 app.UseAuthentication();
 app.UseMiddleware<SessionLoader>();

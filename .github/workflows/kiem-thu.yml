@@ -1,0 +1,35 @@
+name: Kiểm thử
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  don-vi:
+    name: Kiểm thử đơn vị
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build
+        run: dotnet build PersonalFinance.slnx -c Release
+      - name: Chạy kiểm thử đơn vị (test tích hợp LocalDB tự bỏ qua trên Linux)
+        run: dotnet test tests/PersonalFinance.Tests -c Release --no-build --logger "console;verbosity=normal"
+
+  giao-dien:
+    name: Kiểm thử giao diện (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build
+        run: dotnet build PersonalFinance.slnx -c Release
+      - name: Bấm thử giao diện trên Chrome có sẵn của máy chạy
+        run: dotnet test tests/PersonalFinance.UiTests -c Release --no-build --logger "console;verbosity=detailed"
+        env:
+          FINFLOW_UI: '1'

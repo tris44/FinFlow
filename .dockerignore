@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+publish/
+_harness/
+.git/
+.vs/
+*.mp4
+*.pptx
+*.pdf
