@@ -1,8 +1,11 @@
 @page "/gioi-thieu"
 @* Trang giới thiệu ứng dụng cho người chưa đăng nhập (không cần tài khoản).
    Chỉ có nội dung tĩnh: không gọi dịch vụ nào, không đọc dữ liệu. Ảnh chụp màn hình nằm trong wwwroot/img/gioi-thieu. *@
+@inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersion
 @{
     Layout = null;
+    // Gắn mã phiên bản (?v=...) vào đường dẫn ảnh: ảnh đổi thì trình duyệt tải lại, không dùng bản cũ đã lưu.
+    Func<string, string> Img = path => FileVersion.AddFileVersionToPath(HttpContext.Request.PathBase, path);
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -127,15 +130,15 @@
         </div>
       </div>
       <div class="note-window">
-        <picture><source media="(max-width: 899px)" srcset="/img/gioi-thieu/dien-thoai-0.webp"><img src="/img/gioi-thieu/may-tinh-0.webp" alt="Trang Tổng quan: tài sản ròng, chi tiêu tháng, tài khoản, hóa đơn sắp đến hạn"></picture>
-        <picture><source media="(max-width: 899px)" srcset="/img/gioi-thieu/dien-thoai-1.webp"><img src="/img/gioi-thieu/may-tinh-1.webp" alt="Trang Thu chi: danh sách giao dịch có bộ lọc"></picture>
-        <picture><source media="(max-width: 899px)" srcset="/img/gioi-thieu/dien-thoai-2.webp"><img src="/img/gioi-thieu/may-tinh-2.webp" alt="Nhập sao kê: xem trước từng dòng, hạng mục tự xếp theo quy tắc"></picture>
-        <picture><source media="(max-width: 899px)" srcset="/img/gioi-thieu/dien-thoai-3.webp"><img src="/img/gioi-thieu/may-tinh-3.webp" alt="Trang Ngân sách: thanh tiến độ và cảnh báo vượt hạn mức"></picture>
-        <picture><source media="(max-width: 899px)" srcset="/img/gioi-thieu/dien-thoai-4.webp"><img src="/img/gioi-thieu/may-tinh-4.webp" alt="Trang Hóa đơn: hóa đơn định kỳ và dự báo số dư"></picture>
-        <picture><source media="(max-width: 899px)" srcset="/img/gioi-thieu/dien-thoai-5.webp"><img src="/img/gioi-thieu/may-tinh-5.webp" alt="Trang Mục tiêu tiết kiệm: tiến độ từng mục tiêu"></picture>
-        <picture><source media="(max-width: 899px)" srcset="/img/gioi-thieu/dien-thoai-6.webp"><img src="/img/gioi-thieu/may-tinh-6.webp" alt="Trang Thành viên: bảng quyền ba vai trò"></picture>
-        <picture><source media="(max-width: 899px)" srcset="/img/gioi-thieu/dien-thoai-7.webp"><img src="/img/gioi-thieu/may-tinh-7.webp" alt="Trang Đầu tư: tài sản nắm giữ và lãi lỗ"></picture>
-        <picture><source media="(max-width: 899px)" srcset="/img/gioi-thieu/dien-thoai-8.webp"><img src="/img/gioi-thieu/may-tinh-8.webp" alt="Trang Báo cáo: thu chi sáu tháng và quỹ dự phòng"></picture>
+        <picture><source media="(max-width: 899px)" srcset="@Img("/img/gioi-thieu/dien-thoai-0.webp")"><img src="@Img("/img/gioi-thieu/may-tinh-0.webp")" alt="Trang Tổng quan: tài sản ròng, chi tiêu tháng, tài khoản, hóa đơn sắp đến hạn"></picture>
+        <picture><source media="(max-width: 899px)" srcset="@Img("/img/gioi-thieu/dien-thoai-1.webp")"><img src="@Img("/img/gioi-thieu/may-tinh-1.webp")" alt="Trang Thu chi: danh sách giao dịch có bộ lọc"></picture>
+        <picture><source media="(max-width: 899px)" srcset="@Img("/img/gioi-thieu/dien-thoai-2.webp")"><img src="@Img("/img/gioi-thieu/may-tinh-2.webp")" alt="Nhập sao kê: xem trước từng dòng, hạng mục tự xếp theo quy tắc"></picture>
+        <picture><source media="(max-width: 899px)" srcset="@Img("/img/gioi-thieu/dien-thoai-3.webp")"><img src="@Img("/img/gioi-thieu/may-tinh-3.webp")" alt="Trang Ngân sách: thanh tiến độ và cảnh báo vượt hạn mức"></picture>
+        <picture><source media="(max-width: 899px)" srcset="@Img("/img/gioi-thieu/dien-thoai-4.webp")"><img src="@Img("/img/gioi-thieu/may-tinh-4.webp")" alt="Trang Hóa đơn: hóa đơn định kỳ và dự báo số dư"></picture>
+        <picture><source media="(max-width: 899px)" srcset="@Img("/img/gioi-thieu/dien-thoai-5.webp")"><img src="@Img("/img/gioi-thieu/may-tinh-5.webp")" alt="Trang Mục tiêu tiết kiệm: tiến độ từng mục tiêu"></picture>
+        <picture><source media="(max-width: 899px)" srcset="@Img("/img/gioi-thieu/dien-thoai-6.webp")"><img src="@Img("/img/gioi-thieu/may-tinh-6.webp")" alt="Trang Thành viên: bảng quyền ba vai trò"></picture>
+        <picture><source media="(max-width: 899px)" srcset="@Img("/img/gioi-thieu/dien-thoai-7.webp")"><img src="@Img("/img/gioi-thieu/may-tinh-7.webp")" alt="Trang Đầu tư: tài sản nắm giữ và lãi lỗ"></picture>
+        <picture><source media="(max-width: 899px)" srcset="@Img("/img/gioi-thieu/dien-thoai-8.webp")"><img src="@Img("/img/gioi-thieu/may-tinh-8.webp")" alt="Trang Báo cáo: thu chi sáu tháng và quỹ dự phòng"></picture>
       </div>
       <div class="note-micro" aria-hidden="true">TIÊU ĐỒNG NÀO BIẾT ĐỒNG ĐÓ · FINFLOW · TIÊU ĐỒNG NÀO BIẾT ĐỒNG ĐÓ · FINFLOW · TIÊU ĐỒNG NÀO BIẾT ĐỒNG ĐÓ · FINFLOW · TIÊU ĐỒNG NÀO BIẾT ĐỒNG ĐÓ · FINFLOW</div>
     </figure>

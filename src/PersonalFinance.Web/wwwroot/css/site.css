@@ -201,7 +201,7 @@ a:hover { text-decoration: underline; }
     transition: width .25s var(--pf-ease), transform .25s var(--pf-ease), box-shadow .25s var(--pf-ease);
   }
   .pf-sidebar .offcanvas-header { display: none; }
-  .pf-sidebar .offcanvas-body { height: 100%; overflow: visible; }
+  .pf-sidebar .offcanvas-body { height: auto; min-height: 100%; overflow: visible; }
   .pf-main { margin-left: var(--pf-sidebar-w); transition: margin-left .25s var(--pf-ease); }
 }
 
