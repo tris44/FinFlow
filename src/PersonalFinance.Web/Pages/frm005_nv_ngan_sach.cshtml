@@ -10,11 +10,7 @@
     int warning = Model.Budgets.Count(b => b.Status == BudgetStatus.Warning);
 }
 <div class="pf-page-head">
-    <div>
-        <p class="pf-subtitle">Đặt hạn mức chi cho từng hạng mục. Khi ghi một khoản chi làm hạng mục chạm
-            <span class="term" title="Ngưỡng cảnh báo trong cấu hình (BudgetWarningThreshold), mặc định 80% hạn mức.">ngưỡng cảnh báo</span>
-            hoặc vượt hạn mức, hệ thống báo ngay.</p>
-    </div>
+    <div></div>
     <form method="get" class="pf-input-icon">
         @Ui.Icon("calendar_month", "ic-sm")
         <select name="thang" class="form-select form-select-sm" style="min-width:11rem" aria-label="Chọn tháng" onchange="this.form.submit()">
@@ -59,7 +55,6 @@
             <div class="pf-card-head">
                 <div>
                     <h2 class="pf-card-title">Tiến độ từng hạng mục</h2>
-                    <p class="pf-card-sub">Xanh: trong hạn mức · Vàng: sắp chạm · Đỏ: đã vượt</p>
                 </div>
             </div>
             @if (Model.Budgets.Count == 0)

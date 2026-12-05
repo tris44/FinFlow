@@ -308,7 +308,7 @@ a:hover { text-decoration: underline; }
 .pf-bell .count { position: absolute; top: 3px; right: 3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--pf-bad); color: #fff; font-size: .65rem; font-weight: 600; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--pf-top-bg); }
 [data-bs-theme="dark"] .pf-bell .count { background: #d93a33; }
 .pf-theme-btn .ic-light { display: none; }
-[data-bs-theme="dark"] .pf-theme-btn .ic-light { display: block; }
+[data-bs-theme="dark"] .pf-theme-btn .ic-light { display: inline-block; }
 [data-bs-theme="dark"] .pf-theme-btn .ic-dark { display: none; }
 
 .pf-content { padding: .5rem 1.75rem 2.5rem; max-width: 1440px; }
@@ -699,7 +699,8 @@ input[type=number] { -moz-appearance: textfield; }
 .pf-role.viewer { background: var(--pf-surface-mid); color: var(--pf-text-2); }
 
 /* Ẩn số tiền: làm mờ mọi con số tiền, bấm con mắt trên thanh trên để bật/tắt (nhớ ở trình duyệt) */
-[data-hide-money] :is(.money, .pf-stat-value, .pf-hide-amount) { filter: blur(.42em); user-select: none; transition: filter .2s; }
+/* Con mắt cạnh số dư: chỉ che số dư (tài sản ròng, số dư tài khoản, giá trị đầu tư), thu chi vẫn hiện. */
+[data-hide-money] .pf-bal { filter: blur(7px); user-select: none; transition: filter .2s; }
 .pf-eye .ic-off { display: none; }
 [data-hide-money] .pf-eye .ic-on { display: none; }
 [data-hide-money] .pf-eye .ic-off { display: block; }
@@ -884,3 +885,16 @@ td[data-edit].d-flex { display: table-cell !important; }
 .pf-day-list { list-style: none; margin: 0; padding: 0 1.25rem .75rem; }
 .pf-day-list li { display: flex; align-items: center; gap: .75rem; padding: .7rem 0; border-top: 1px solid var(--pf-line); font-size: .875rem; }
 .pf-day-list li:first-child { border-top: 0; }
+
+/* Con mắt nhỏ cạnh nhãn số dư */
+.pf-stat-label .pf-eye, .pf-pill .pf-eye, .pf-card-title .pf-eye { width: 26px; height: 26px; min-width: 26px; padding: 0; color: inherit; opacity: .75; }
+.pf-stat-label .pf-eye:hover, .pf-pill .pf-eye:hover { opacity: 1; }
+.pf-stat-label .pf-eye .ic, .pf-pill .pf-eye .ic { width: 16px; height: 16px; }
+
+/* Hộp Tùy chỉnh Tổng quan: tên khối bên trái, công tắc bên phải */
+.pf-switch-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.pf-switch-list li.form-switch { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem .9rem; border: 1px solid var(--pf-line); border-radius: 12px; background: var(--pf-surface-low); }
+.pf-switch-list label { display: flex; flex-direction: column; cursor: pointer; }
+.pf-switch-list label span { font-weight: 500; }
+.pf-switch-list label small { color: var(--pf-text-2); font-size: .8rem; }
+.pf-switch-list .form-check-input { float: none; margin: 0; width: 2.5em; height: 1.35em; flex: none; cursor: pointer; }

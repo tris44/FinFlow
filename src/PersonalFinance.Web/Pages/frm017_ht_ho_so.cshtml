@@ -13,11 +13,6 @@
         _ => "Bạn chỉ xem được số liệu; các nút thêm, sửa, xoá được ẩn đi.",
     };
 }
-<div class="pf-page-head">
-    <div>
-        <p class="pf-subtitle">Tên hiển thị trong lời chào và danh sách thành viên; đổi mật khẩu đăng nhập</p>
-    </div>
-</div>
 <partial name="_Flash" />
 
 <div class="row g-3 align-items-start">
@@ -46,7 +41,7 @@
             <div class="pf-card-head">
                 <div>
                     <h2 class="pf-card-title">Đổi mật khẩu</h2>
-                    <p class="pf-card-sub">Mật khẩu được băm (PBKDF2) trước khi lưu, không ai đọc được bản gốc</p>
+                    <p class="pf-card-sub">Ít nhất 8 ký tự, có cả chữ và số</p>
                 </div>
                 <span class="pf-icon-box" style="width:34px;height:34px">@Ui.Icon("key")</span>
             </div>

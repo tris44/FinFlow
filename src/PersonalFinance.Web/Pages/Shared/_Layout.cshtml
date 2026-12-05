@@ -136,6 +136,7 @@ else
                         {
                             <li><a class="dropdown-item" href="@Url.Page("/frm016_ht_thanh_vien")">@Ui.Icon("group", "ic-sm") Thành viên trong sổ</a></li>
                         }
+                        <li><button type="button" class="dropdown-item pf-theme-btn" data-theme-toggle>@Ui.Icon("dark_mode", "ic-sm ic-dark")@Ui.Icon("light_mode", "ic-sm ic-light")<span class="ic-dark">Chế độ tối</span><span class="ic-light">Chế độ sáng</span></button></li>
                         <li><button type="button" class="dropdown-item" data-bs-toggle="offcanvas" data-bs-target="#pf-settings">@Ui.Icon("palette", "ic-sm") Tùy chỉnh giao diện</button></li>
                         <li><hr class="dropdown-divider" /></li>
                         <li>
@@ -163,8 +164,6 @@ else
                     <input type="search" name="Keyword" placeholder="Tìm giao dịch" aria-label="Tìm giao dịch" />
                 </form>
                 <a class="btn-icon d-xl-none" href="@Url.Page("/frm004_nv_giao_dich")#loc" aria-label="Tìm giao dịch" title="Tìm giao dịch">@Ui.Icon("search")</a>
-                <button type="button" class="btn-icon pf-eye" data-money-toggle aria-pressed="false" title="Ẩn / hiện số tiền" aria-label="Ẩn hoặc hiện số tiền">@Ui.Icon("visibility", "ic-on")@Ui.Icon("visibility_off", "ic-off")</button>
-                <button type="button" class="btn-icon pf-theme-btn" data-theme-toggle title="Đổi chế độ sáng / tối" aria-label="Đổi chế độ sáng hoặc tối">@Ui.Icon("dark_mode", "ic-dark")@Ui.Icon("light_mode", "ic-light")</button>
                 <a class="btn-icon pf-bell" href="@(billsUrl ?? Url.Page("/frm001_tong_quan") + "#hoa-don")"
                    title="@(overdue > 0 ? $"{overdue} hóa đơn quá hạn" : "Không có hóa đơn quá hạn")" aria-label="Hóa đơn quá hạn: @overdue">
                     @Ui.Icon("notifications")
@@ -173,7 +172,6 @@ else
                         <span class="count">@overdue</span>
                     }
                 </a>
-                <button type="button" class="btn-icon d-none d-sm-inline-flex" data-bs-toggle="offcanvas" data-bs-target="#pf-settings" aria-controls="pf-settings" title="Tùy chỉnh giao diện" aria-label="Tùy chỉnh giao diện">@Ui.Icon("settings")</button>
                 @if (App.CanModify)
                 {
                     <button type="button" class="btn btn-primary ms-1 pf-top-add" data-bs-toggle="modal" data-bs-target="#pf-quick-add" data-quick-kind="Expense">@Ui.Icon("add", "ic-sm")<span class="d-none d-sm-inline">Thêm ghi chép</span></button>

@@ -21,7 +21,7 @@
 |---|---|---|---|
 | 1 | Trang giới thiệu → **Tạo tài khoản** → điền tên, `demo1`, mật khẩu, đồng ý điều khoản | Vào thẳng một sổ riêng, trống, có sẵn 9 hạng mục và phần "Bắt đầu" 3 bước. Mỗi sổ là một CSDL riêng, nên người này không thấy dữ liệu của ai | F1.1.7 |
 | 2 | Đăng xuất, đăng nhập `owner` | Danh bạ đăng nhập cho biết tên thuộc sổ nào; mật khẩu băm PBKDF2; sai tên hay sai mật khẩu đều cùng một câu báo lỗi | F1.1.1 |
-| 3 | Trang Tổng quan | 4 ô số liệu, biểu đồ chi tiêu cộng dồn tháng này so với tháng trước, tài khoản theo loại, hóa đơn sắp đến hạn. Bấm con mắt: mọi số tiền bị làm mờ | F1.5.1 |
+| 3 | Trang Tổng quan | 4 ô số liệu, biểu đồ chi tiêu cộng dồn tháng này so với tháng trước, tài khoản theo loại, hóa đơn sắp đến hạn. Bấm con mắt cạnh Tài sản ròng: các số dư bị làm mờ. Bấm **Tùy chỉnh**: bật Danh mục đầu tư, Lưu, khối mới hiện ra (mỗi người dùng nhớ riêng) | F1.5.1 |
 | 4 | Nút **Thêm ghi chép** → Chi 150.000, chạm thẻ "Mua sắm", Ví MoMo → Lưu | Hộp này mở được ở mọi trang. Lưu xong có dòng vàng "Mua sắm đã VƯỢT hạn mức": mẫu Observer | F1.3.1, F1.3.6 |
 | 5 | Mũi tên cạnh Thêm ghi chép → **Nhập sao kê từ file** → Ví MoMo, chọn `mau-sao-ke.csv` → Đọc file | Bảng xem trước: 6/7 dòng tự có hạng mục theo **quy tắc phân loại**; "GRAB FOOD" vào Ăn uống chứ không vào Đi lại vì từ khóa dài hơn thắng. Bấm Nhập: ghi trọn gói, lỗi một dòng thì không dòng nào được ghi | F1.3.12, F1.2.5 |
 | 6 | Menu **Lịch chi tiêu** → bấm ngày 18 | Ô càng đậm là chi càng nhiều; bên phải là các khoản của ngày 18 vừa nhập | F1.5.8 |
@@ -65,4 +65,4 @@ Còn thời gian thì mở thêm: **Hóa đơn định kỳ** (trả "Tiền đi
 - **Rẽ nhánh, lặp lại ở đâu?** Rẽ nhánh: không đủ tiền thì báo lỗi; chi từ 80% hạn mức thì cảnh báo. Lặp: hóa đơn trả xong tự tạo kỳ sau.
 - **Master-detail là gì?** Một bản ghi chính kèm danh sách chi tiết của nó, ví dụ chọn một tài khoản thì hiện các giao dịch của tài khoản đó (trang Tài khoản).
 - **Thêm cách tính giá vốn LIFO?** Tạo lớp `LifoCostStrategy` cài `ICostBasisStrategy`, thêm vào danh sách trong `AppServices.Create`. Không sửa `Holding` hay `PortfolioService`.
-- **Chạy kiểm thử:** `dotnet test` (316 unit test, 10 test tích hợp LocalDB). Bấm thử giao diện: `$env:FINFLOW_UI = "1"; dotnet test tests/PersonalFinance.UiTests` (83 bước, mở Edge).
+- **Chạy kiểm thử:** `dotnet test` (316 unit test, 10 test tích hợp LocalDB). Bấm thử giao diện: `$env:FINFLOW_UI = "1"; dotnet test tests/PersonalFinance.UiTests` (84 bước, mở Edge).

@@ -36,6 +36,9 @@ public class Frm001TongQuanModel : PageBase
 
     public DateOnly Today { get; private set; }
 
+    /// <summary>Các khối người dùng chọn hiện trên trang (nút Tùy chỉnh).</summary>
+    public DashboardLayout Layout { get; private set; } = DashboardLayout.Default;
+
     public int Year { get; private set; }
 
     public int Month { get; private set; }
@@ -116,6 +119,7 @@ public class Frm001TongQuanModel : PageBase
 
     public void OnGet()
     {
+        Layout = DashboardLayout.FromCookie(Request.Cookies[DashboardLayout.CookieName(App.Session.CurrentUser!.Id)]);
         Today = _clock.Today;
         (Year, Month) = MonthPicker.Parse(MonthParam, Today);
         MonthOptions = MonthPicker.Options(Today);
@@ -152,7 +156,29 @@ public class Frm001TongQuanModel : PageBase
             "chi" => recent.Where(t => t.Kind == TransactionKind.Expense),
             _ => recent,
         };
-        Recent = recent.Take(8).ToList();
+        Recent = recent.Take(5).ToList();
+    }
+
+    /// <summary>Lưu lựa chọn trong hộp Tùy chỉnh. <paramref name="reset"/>: trở về các khối mặc định.</summary>
+    public IActionResult OnPostLayout(List<string>? shown, bool reset = false)
+    {
+        string name = DashboardLayout.CookieName(App.Session.CurrentUser!.Id);
+        if (reset)
+        {
+            Response.Cookies.Delete(name);
+        }
+        else
+        {
+            Response.Cookies.Append(name, DashboardLayout.ToCookie(shown), new CookieOptions
+            {
+                Expires = DateTimeOffset.UtcNow.AddYears(1),
+                HttpOnly = true,
+                IsEssential = true,
+                SameSite = SameSiteMode.Lax,
+            });
+        }
+
+        return RedirectToPage(new { thang = MonthParam });
     }
 
     /// <summary>Bước chia trục tròn số (1, 2, 2,5, 5 × 10^k), khoảng 5 bước phủ được giá trị lớn nhất.</summary>

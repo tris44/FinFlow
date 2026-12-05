@@ -9,9 +9,7 @@
     string current = Model.App.Portfolio.Strategy.GetType().Name;
 }
 <div class="pf-page-head">
-    <div>
-        <p class="pf-subtitle">Cổ phiếu, chứng chỉ quỹ, vàng. Mua trừ tiền tài khoản, bán cộng tiền và ghi lãi/lỗ.</p>
-    </div>
+    <div></div>
     <form method="post" asp-page-handler="Strategy" class="d-flex align-items-center gap-2">
         <label for="costBasis" class="form-label mb-0 text-nowrap">
             <span class="term" title="Khi bán một phần, giá vốn của phần bán được tính thế nào. Bình quân: lấy giá mua trung bình của mọi lần mua. FIFO: lô mua trước bán trước. Cách tính khác nhau cho ra lãi/lỗ khác nhau.">Cách tính giá vốn</span>
@@ -29,8 +27,8 @@
 
 <div class="row g-3 mb-3">
     <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
-        <div class="pf-stat-top"><div class="pf-stat-label">Giá trị thị trường</div><span class="pf-icon-box">@Ui.Icon("candlestick_chart")</span></div>
-        <div class="pf-stat-value">@Ui.Hero(p.TotalMarketValue)</div>
+        <div class="pf-stat-top"><div class="pf-stat-label d-flex align-items-center gap-1">Giá trị thị trường<partial name="_BalanceEye" /></div><span class="pf-icon-box">@Ui.Icon("candlestick_chart")</span></div>
+        <div class="pf-stat-value pf-bal">@Ui.Hero(p.TotalMarketValue)</div>
         <div class="pf-stat-foot">@Model.Holdings.Count(h => h.Quantity > 0) mã đang nắm giữ</div>
     </div></div>
     <div class="col-6 col-xl-3"><div class="pf-card pf-stat">
@@ -57,7 +55,7 @@
             <div class="pf-card-head">
                 <div>
                     <h2 class="pf-card-title">Tài sản đang nắm giữ</h2>
-                    <p class="pf-card-sub">Giá hiện tại do người dùng cập nhật (hệ thống không lấy giá tự động)</p>
+                    <p class="pf-card-sub">Bấm biểu tượng bút ở cột giá để cập nhật giá mới nhất</p>
                 </div>
             </div>
             @if (Model.Holdings.Count == 0)
@@ -99,7 +97,7 @@
                                         </form>
                                     }
                                 </td>
-                                <td class="text-end money">@Format.Money(h.MarketValue)</td>
+                                <td class="text-end money pf-bal">@Format.Money(h.MarketValue)</td>
                                 <td class="text-end">
                                     <div class="money @(h.UnrealizedProfit >= 0 ? "text-income" : "text-expense")">@(h.UnrealizedProfit > 0 ? "+" : "")@Format.Money(h.UnrealizedProfit)</div>
                                     <div class="pf-tx-sub">@Format.Percent(pct)</div>

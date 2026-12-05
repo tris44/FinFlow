@@ -1,7 +1,7 @@
 # Bảng ca kiểm thử chính
 
 Toàn bộ 316 unit test (không cần CSDL) và 10 test tích hợp (chạy trên SQL Server LocalDB) nằm trong `tests/PersonalFinance.Tests`, chạy bằng `dotnet test`.
-83 bước bấm thử giao diện tự động (Playwright cho .NET) nằm trong `tests/PersonalFinance.UiTests`.
+84 bước bấm thử giao diện tự động (Playwright cho .NET) nằm trong `tests/PersonalFinance.UiTests`.
 Mỗi chức năng được lần theo đến test nào: xem [`MA-TRAN-TRUY-VET.md`](MA-TRAN-TRUY-VET.md).
 Bảng dưới chọn ra các ca tiêu biểu cho những phương thức xử lý chính, dùng làm minh chứng cho tiêu chí 18.
 
@@ -158,5 +158,5 @@ File `tests/PersonalFinance.Tests/Integration/SqlServerIntegrationTests.cs` và 
 |---|---|---|
 | `Dot1GiaoDichTests` | 18 | Đăng nhập, ghi nhớ, đổi tháng, lỗi tại ô, cảnh báo ngân sách, chi quá số dư, chuyển khoản, lọc, phân trang, xoá, tài khoản, hạng mục, người xem gửi POST giả |
 | `Dot2NganSachHoaDonDauTuTests` | 23 | Ngân sách, hóa đơn (trả, hủy, thêm), dự báo thiếu tiền, đầu tư FIFO, báo cáo, xuất Excel, nhật ký, người xem bị chặn |
-| `Dot3HoGiaDinhMucTieuTests` | 24 | Hộp Thêm ghi chép, điều chỉnh số dư, ẩn số tiền, mục tiêu tiết kiệm, thành viên 3 vai trò, đổi mật khẩu, người xem gửi POST giả |
+| `Dot3HoGiaDinhMucTieuTests` | 25 | Hộp Thêm ghi chép, điều chỉnh số dư, ẩn số dư, tùy chỉnh Tổng quan, mục tiêu tiết kiệm, thành viên 3 vai trò, đổi mật khẩu, người xem gửi POST giả |
 | `Dot4DangKyQuyTacSaoKeLichTests` | 18 | Trang giới thiệu và đăng nhập gọn lại, đăng ký và sổ riêng, phần Bắt đầu, tên đăng nhập duy nhất, quy tắc phân loại, nhập sao kê CSV (xem trước, bỏ chọn, chặn trùng), lịch chi tiêu khớp Tổng quan, người xem không ghi được |

@@ -28,6 +28,13 @@
     int sameDay = Math.Min(Model.SpendNow.Count, Model.SpendPrev.Count);
     decimal prevSameDay = sameDay > 0 ? Model.SpendPrev[sameDay - 1] : 0m;
     decimal diff = nowTotal - prevSameDay;
+
+    // Khối nào hiện do người dùng chọn trong hộp Tùy chỉnh (DashboardLayout).
+    var Lay = Model.Layout;
+    bool showSpend = Lay.Shows("chi-tieu"), showAcc = Lay.Shows("tai-khoan");
+    bool leftCol = Lay.Shows("ngan-sach") || Lay.Shows("co-cau");
+    bool rightCol = Lay.Shows("hoa-don") || Lay.Shows("muc-tieu") || Lay.Shows("dau-tu");
+    bool nothingShown = DashboardLayout.All.All(w => !Lay.Shows(w.Id));
 }
 
 <div class="pf-page-head">
@@ -50,6 +57,10 @@
         {
             <a class="btn btn-sm btn-soft" href="@reportsUrl">@Ui.Icon("bar_chart", "ic-sm") Báo cáo chi tiết</a>
         }
+        @if (!Model.IsBlankLedger)
+        {
+            <button type="button" class="btn btn-sm btn-soft" data-bs-toggle="modal" data-bs-target="#pf-dash-custom">@Ui.Icon("tune", "ic-sm") Tùy chỉnh</button>
+        }
     </form>
 </div>
 
@@ -62,13 +73,20 @@
 
 @if (!Model.IsBlankLedger)
 {
+if (nothingShown)
+{
+    <div class="pf-card pf-empty">@Ui.Icon("tune")<p>Bạn đã tắt mọi khối trên Tổng quan. Bấm <b>Tùy chỉnh</b> để bật lại.</p></div>
+}
+
 @* ---------- 4 ô số liệu ---------- *@
+if (Lay.Shows("so-chinh"))
+{
 <div class="row g-3 mb-3">
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="pf-card pf-stat pf-note-card">
-            <div class="pf-stat-label"><span class="term" title="Tiền trong mọi tài khoản cộng giá trị thị trường của các khoản đầu tư. Thẻ tín dụng đang nợ thì số dư âm, tự trừ đi.">Tài sản ròng</span></div>
-            <div class="pf-stat-value">@Ui.Hero(Model.NetWorth.NetWorth)</div>
-            <div class="pf-stat-foot">Tiền <span class="money">@Format.Short(Model.NetWorth.CashTotal)</span>, đầu tư <span class="money">@Format.Short(Model.NetWorth.InvestmentValue)</span></div>
+            <div class="pf-stat-label d-flex align-items-center gap-1"><span class="term" title="Tiền trong mọi tài khoản cộng giá trị thị trường của các khoản đầu tư. Thẻ tín dụng đang nợ thì số dư âm, tự trừ đi.">Tài sản ròng</span><partial name="_BalanceEye" /></div>
+            <div class="pf-stat-value pf-bal">@Ui.Hero(Model.NetWorth.NetWorth)</div>
+            <div class="pf-stat-foot">Tiền <span class="money pf-bal">@Format.Short(Model.NetWorth.CashTotal)</span>, đầu tư <span class="money pf-bal">@Format.Short(Model.NetWorth.InvestmentValue)</span></div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
@@ -103,9 +121,15 @@
     </div>
 </div>
 
+}
+
+if (showSpend || showAcc)
+{
 <div class="row g-3 mb-3">
     @* ---------- Chi tiêu cộng dồn ---------- *@
-    <div class="col-12 col-xl-8">
+    @if (showSpend)
+    {
+    <div class="col-12 @(showAcc ? "col-xl-8" : "")">
         <section class="pf-card h-100">
             <div class="pf-card-head">
                 <div>
@@ -155,13 +179,17 @@
         </section>
     </div>
 
+    }
+
     @* ---------- Tài khoản theo loại ---------- *@
-    <div class="col-12 col-xl-4">
+    @if (showAcc)
+    {
+    <div class="col-12 @(showSpend ? "col-xl-4" : "")">
         <section class="pf-card flush h-100">
             <div class="pf-card-head">
                 <div>
                     <h2 class="pf-card-title">Tài khoản</h2>
-                    <p class="pf-card-sub">@Model.Accounts.Count tài khoản, tổng <span class="money">@Format.Money(Model.NetWorth.CashTotal)</span></p>
+                    <p class="pf-card-sub">@Model.Accounts.Count tài khoản, tổng <span class="money pf-bal">@Format.Money(Model.NetWorth.CashTotal)</span></p>
                 </div>
                 <a class="pf-card-link" asp-page="/frm002_dm_tai_khoan">Xem tất cả @Ui.Icon("chevron_right", "ic-sm")</a>
             </div>
@@ -175,21 +203,21 @@
                     }
                 </div>
                 <div class="d-flex justify-content-between mt-2 small">
-                    <span><span class="pf-dot text-income"></span> Có <span class="money">@Format.Money(Model.AccountAssets)</span></span>
-                    <span><span class="pf-dot text-expense"></span> Nợ <span class="money">@Format.Money(Model.AccountDebts)</span></span>
+                    <span><span class="pf-dot text-income"></span> Có <span class="money pf-bal">@Format.Money(Model.AccountAssets)</span></span>
+                    <span><span class="pf-dot text-expense"></span> Nợ <span class="money pf-bal">@Format.Money(Model.AccountDebts)</span></span>
                 </div>
             </div>
             <div class="pb-2">
                 @foreach (var group in Model.AccountGroups)
                 {
-                    <div class="pf-group-head mx-2"><span>@Format.Of(group.Key)</span><span class="money">@Format.Money(group.Sum(a => a.Balance))</span></div>
+                    <div class="pf-group-head mx-2"><span>@Format.Of(group.Key)</span><span class="money pf-bal">@Format.Money(group.Sum(a => a.Balance))</span></div>
                     <div class="pf-list px-2">
                         @foreach (Account a in group)
                         {
                             <a asp-page="/frm002_dm_tai_khoan" asp-route-id="@a.Id" class="py-2">
                                 <span class="pf-tx-icon transfer" style="width:34px;height:34px">@Ui.Icon(Ui.AccountIcon(a.Kind), "ic-sm")</span>
                                 <span class="flex-grow-1 min-w-0 text-truncate pf-tx-title">@a.Name</span>
-                                <span class="money @(a.Balance < 0 ? "text-expense" : "")">@Format.Money(a.Balance)</span>
+                                <span class="money pf-bal @(a.Balance < 0 ? "text-expense" : "")">@Format.Money(a.Balance)</span>
                             </a>
                         }
                     </div>
@@ -197,16 +225,23 @@
             </div>
         </section>
     </div>
+    }
 </div>
+}
 
+if (leftCol || rightCol)
+{
 <div class="row g-3 mb-3 align-items-start">
-    <div class="col-12 col-xl-8 d-flex flex-column gap-3">
+    @if (leftCol)
+    {
+    <div class="col-12 @(rightCol ? "col-xl-8" : "") d-flex flex-column gap-3">
         @* ---------- Ngân sách ---------- *@
+        @if (Lay.Shows("ngan-sach"))
+        {
         <section class="pf-card">
             <div class="pf-card-head">
                 <div>
                     <h2 class="pf-card-title">Ngân sách @monthLabel</h2>
-                    <p class="pf-card-sub">Hạn mức chi cho từng hạng mục; vàng là sắp chạm, đỏ là đã vượt</p>
                 </div>
                 @if (Model.Budgets.Count > 0)
                 {
@@ -228,7 +263,11 @@
             }
         </section>
 
+        }
+
         @* ---------- Cơ cấu chi tiêu ---------- *@
+        @if (Lay.Shows("co-cau"))
+        {
         <section class="pf-card">
             <div class="pf-card-head">
                 <div>
@@ -263,10 +302,16 @@
                 </ul>
             }
         </section>
+        }
     </div>
+    }
 
-    <div class="col-12 col-xl-4 d-flex flex-column gap-3">
+    @if (rightCol)
+    {
+    <div class="col-12 @(leftCol ? "col-xl-4" : "") d-flex flex-column gap-3">
         @* ---------- Hóa đơn sắp đến hạn ---------- *@
+        @if (Lay.Shows("hoa-don"))
+        {
         <section class="pf-card" id="hoa-don">
             <div class="pf-card-head">
                 <div>
@@ -298,18 +343,21 @@
                     </div>
                     @if (billsUrl is not null && Model.App.CanModify)
                     {
-                        <div class="text-end"><a class="btn btn-sm @(late ? "btn-primary" : "btn-white")" href="@billsUrl#bill-@bill.Id">Thanh toán</a></div>
+                        <div class="text-end"><a class="btn btn-sm btn-white" href="@billsUrl#bill-@bill.Id">Thanh toán</a></div>
                     }
                 </div>
             }
         </section>
 
+        }
+
         @* ---------- Mục tiêu tiết kiệm ---------- *@
+        @if (Lay.Shows("muc-tieu"))
+        {
         <section class="pf-card">
             <div class="pf-card-head">
                 <div>
                     <h2 class="pf-card-title">Mục tiêu tiết kiệm</h2>
-                    <p class="pf-card-sub">Các mục tiêu đang góp, gần hạn trước</p>
                 </div>
                 <a class="pf-card-link" asp-page="/frm015_nv_muc_tieu">Tất cả @Ui.Icon("chevron_right", "ic-sm")</a>
             </div>
@@ -334,7 +382,11 @@
             }
         </section>
 
+        }
+
         @* ---------- Đầu tư ---------- *@
+        @if (Lay.Shows("dau-tu"))
+        {
         <section class="pf-card">
             <div class="pf-card-head mb-2">
                 <div>
@@ -345,20 +397,24 @@
             </div>
             @{ bool up = Model.NetWorth.UnrealizedProfit >= 0; }
             <div class="d-flex justify-content-between align-items-end gap-2">
-                <div class="pf-stat-value fs-4">@Ui.Hero(Model.NetWorth.InvestmentValue)</div>
+                <div class="pf-stat-value fs-4 pf-bal">@Ui.Hero(Model.NetWorth.InvestmentValue)</div>
                 <span class="pf-badge @(up ? "good" : "bad")">@Ui.Icon(up ? "trending_up" : "trending_down", "ic-sm") @Format.Percent(Model.UnrealizedRatio)</span>
             </div>
             <div class="pf-tx-sub mt-1"><span class="term" title="Lãi/lỗ của phần đang nắm giữ nếu bán theo giá hiện tại. Chưa bán thì chưa thành tiền thật.">Lãi chưa thực hiện</span> <span class="money @(up ? "text-income" : "text-expense")">@(up ? "+" : "")@Format.Money(Model.NetWorth.UnrealizedProfit)</span></div>
         </section>
+        }
     </div>
+    }
 </div>
+}
 
 @* ---------- Giao dịch gần đây ---------- *@
+if (Lay.Shows("gan-day"))
+{
 <section class="pf-card flush">
     <div class="pf-card-head">
         <div>
             <h2 class="pf-card-title">Ghi chép gần đây</h2>
-            <p class="pf-card-sub">8 giao dịch mới nhất trên mọi tài khoản, kèm tổng thu chi từng ngày</p>
         </div>
         <nav class="pf-seg light" aria-label="Lọc giao dịch gần đây">
             <a asp-route-thang="@Model.MonthParam" class="@(Model.RecentKind is null ? "active" : "")">Tất cả</a>
@@ -370,3 +426,33 @@
     <div class="px-4 pb-3 text-end"><a asp-page="/frm004_nv_giao_dich" class="pf-card-link">Xem tất cả giao dịch @Ui.Icon("chevron_right", "ic-sm")</a></div>
 </section>
 }
+}
+
+@* ---------- Hộp Tùy chỉnh: bật tắt từng khối, nhớ theo người dùng ---------- *@
+<div class="modal fade" id="pf-dash-custom" tabindex="-1" aria-labelledby="pf-dash-custom-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" asp-page-handler="Layout" asp-route-thang="@Model.MonthParam" class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="pf-dash-custom-title">Tùy chỉnh Tổng quan</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-secondary small mb-3">Chọn những khối bạn muốn thấy khi mở Tổng quan.</p>
+                <ul class="pf-switch-list">
+                    @foreach (DashboardWidget w in DashboardLayout.All)
+                    {
+                        <li class="form-switch">
+                            <label for="w-@w.Id"><span>@w.Name</span><small>@w.Description</small></label>
+                            <input class="form-check-input" type="checkbox" role="switch" name="shown" value="@w.Id" id="w-@w.Id" checked="@Lay.Shows(w.Id)" />
+                        </li>
+                    }
+                </ul>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" name="reset" value="true" class="btn btn-soft me-auto">Về mặc định</button>
+                <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Huỷ</button>
+                <button type="submit" class="btn btn-primary">Lưu</button>
+            </div>
+        </form>
+    </div>
+</div>

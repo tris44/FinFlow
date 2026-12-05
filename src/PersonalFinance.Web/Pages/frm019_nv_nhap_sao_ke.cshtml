@@ -12,7 +12,7 @@
 }
 <div class="pf-page-head">
     <div>
-        <p class="pf-subtitle">Tải sao kê ngân hàng hoặc ví điện tử dạng CSV, xem trước rồi ghi một lần. Hạng mục được gợi ý theo <a asp-page="/frm020_dm_quy_tac">quy tắc phân loại</a>.</p>
+        <p class="pf-subtitle">Tải file sao kê (CSV), xem lại từng dòng rồi ghi một lần. Hạng mục tự xếp theo <a asp-page="/frm020_dm_quy_tac">quy tắc phân loại</a>.</p>
     </div>
     @if (Model.Previewing)
     {
@@ -62,7 +62,7 @@ else if (!Model.Previewing)
         <div class="col-12 col-xl-5">
             <section class="pf-card">
                 <h2 class="pf-card-title">File cần có những cột nào</h2>
-                <p class="pf-card-sub mb-3">Chương trình tự tìm dòng tiêu đề, nên giữ nguyên vài dòng thông tin tài khoản ở đầu file cũng được</p>
+                <p class="pf-card-sub mb-3">Dùng nguyên file tải từ ngân hàng, không cần xoá các dòng thông tin ở đầu</p>
                 <ul class="pf-help-list">
                     <li><b>Ngày</b>: dạng 05/11/2026 hoặc 2026-11-05</li>
                     <li><b>Nội dung</b> (hoặc Mô tả, Diễn giải): dùng để tự xếp hạng mục</li>
@@ -152,7 +152,7 @@ else
                 </table>
             </div>
             <div class="pf-import-foot">
-                <span class="pf-card-sub m-0">Số dư tài khoản, ngân sách và nhật ký cập nhật như khi ghi tay. Lỗi ở một dòng thì không dòng nào được ghi.</span>
+                <span class="pf-card-sub m-0">Nếu một dòng bị lỗi, sẽ không dòng nào được ghi.</span>
                 <button class="btn btn-primary" id="import-btn">@Ui.Icon("check", "ic-sm") Nhập <span id="pick-count">@Model.Rows.Count(r => r.Include)</span> giao dịch</button>
             </div>
         </section>

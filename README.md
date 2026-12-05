@@ -11,6 +11,7 @@
 ## Tính năng
 
 - **Đăng ký tài khoản:** ai cũng tự tạo được tài khoản và nhận một sổ riêng, trống, có sẵn hạng mục thu chi thông dụng; Tổng quan hướng dẫn ba bước bắt đầu. Dữ liệu các sổ tách hẳn nhau (mỗi sổ một CSDL).
+- **Tổng quan tùy chỉnh:** mặc định 6 khối quan trọng; nút **Tùy chỉnh** bật/tắt từng khối (thêm Tiền đi đâu, Mục tiêu, Đầu tư), mỗi người dùng nhớ lựa chọn riêng.
 - **Thu chi:** nhiều loại tài khoản (tiền mặt, ngân hàng, thẻ tín dụng, ví điện tử); nút **Thêm ghi chép** ở mọi trang (chi, thu, chuyển khoản, điều chỉnh số dư); lịch sử xếp theo ngày kèm tổng thu chi từng ngày; lọc, phân trang, xuất Excel.
 - **Nhập sao kê:** tải file CSV của ngân hàng hoặc ví điện tử, xem trước rồi ghi một lần; dòng có thể đã ghi được bỏ chọn sẵn.
 - **Quy tắc phân loại:** nội dung chứa từ khóa thì tự xếp vào hạng mục (VD "grab" → Đi lại), không phân biệt hoa thường hay dấu; từ khóa dài hơn được ưu tiên.
@@ -22,7 +23,7 @@
 - **Đầu tư:** mua bán cổ phiếu, chứng chỉ quỹ, vàng theo lô; giá vốn bình quân hoặc FIFO; lãi/lỗ.
 - **Báo cáo:** tài sản ròng, chi tiêu tháng này so với tháng trước, tỷ lệ tiết kiệm, dự báo số dư 30 ngày, đánh giá quỹ khẩn cấp.
 - **Mời người thân:** chủ sổ thêm người vào sổ của mình với một trong 3 vai trò: chủ sổ, thành viên, người xem; đổi vai trò, đặt lại mật khẩu. Tên đăng nhập là duy nhất trên toàn hệ thống; ai cũng tự đổi được mật khẩu.
-- **Bảo mật:** mật khẩu băm PBKDF2; kiểm tra quyền ở cả giao diện lẫn tầng xử lý; nhật ký thao tác; nút con mắt ẩn mọi số tiền khi cho người khác xem màn hình.
+- **Bảo mật:** mật khẩu băm PBKDF2; kiểm tra quyền ở cả giao diện lẫn tầng xử lý; nhật ký thao tác; nút con mắt cạnh tổng số dư làm mờ các số dư khi cho người khác xem màn hình.
 
 | Thêm ghi chép | Nhập sao kê |
 |---|---|
@@ -31,6 +32,8 @@
 | ![Lịch chi tiêu](docs/images/lich-chi-tieu.png) | ![Tạo tài khoản](docs/images/dang-ky.png) |
 | **Mục tiêu tiết kiệm** | **Thành viên và vai trò** |
 | ![Mục tiêu](docs/images/muc-tieu.png) | ![Thành viên](docs/images/thanh-vien.png) |
+| **Tùy chỉnh Tổng quan** | **Báo cáo và phân tích** |
+| ![Tùy chỉnh Tổng quan](docs/images/tuy-chinh-tong-quan.png) | ![Báo cáo](docs/images/bao-cao-phan-tich.png) |
 
 ## Chạy thử
 
@@ -65,7 +68,7 @@ File sao kê mẫu để thử chức năng nhập: `src/PersonalFinance.Web/www
 | Phần | Dùng gì |
 |---|---|
 | Ngôn ngữ | C# (.NET 10) cho toàn bộ xử lý và kiểm thử |
-| Giao diện (frontend) | ASP.NET Core Razor Pages: trang HTML sinh ở máy chủ; CSS tự viết trên nền Bootstrap 5; một ít JavaScript thuần cho hộp thoại, chế độ tối, ẩn số tiền; biểu đồ vẽ bằng SVG ở máy chủ |
+| Giao diện (frontend) | ASP.NET Core Razor Pages: trang HTML sinh ở máy chủ; CSS tự viết trên nền Bootstrap 5; một ít JavaScript thuần cho hộp thoại, chế độ tối, ẩn số dư; biểu đồ vẽ bằng SVG ở máy chủ |
 | Xử lý (backend) | ASP.NET Core, tầng Services và Domain viết bằng C# thuần |
 | Dữ liệu | SQL Server LocalDB qua ADO.NET (`Microsoft.Data.SqlClient`), câu lệnh có tham số; script tạo bảng bằng T-SQL |
 | Kiểm thử | xUnit, Playwright cho .NET, GitHub Actions |
@@ -86,7 +89,7 @@ Mẫu thiết kế: Strategy (giá vốn), Observer (cảnh báo ngân sách), S
 dotnet test
 ```
 
-316 unit test, 10 test tích hợp trên SQL Server LocalDB và 83 bước bấm thử giao diện tự động bằng Playwright (bật bằng `FINFLOW_UI=1`, xem [`tests/PersonalFinance.UiTests`](tests/PersonalFinance.UiTests/README.md)). Chi tiết: [`docs/TEST-CASES.md`](docs/TEST-CASES.md), [`docs/MA-TRAN-TRUY-VET.md`](docs/MA-TRAN-TRUY-VET.md).
+316 unit test, 10 test tích hợp trên SQL Server LocalDB và 84 bước bấm thử giao diện tự động bằng Playwright (bật bằng `FINFLOW_UI=1`, xem [`tests/PersonalFinance.UiTests`](tests/PersonalFinance.UiTests/README.md)). Chi tiết: [`docs/TEST-CASES.md`](docs/TEST-CASES.md), [`docs/MA-TRAN-TRUY-VET.md`](docs/MA-TRAN-TRUY-VET.md).
 
 ## Tác giả
 

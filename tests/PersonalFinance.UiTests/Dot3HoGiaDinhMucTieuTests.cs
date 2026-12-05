@@ -2,7 +2,7 @@ namespace PersonalFinance.UiTests;
 
 /// <summary>
 /// Đợt 3 (24 bước), các chức năng mới: tổng quan dạng thẻ, hộp "Thêm ghi chép" ở mọi trang, điều chỉnh số dư,
-/// ẩn số tiền, mục tiêu tiết kiệm, thành viên 3 vai trò (chủ sổ, thành viên, người xem), hồ sơ và đổi mật khẩu.
+/// ẩn số dư, tùy chỉnh Tổng quan, mục tiêu tiết kiệm, thành viên 3 vai trò (chủ sổ, thành viên, người xem), hồ sơ và đổi mật khẩu.
 /// </summary>
 [Trait("Category", "UI")]
 public class Dot3HoGiaDinhMucTieuTests : IClassFixture<WebAppServer>
@@ -70,15 +70,33 @@ public class Dot3HoGiaDinhMucTieuTests : IClassFixture<WebAppServer>
         ui.Check("điều chỉnh số dư: số đã khớp thì báo lỗi", (await pg.Locator("#pf-quick-add .pf-alert.bad").InnerTextAsync()).Contains("khớp"));
         await pg.Keyboard.PressAsync("Escape");
 
-        // 5 ẩn số tiền (con mắt trên thanh trên), nhớ sau khi tải lại
+        // 5 ẩn số dư (con mắt cạnh tổng số dư), nhớ sau khi tải lại; chỉ làm mờ số dư
+        await ui.GoAsync("/tai-khoan");
         const string hiddenJs = "document.documentElement.hasAttribute('data-hide-money')";
+        const string blurJs = "getComputedStyle(document.querySelector('.pf-bal')).filter";
         await pg.ClickAsync("[data-money-toggle]");
         await pg.ReloadAsync();
         await pg.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        bool hidden = await pg.EvaluateAsync<bool>(hiddenJs);
+        bool hidden = await pg.EvaluateAsync<bool>(hiddenJs) && (await pg.EvaluateAsync<string>(blurJs)).Contains("blur");
         await pg.ClickAsync("[data-money-toggle]");
         bool shown = !await pg.EvaluateAsync<bool>(hiddenJs);
-        ui.Check("ẩn số tiền: bật, giữ sau khi tải lại, tắt được", hidden && shown);
+        ui.Check("ẩn số dư: bật, giữ sau khi tải lại, tắt được", hidden && shown);
+
+        // 5b tùy chỉnh Tổng quan: tắt/bật khối, nhớ theo người dùng, về mặc định
+        await ui.GoAsync("/");
+        await pg.ClickAsync("button[data-bs-target='#pf-dash-custom']");
+        await pg.Locator("#pf-dash-custom.show").WaitForAsync();
+        await pg.UncheckAsync("#w-tai-khoan");
+        await pg.CheckAsync("#w-dau-tu");
+        await ui.ClickAndWaitAsync("#pf-dash-custom button.btn-primary[type=submit]");
+        var titles = await pg.Locator(".pf-card-title").AllInnerTextsAsync();
+        bool custom = !titles.Contains("Tài khoản") && titles.Contains("Danh mục đầu tư");
+        await pg.ClickAsync("button[data-bs-target='#pf-dash-custom']");
+        await pg.Locator("#pf-dash-custom.show").WaitForAsync();
+        await ui.ClickAndWaitAsync("#pf-dash-custom button[name=reset]");
+        titles = await pg.Locator(".pf-card-title").AllInnerTextsAsync();
+        bool reset = titles.Contains("Tài khoản") && !titles.Contains("Danh mục đầu tư");
+        ui.Check("tùy chỉnh tổng quan: ẩn/hiện khối, về mặc định", custom && reset, string.Join(" | ", titles));
 
         // 6 mục tiêu tiết kiệm
         await ui.GoAsync("/muc-tieu");

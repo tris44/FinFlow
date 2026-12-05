@@ -58,7 +58,7 @@ Mỗi chức năng lá trong sơ đồ phân cấp chức năng (BFD) được l
 
 | Mã | Chức năng | Trang | Phương thức xử lý | Unit test | Tích hợp / giao diện |
 |---|---|---|---|---|---|
-| F1.5.1 | Xem tổng quan tài chính | `frm001_tong_quan` | `ReportService.GetNetWorth`, `GetMonthlySummary` (tháng này và tháng trước); `BudgetService.GetSummaries`; `GoalService.GetAll` | `GetNetWorth_AddsCashAndInvestmentsAtMarketValue` (ReportServiceTests), `BudgetService_GetSummaries_ReportsSpentRemainingAndStatus` (ManagementServiceTests) | Giao diện: "vào tổng quan, chào theo tên", "đổi tháng 10", "tổng quan: biểu đồ chi tiêu cộng dồn và tài khoản theo loại" |
+| F1.5.1 | Xem tổng quan tài chính | `frm001_tong_quan` | `ReportService.GetNetWorth`, `GetMonthlySummary` (tháng này và tháng trước); `BudgetService.GetSummaries`; `GoalService.GetAll` | `GetNetWorth_AddsCashAndInvestmentsAtMarketValue` (ReportServiceTests), `BudgetService_GetSummaries_ReportsSpentRemainingAndStatus` (ManagementServiceTests) | Giao diện: "vào tổng quan, chào theo tên", "đổi tháng 10", "tổng quan: biểu đồ chi tiêu cộng dồn và tài khoản theo loại", "tùy chỉnh tổng quan: ẩn/hiện khối, về mặc định" |
 | F1.5.2 | Lập báo cáo thu chi tháng | `frm008_bc_bao_cao` | `ReportService.GetMonthlySummary` | `GetMonthlySummary_TotalsIncomeAndExpenseOfThatMonthOnly`, `GetMonthlySummary_EmptyMonth_ReturnsZeros` (ReportServiceTests) | |
 | F1.5.3 | Lập báo cáo tài sản ròng | `frm008_bc_bao_cao` | `ReportService.GetNetWorth` | `GetNetWorth_AddsCashAndInvestmentsAtMarketValue` (ReportServiceTests) | |
 | F1.5.4 | Xem lãi/lỗ đầu tư | `frm006_nv_dau_tu`, `frm008_bc_bao_cao` | `PortfolioService.GetPortfolio` | `Portfolio_SumsHoldingsAndComputesAllocation`, `Sell_AtLowerPrice_ReturnsLoss` (InvestmentTests) | |
@@ -77,6 +77,6 @@ Mỗi chức năng lá trong sơ đồ phân cấp chức năng (BFD) được l
 | Máy mới chạy là dùng được | Tự tạo CSDL, bảng và dữ liệu mẫu lần đầu; chạy lại không nạp trùng; CSDL bản cũ tự được nâng cấp | Tích hợp `FirstStart_CreatesTwelveTables_AndLoadsSampleDataOnce` |
 | Dữ liệu các sổ tách hẳn nhau | Mỗi sổ một CSDL riêng (bản chạy thử: một bộ kho riêng); mỗi lượt yêu cầu chỉ mở kho của sổ ghi trong cookie | `Ledgers_AreIsolated_DataOfOneLedgerNeverVisibleInAnother` (RegistrationTests); tích hợp `Register_CreatesSeparateDatabase_AndLoginFindsIt` |
 | Nhiều người đăng ký cùng tên cùng lúc | Giữ chỗ tên trong danh bạ trước khi tạo sổ; khoá chính `PK_LedgerLogins` | `Register_SameNameTwice_SecondRejected`, `Register_ProvisioningFails_UsernameReleased` (RegistrationTests) |
-| Không lộ số tiền khi cho người khác xem màn hình | Nút con mắt làm mờ mọi số tiền, nhớ ở trình duyệt | Giao diện: "ẩn số tiền: bật, giữ sau khi tải lại, tắt được" |
+| Không lộ số dư khi cho người khác xem màn hình | Nút con mắt cạnh tổng số dư làm mờ các số dư, nhớ ở trình duyệt | Giao diện: "ẩn số dư: bật, giữ sau khi tải lại, tắt được" |
 | Mật khẩu không lưu dạng gốc | PBKDF2-SHA256 có muối | `Hash_NeverContainsThePassword_AndDiffersEachTime` (AuthTests) |
 | Tiền tính chính xác | Kiểu `decimal` | `MoneyUsesDecimal_SoSmallAmountsAddUpExactly` (BusinessEdgeCaseTests) |

@@ -13,9 +13,7 @@
     BalanceForecast fc = Model.Forecast;
 }
 <div class="pf-page-head">
-    <div>
-        <p class="pf-subtitle">Thu chi trong tháng, so sánh 6 tháng, tài sản ròng và hai phân tích nâng cao: dự báo số dư, quỹ khẩn cấp</p>
-    </div>
+    <div></div>
     <div class="d-flex gap-2 flex-wrap">
         <form method="get" class="pf-input-icon">
             @Ui.Icon("calendar_month", "ic-sm")
@@ -115,12 +113,11 @@
     @* ---------- Tài sản ròng ---------- *@
     <section class="col-12 col-lg-4">
         <div class="pf-card h-100">
-            <h2 class="pf-card-title">Tài sản ròng hôm nay</h2>
-            <p class="pf-card-sub mb-3">Không phụ thuộc tháng đang xem</p>
-            <div class="pf-stat-value mt-0 mb-3">@Ui.Hero(Model.NetWorth.NetWorth)</div>
+            <h2 class="pf-card-title d-flex align-items-center gap-1 mb-3">Tài sản ròng hôm nay<partial name="_BalanceEye" /></h2>
+            <div class="pf-stat-value pf-bal mt-0 mb-3">@Ui.Hero(Model.NetWorth.NetWorth)</div>
             <div class="d-flex flex-column gap-2">
-                <div class="pf-flow-row"><span class="text-secondary">Tiền trong tài khoản</span><span class="money">@Format.Money(Model.NetWorth.CashTotal)</span></div>
-                <div class="pf-flow-row"><span class="text-secondary">Đầu tư (giá thị trường)</span><span class="money">@Format.Money(Model.NetWorth.InvestmentValue)</span></div>
+                <div class="pf-flow-row"><span class="text-secondary">Tiền trong tài khoản</span><span class="money pf-bal">@Format.Money(Model.NetWorth.CashTotal)</span></div>
+                <div class="pf-flow-row"><span class="text-secondary">Đầu tư (giá thị trường)</span><span class="money pf-bal">@Format.Money(Model.NetWorth.InvestmentValue)</span></div>
                 <div class="pf-flow-row"><span class="text-secondary"><span class="term" title="Nếu bán hết theo giá hiện tại thì lãi/lỗ bao nhiêu so với giá vốn.">Lãi chưa thực hiện</span></span><span class="money @(Model.NetWorth.UnrealizedProfit >= 0 ? "text-income" : "text-expense")">@Format.Money(Model.NetWorth.UnrealizedProfit)</span></div>
                 <div class="pf-flow-row"><span class="text-secondary"><span class="term" title="Lãi/lỗ đã chốt ở các lệnh bán trước đây.">Lãi đã thực hiện</span></span><span class="money @(Model.NetWorth.RealizedProfit >= 0 ? "text-income" : "text-expense")">@Format.Money(Model.NetWorth.RealizedProfit)</span></div>
             </div>
@@ -136,7 +133,7 @@
             <div class="pf-card-head">
                 <div>
                     <h2 class="pf-card-title">Dự báo số dư 30 ngày tới</h2>
-                    <p class="pf-card-sub">Số dư hôm nay trừ dần các hóa đơn chưa trả, đến hết ngày @Format.Date(fc.To). Hóa đơn quá hạn tính là trả hôm nay.</p>
+                    <p class="pf-card-sub">Số dư còn lại nếu trả đủ các hóa đơn đến hạn, tính đến ngày @Format.Date(fc.To)</p>
                 </div>
                 @if (fc.HasShortfall)
                 {

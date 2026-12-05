@@ -7,9 +7,8 @@
 }
 <div class="pf-page-head">
     <div>
-        <p class="pf-subtitle">Tiền mặt, ngân hàng, thẻ tín dụng, ví điện tử. Chọn một tài khoản để xem chi tiết và giao dịch.</p>
     </div>
-    <span class="pf-pill">Tổng số dư @Format.Money(Model.Accounts.Sum(a => a.Balance))</span>
+    <span class="pf-pill d-inline-flex align-items-center gap-1">Tổng số dư <span class="pf-bal">@Format.Money(Model.Accounts.Sum(a => a.Balance))</span><partial name="_BalanceEye" /></span>
 </div>
 <partial name="_Flash" />
 
@@ -27,7 +26,7 @@
                             <span class="pf-tx-title d-block text-truncate" style="color:inherit">@a.Name</span>
                             <span class="pf-tx-sub">@Format.Of(a.Kind)@(string.IsNullOrEmpty(a.DetailText) ? "" : " · " + a.DetailText)</span>
                         </span>
-                        <span class="money @(a.Balance < 0 ? "text-expense" : "")">@Format.Money(a.Balance)</span>
+                        <span class="money pf-bal @(a.Balance < 0 ? "text-expense" : "")">@Format.Money(a.Balance)</span>
                     </a>
                 }
             </nav>
@@ -102,11 +101,11 @@
                 <div class="row g-3 mt-1">
                     <div class="col-6">
                         <div class="pf-stat-label">Số dư</div>
-                        <div class="pf-stat-value mt-1 @(s.Balance < 0 ? "text-expense" : "")">@Ui.Hero(s.Balance)</div>
+                        <div class="pf-stat-value pf-bal mt-1 @(s.Balance < 0 ? "text-expense" : "")">@Ui.Hero(s.Balance)</div>
                     </div>
                     <div class="col-6">
                         <div class="pf-stat-label"><span class="term" title="Số tiền tối đa còn chi được. Với thẻ tín dụng là số dư cộng hạn mức.">Có thể chi</span></div>
-                        <div class="pf-stat-value mt-1">@Ui.Hero(s.AvailableToSpend)</div>
+                        <div class="pf-stat-value pf-bal mt-1">@Ui.Hero(s.AvailableToSpend)</div>
                     </div>
                 </div>
             </section>
