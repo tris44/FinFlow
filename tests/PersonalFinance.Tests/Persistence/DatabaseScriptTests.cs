@@ -33,11 +33,12 @@ public class DatabaseScriptTests
         string schema = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.SchemaFileName));
         string seed = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.SeedFileName));
 
-        Assert.Equal(10, DatabaseInitializer.SplitBatches(schema).Count(batch => batch.Contains("CREATE TABLE")));
+        Assert.Equal(11, DatabaseInitializer.SplitBatches(schema).Count(batch => batch.Contains("CREATE TABLE")));
         Assert.True(seed.Split("INSERT INTO").Length - 1 >= 60, "Dữ liệu mẫu phải có ít nhất 60 bản ghi.");
 
         string users = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.DefaultUsersFileName));
         Assert.Contains("N'Owner'", users);
+        Assert.Contains("N'Member'", users);
         Assert.Contains("N'Viewer'", users);
 
         // Hóa đơn mẫu phủ đủ 4 trạng thái của máy trạng thái.
@@ -46,6 +47,15 @@ public class DatabaseScriptTests
         {
             Assert.Contains(status, bills);
         }
+
+        // Mục tiêu mẫu và phần nâng cấp CSDL cũ đi kèm solution.
+        Assert.True(File.Exists(Path.Combine(root, "Database", DatabaseInitializer.SampleGoalsFileName)));
+
+        // CSDL tạo từ bản cũ được nâng lên hộ 3 vai trò; câu INSERT có điều kiện nên chạy lại không tạo trùng.
+        string household = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.SampleHouseholdFileName));
+        Assert.Contains("IF NOT EXISTS", household);
+        Assert.Contains("N'Member'", household);
+        Assert.Contains("CK_Users_Role", schema[schema.IndexOf("Nâng cấp CSDL", StringComparison.Ordinal)..]);
     }
 
     private static string FindSolutionRoot()

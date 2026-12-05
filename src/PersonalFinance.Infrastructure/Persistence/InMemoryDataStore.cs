@@ -1,6 +1,7 @@
 using PersonalFinance.Domain.Auditing;
 using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Goals;
 using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Repositories;
 using PersonalFinance.Domain.Security;
@@ -26,6 +27,8 @@ public sealed class InMemoryDataStore : IDataStore
     public IRepository<Trade> Trades { get; } = new InMemoryRepository<Trade>();
 
     public IRepository<Bill> Bills { get; } = new InMemoryRepository<Bill>();
+
+    public IRepository<SavingsGoal> Goals { get; } = new InMemoryRepository<SavingsGoal>();
 
     public IUserRepository Users { get; } = new InMemoryUserRepository();
 

@@ -1,5 +1,6 @@
 using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Goals;
 using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Investments.CostBasis;
 using PersonalFinance.Domain.Security;
@@ -22,9 +23,11 @@ public static class DemoData
     {
         var store = new InMemoryDataStore();
         store.Users.Add(new User(
-            Guid.Parse("8C1B6E52-4A0D-4E57-9F0B-6F2B7D9A1C01"), "owner", hasher.Hash("Owner@123"), UserRole.Owner));
+            Guid.Parse("8C1B6E52-4A0D-4E57-9F0B-6F2B7D9A1C01"), "owner", hasher.Hash("Owner@123"), UserRole.Owner, "Minh Trí"));
         store.Users.Add(new User(
-            Guid.Parse("8C1B6E52-4A0D-4E57-9F0B-6F2B7D9A1C02"), "khach", hasher.Hash("Khach@123"), UserRole.Viewer));
+            Guid.Parse("8C1B6E52-4A0D-4E57-9F0B-6F2B7D9A1C03"), "thanhvien", hasher.Hash("ThanhVien@123"), UserRole.Member, "Thu Hà"));
+        store.Users.Add(new User(
+            Guid.Parse("8C1B6E52-4A0D-4E57-9F0B-6F2B7D9A1C02"), "khach", hasher.Hash("Khach@123"), UserRole.Viewer, "Bố mẹ"));
 
         // Nạp dữ liệu bằng quyền chủ sở hữu, qua các Service thật (không ghi nhật ký).
         var session = new UserSession();
@@ -116,7 +119,17 @@ public static class DemoData
         }
 
         AddSampleBills(store, wallet, salary, visa, momo);
+        AddSampleGoals(store);
         return store;
+    }
+
+    /// <summary>4 mục tiêu mẫu đủ 3 trạng thái, giống Database/05_sample_goals.sql.</summary>
+    private static void AddSampleGoals(InMemoryDataStore store)
+    {
+        store.Goals.Add(new SavingsGoal(Guid.Parse("4D2E7A10-9B31-4C5E-8F21-0A6B3C9D1E01"), "Quỹ khẩn cấp 6 tháng", 60_000_000m, new DateOnly(2027, 6, 30), 34_500_000m, new DateOnly(2026, 3, 1)));
+        store.Goals.Add(new SavingsGoal(Guid.Parse("4D2E7A10-9B31-4C5E-8F21-0A6B3C9D1E02"), "Du lịch Đà Lạt dịp Tết", 8_000_000m, new DateOnly(2027, 2, 10), 5_200_000m, new DateOnly(2026, 9, 1)));
+        store.Goals.Add(new SavingsGoal(Guid.Parse("4D2E7A10-9B31-4C5E-8F21-0A6B3C9D1E03"), "Mua laptop mới", 25_000_000m, new DateOnly(2026, 12, 31), 25_000_000m, new DateOnly(2026, 5, 15)));
+        store.Goals.Add(new SavingsGoal(Guid.Parse("4D2E7A10-9B31-4C5E-8F21-0A6B3C9D1E04"), "Khoá học IELTS", 12_000_000m, new DateOnly(2026, 10, 31), 4_000_000m, new DateOnly(2026, 6, 1)));
     }
 
     /// <summary>6 hóa đơn mẫu đủ 4 trạng thái, giống Database/04_sample_bills.sql.</summary>

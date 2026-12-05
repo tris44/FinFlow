@@ -37,6 +37,10 @@ public static class TransactionFactory
 
                 return new TransferTransaction(id, date, amount, account, toAccount, note);
 
+            case TransactionKind.AdjustUp:
+            case TransactionKind.AdjustDown:
+                return new BalanceAdjustment(id, date, amount, account, kind == TransactionKind.AdjustUp, note);
+
             default:
                 throw new DomainException($"Loại giao dịch '{kind}' không được hỗ trợ.");
         }

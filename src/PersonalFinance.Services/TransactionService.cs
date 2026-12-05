@@ -97,6 +97,28 @@ public class TransactionService
             TransactionKind.Transfer, Guid.NewGuid(), date, amount, from, toAccount: to, note: note));
     }
 
+    /// <summary>
+    /// Điều chỉnh số dư: người dùng nhập số dư thực tế, hệ thống ghi phần chênh lệch thành một
+    /// <see cref="BalanceAdjustment"/>. Khoản này không có hạng mục và không tính vào tổng thu, tổng chi.
+    /// </summary>
+    public Transaction AdjustBalance(Guid accountId, decimal actualBalance, DateOnly date, string? note = null)
+    {
+        _session.Require(Permission.ModifyData);
+        _clock.EnsureNotInFuture(date, "Ngày điều chỉnh");
+        Account account = _accounts.Require(accountId, "tài khoản");
+
+        decimal difference = actualBalance - account.Balance;
+        if (difference == 0m)
+        {
+            throw new DomainException($"Số dư của '{account.Name}' đã khớp với số bạn nhập, không cần điều chỉnh.");
+        }
+
+        return Record(TransactionFactory.Create(
+            difference > 0m ? TransactionKind.AdjustUp : TransactionKind.AdjustDown,
+            Guid.NewGuid(), date, Math.Abs(difference), account,
+            note: string.IsNullOrWhiteSpace(note) ? "Điều chỉnh cho khớp số dư thực tế" : note));
+    }
+
     /// <summary>Xoá giao dịch: hoàn tác tác động lên số dư rồi mới xoá khỏi kho.</summary>
     public void Delete(Guid transactionId)
     {

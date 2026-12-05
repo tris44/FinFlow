@@ -64,11 +64,12 @@ BEGIN
         ToAccountId UNIQUEIDENTIFIER NULL
             CONSTRAINT FK_Transactions_ToAccount REFERENCES dbo.Accounts (Id),
         Note        NVARCHAR(500)    NOT NULL CONSTRAINT DF_Transactions_Note DEFAULT (N''),
-        CONSTRAINT CK_Transactions_Kind CHECK (Kind IN (N'Income', N'Expense', N'Transfer')),
+        CONSTRAINT CK_Transactions_Kind CHECK (Kind IN (N'Income', N'Expense', N'Transfer', N'AdjustUp', N'AdjustDown')),
         CONSTRAINT CK_Transactions_Amount CHECK (Amount > 0),
         CONSTRAINT CK_Transactions_Shape CHECK (
             (Kind IN (N'Income', N'Expense') AND CategoryId IS NOT NULL AND ToAccountId IS NULL)
-            OR (Kind = N'Transfer' AND CategoryId IS NULL AND ToAccountId IS NOT NULL AND ToAccountId <> AccountId))
+            OR (Kind = N'Transfer' AND CategoryId IS NULL AND ToAccountId IS NOT NULL AND ToAccountId <> AccountId)
+            OR (Kind IN (N'AdjustUp', N'AdjustDown') AND CategoryId IS NULL AND ToAccountId IS NULL))
     );
 END
 GO
@@ -173,7 +174,8 @@ BEGIN
         Username     NVARCHAR(50)     NOT NULL,
         PasswordHash NVARCHAR(200)    NOT NULL,
         Role         NVARCHAR(10)     NOT NULL,
-        CONSTRAINT CK_Users_Role CHECK (Role IN (N'Owner', N'Viewer')),
+        DisplayName  NVARCHAR(60)     NOT NULL CONSTRAINT DF_Users_DisplayName DEFAULT (N''),
+        CONSTRAINT CK_Users_Role CHECK (Role IN (N'Owner', N'Member', N'Viewer')),
         CONSTRAINT CK_Users_PasswordHash CHECK (PasswordHash LIKE N'PBKDF2-SHA256$%'),
         CONSTRAINT UQ_Users_Username UNIQUE (Username)
     );
@@ -232,4 +234,53 @@ END
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_AuditLogs_Timestamp')
     CREATE INDEX IX_AuditLogs_Timestamp ON dbo.AuditLogs ([Timestamp] DESC);
+GO
+
+-- 11. Mục tiêu tiết kiệm. SavedAmount là số đã để dành, theo dõi riêng, không trừ vào tài khoản.
+IF OBJECT_ID(N'dbo.SavingsGoals', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SavingsGoals
+    (
+        Id           UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_SavingsGoals PRIMARY KEY,
+        Name         NVARCHAR(100)    NOT NULL,
+        TargetAmount DECIMAL(19, 4)   NOT NULL,
+        TargetDate   DATE             NULL,
+        SavedAmount  DECIMAL(19, 4)   NOT NULL CONSTRAINT DF_SavingsGoals_Saved DEFAULT (0),
+        CreatedOn    DATE             NOT NULL,
+        CONSTRAINT CK_SavingsGoals_Target CHECK (TargetAmount > 0),
+        CONSTRAINT CK_SavingsGoals_Saved CHECK (SavedAmount >= 0),
+        CONSTRAINT UQ_SavingsGoals_Name UNIQUE (Name)
+    );
+END
+GO
+
+-- =====================================================================
+-- Nâng cấp CSDL tạo từ bản cũ. Mỗi khối chỉ chạy khi chưa nâng cấp, nên chạy lại nhiều lần vẫn an toàn.
+-- =====================================================================
+-- Vai trò Thành viên (Member) và tên hiển thị.
+IF COL_LENGTH(N'dbo.Users', N'DisplayName') IS NULL
+    ALTER TABLE dbo.Users ADD DisplayName NVARCHAR(60) NOT NULL CONSTRAINT DF_Users_DisplayName DEFAULT (N'');
+GO
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Users_Role' AND definition NOT LIKE N'%Member%')
+BEGIN
+    ALTER TABLE dbo.Users DROP CONSTRAINT CK_Users_Role;
+    ALTER TABLE dbo.Users ADD CONSTRAINT CK_Users_Role CHECK (Role IN (N'Owner', N'Member', N'Viewer'));
+END
+GO
+-- Hai loại giao dịch điều chỉnh số dư.
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Transactions_Kind' AND definition NOT LIKE N'%AdjustUp%')
+BEGIN
+    ALTER TABLE dbo.Transactions DROP CONSTRAINT CK_Transactions_Kind;
+    ALTER TABLE dbo.Transactions ADD CONSTRAINT CK_Transactions_Kind
+        CHECK (Kind IN (N'Income', N'Expense', N'Transfer', N'AdjustUp', N'AdjustDown'));
+END
+GO
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Transactions_Shape' AND definition NOT LIKE N'%AdjustUp%')
+BEGIN
+    ALTER TABLE dbo.Transactions DROP CONSTRAINT CK_Transactions_Shape;
+    ALTER TABLE dbo.Transactions ADD CONSTRAINT CK_Transactions_Shape CHECK (
+        (Kind IN (N'Income', N'Expense') AND CategoryId IS NOT NULL AND ToAccountId IS NULL)
+        OR (Kind = N'Transfer' AND CategoryId IS NULL AND ToAccountId IS NOT NULL AND ToAccountId <> AccountId)
+        OR (Kind IN (N'AdjustUp', N'AdjustDown') AND CategoryId IS NULL AND ToAccountId IS NULL));
+END
 GO

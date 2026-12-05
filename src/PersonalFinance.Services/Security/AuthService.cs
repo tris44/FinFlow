@@ -41,4 +41,39 @@ public class AuthService
     {
         _session.SignOut();
     }
+
+    /// <summary>
+    /// Người đang đăng nhập tự đổi mật khẩu (mọi vai trò đều được, kể cả người xem).
+    /// Phải nhập đúng mật khẩu hiện tại; mật khẩu mới theo <see cref="PasswordPolicy"/> và khác mật khẩu cũ.
+    /// </summary>
+    public void ChangePassword(string currentPassword, string newPassword)
+    {
+        User user = RequireSignedIn();
+        if (!_hasher.Verify(currentPassword ?? string.Empty, user.PasswordHash))
+        {
+            throw new DomainException("Mật khẩu hiện tại không đúng.");
+        }
+
+        PasswordPolicy.Validate(newPassword);
+        if (newPassword == currentPassword)
+        {
+            throw new DomainException("Mật khẩu mới phải khác mật khẩu hiện tại.");
+        }
+
+        user.ChangePasswordHash(_hasher.Hash(newPassword));
+        _users.Update(user);
+    }
+
+    /// <summary>Người đang đăng nhập đổi tên hiển thị của mình.</summary>
+    public void UpdateDisplayName(string? displayName)
+    {
+        User user = RequireSignedIn();
+        user.ChangeDisplayName(displayName);
+        _users.Update(user);
+    }
+
+    private User RequireSignedIn()
+    {
+        return _session.CurrentUser ?? throw new PermissionDeniedException("Bạn cần đăng nhập trước.");
+    }
 }

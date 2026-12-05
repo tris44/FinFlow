@@ -1,5 +1,6 @@
 using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Goals;
 using PersonalFinance.Domain.Repositories;
 using PersonalFinance.Domain.Security;
 using PersonalFinance.Domain.Investments;
@@ -37,11 +38,14 @@ internal sealed class ServiceTestContext
         ReportService = new ReportService(Accounts, Transactions, Holdings, Trades);
         BillService = new BillService(
             Bills, Accounts, Categories, Transactions, BudgetMonitor, Clock, UnitOfWork, Session);
+        GoalService = new GoalService(Goals, Clock, Session);
     }
 
     public static readonly User Owner = new(Guid.NewGuid(), "owner", "PBKDF2-SHA256$1$AA==$AA==", UserRole.Owner);
 
     public static readonly User Viewer = new(Guid.NewGuid(), "khach", "PBKDF2-SHA256$1$AA==$AA==", UserRole.Viewer);
+
+    public static readonly User Member = new(Guid.NewGuid(), "thanhvien", "PBKDF2-SHA256$1$AA==$AA==", UserRole.Member);
 
     public UserSession Session { get; } = new();
 
@@ -63,6 +67,8 @@ internal sealed class ServiceTestContext
 
     public InMemoryRepository<Bill> Bills { get; } = new();
 
+    public InMemoryRepository<SavingsGoal> Goals { get; } = new();
+
     public BudgetMonitor BudgetMonitor { get; }
 
     public AccountService AccountService { get; }
@@ -78,6 +84,8 @@ internal sealed class ServiceTestContext
     public ReportService ReportService { get; }
 
     public BillService BillService { get; }
+
+    public GoalService GoalService { get; }
 }
 
 /// <summary>Người quan sát giả: chỉ ghi lại các cảnh báo nhận được để test kiểm tra.</summary>

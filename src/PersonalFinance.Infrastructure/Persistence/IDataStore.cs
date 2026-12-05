@@ -1,6 +1,7 @@
 using PersonalFinance.Domain.Auditing;
 using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Goals;
 using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Repositories;
 using PersonalFinance.Domain.Security;
@@ -27,6 +28,8 @@ public interface IDataStore
     IRepository<Trade> Trades { get; }
 
     IRepository<Bill> Bills { get; }
+
+    IRepository<SavingsGoal> Goals { get; }
 
     IUserRepository Users { get; }
 

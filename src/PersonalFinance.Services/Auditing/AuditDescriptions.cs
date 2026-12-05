@@ -1,6 +1,7 @@
 using System.Globalization;
 using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Goals;
 using PersonalFinance.Domain.Investments;
 
 namespace PersonalFinance.Services.Auditing;
@@ -26,6 +27,8 @@ public static class AuditDescriptions
         {
             TransactionKind.Income => "Thu",
             TransactionKind.Expense => "Chi",
+            TransactionKind.AdjustUp => "Điều chỉnh tăng",
+            TransactionKind.AdjustDown => "Điều chỉnh giảm",
             _ => "Chuyển khoản",
         };
         return $"{kind} {Money(transaction.Amount)} ngày {transaction.Date:dd/MM/yyyy}, {transaction.MainAccount.Name}";
@@ -59,7 +62,12 @@ public static class AuditDescriptions
         return $"{bill.Name} hạn {bill.DueDate:dd/MM/yyyy}, {status}";
     }
 
-    private static string Money(decimal amount)
+    public static string Goal(SavingsGoal goal)
+    {
+        return $"{goal.Name}, đã để dành {Money(goal.SavedAmount)}/{Money(goal.TargetAmount)}";
+    }
+
+    public static string Money(decimal amount)
     {
         return amount.ToString("N0", Vietnamese);
     }

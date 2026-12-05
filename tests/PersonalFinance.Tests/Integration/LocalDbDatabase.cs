@@ -87,7 +87,7 @@ internal sealed class LocalDbDatabase : IDisposable
 
     private static string ConnectionTo(string database)
     {
-        return $"Server={Server};Database={database};Integrated Security=true;TrustServerCertificate=true;Connect Timeout=60;Pooling=false";
+        return $"Server={Server};Database={database};Integrated Security=true;TrustServerCertificate=true;Connect Timeout=60;Command Timeout=180;Pooling=false";
     }
 
     private static string FindSolutionRoot()
@@ -100,6 +100,16 @@ internal sealed class LocalDbDatabase : IDisposable
 
         return directory?.FullName ?? throw new InvalidOperationException("Không tìm thấy thư mục solution.");
     }
+}
+
+/// <summary>
+/// Nhóm test dùng SQL Server: chạy riêng, không song song với các lớp test khác,
+/// để LocalDB không bị tranh tài nguyên khi tạo và xoá CSDL (dễ gây hết thời gian chờ).
+/// </summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class SqlServerCollection
+{
+    public const string Name = "SQL Server LocalDB";
 }
 
 /// <summary>

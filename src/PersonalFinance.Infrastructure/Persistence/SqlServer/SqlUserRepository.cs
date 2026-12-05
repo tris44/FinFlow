@@ -6,7 +6,7 @@ namespace PersonalFinance.Infrastructure.Persistence.SqlServer;
 /// <summary>Kho người dùng trên bảng dbo.Users.</summary>
 internal sealed class SqlUserRepository : IUserRepository
 {
-    private const string SelectSql = "SELECT Id, Username, PasswordHash, Role FROM dbo.Users";
+    private const string SelectSql = "SELECT Id, Username, PasswordHash, Role, DisplayName FROM dbo.Users";
 
     private readonly SqlServerSession _session;
 
@@ -37,7 +37,7 @@ internal sealed class SqlUserRepository : IUserRepository
     {
         ArgumentNullException.ThrowIfNull(item);
         _session.NonQuery(
-            "INSERT INTO dbo.Users (Id, Username, PasswordHash, Role) VALUES (@Id, @Username, @PasswordHash, @Role);",
+            "INSERT INTO dbo.Users (Id, Username, PasswordHash, Role, DisplayName) VALUES (@Id, @Username, @PasswordHash, @Role, @DisplayName);",
             p => Bind(p, item));
     }
 
@@ -45,7 +45,7 @@ internal sealed class SqlUserRepository : IUserRepository
     {
         ArgumentNullException.ThrowIfNull(item);
         int affected = _session.NonQuery(
-            "UPDATE dbo.Users SET Username = @Username, PasswordHash = @PasswordHash, Role = @Role WHERE Id = @Id;",
+            "UPDATE dbo.Users SET Username = @Username, PasswordHash = @PasswordHash, Role = @Role, DisplayName = @DisplayName WHERE Id = @Id;",
             p => Bind(p, item));
 
         if (affected == 0)
@@ -65,7 +65,8 @@ internal sealed class SqlUserRepository : IUserRepository
             reader.ReadGuid("Id"),
             reader.ReadString("Username"),
             reader.ReadString("PasswordHash"),
-            reader.ReadEnum<UserRole>("Role"));
+            reader.ReadEnum<UserRole>("Role"),
+            reader.ReadString("DisplayName"));
     }
 
     private static void Bind(SqlParameterCollection parameters, User user)
@@ -74,5 +75,7 @@ internal sealed class SqlUserRepository : IUserRepository
         parameters.AddText("@Username", user.Username, 50);
         parameters.AddText("@PasswordHash", user.PasswordHash, 200);
         parameters.AddText("@Role", user.Role.ToString(), 10);
+        // Tên hiển thị trùng tên đăng nhập thì lưu chuỗi rỗng, để sau này đổi tên đăng nhập không bị lệch.
+        parameters.AddText("@DisplayName", user.DisplayName == user.Username ? string.Empty : user.DisplayName, 60);
     }
 }

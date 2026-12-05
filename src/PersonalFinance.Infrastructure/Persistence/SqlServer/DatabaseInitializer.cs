@@ -9,7 +9,9 @@ namespace PersonalFinance.Infrastructure.Persistence.SqlServer;
 /// 1) tạo database nếu chưa có; 2) chạy 01_schema.sql (tạo bảng còn thiếu);
 /// 3) nếu được phép và CSDL còn trống thì chạy 02_seed.sql để nạp dữ liệu mẫu;
 /// 4) nếu chưa có người dùng nào thì chạy 03_default_users.sql (luôn chạy, để luôn đăng nhập được);
-/// 5) nếu bảng Bills vừa được tạo lần này thì chạy 04_sample_bills.sql (hóa đơn mẫu cho CSDL có dữ liệu mẫu).
+/// 5) nếu bảng Bills vừa được tạo lần này thì chạy 04_sample_bills.sql (hóa đơn mẫu cho CSDL có dữ liệu mẫu);
+/// 6) tương tự, bảng SavingsGoals vừa tạo thì chạy 05_sample_goals.sql;
+/// 7) CSDL cũ vừa được thêm cột Users.DisplayName thì chạy 06_sample_household.sql (tên hiển thị, người dùng "thanhvien").
 /// </summary>
 internal static partial class DatabaseInitializer
 {
@@ -17,6 +19,8 @@ internal static partial class DatabaseInitializer
     public const string SeedFileName = "02_seed.sql";
     public const string DefaultUsersFileName = "03_default_users.sql";
     public const string SampleBillsFileName = "04_sample_bills.sql";
+    public const string SampleGoalsFileName = "05_sample_goals.sql";
+    public const string SampleHouseholdFileName = "06_sample_household.sql";
 
     public static void EnsureReady(string connectionString, string scriptsDirectory, bool seedSampleData)
     {
@@ -26,6 +30,8 @@ internal static partial class DatabaseInitializer
 
         // Ghi nhớ trước khi chạy schema: CSDL cũ (tạo từ bản N2 trở về trước) chưa có bảng Bills.
         bool billsTableIsNew = !TableExists(session, "dbo.Bills");
+        bool goalsTableIsNew = !TableExists(session, "dbo.SavingsGoals");
+        bool usersAreFromOldVersion = TableExists(session, "dbo.Users") && !ColumnExists(session, "dbo.Users", "DisplayName");
         RunScript(session, ReadScript(scriptsDirectory, SchemaFileName));
 
         if (seedSampleData && IsEmpty(session))
@@ -47,6 +53,18 @@ internal static partial class DatabaseInitializer
             string bills = ReadScript(scriptsDirectory, SampleBillsFileName);
             session.InTransaction(() => RunScript(session, bills));
         }
+
+        if (seedSampleData && goalsTableIsNew)
+        {
+            string goals = ReadScript(scriptsDirectory, SampleGoalsFileName);
+            session.InTransaction(() => RunScript(session, goals));
+        }
+
+        if (seedSampleData && usersAreFromOldVersion)
+        {
+            string household = ReadScript(scriptsDirectory, SampleHouseholdFileName);
+            session.InTransaction(() => RunScript(session, household));
+        }
     }
 
     private static bool TableExists(SqlServerSession session, string table)
@@ -54,6 +72,18 @@ internal static partial class DatabaseInitializer
         return session.Query(
             "SELECT CASE WHEN OBJECT_ID(@Table, N'U') IS NULL THEN 0 ELSE 1 END AS Found;",
             p => p.AddText("@Table", table, 128),
+            r => r.ReadInt("Found"))[0] == 1;
+    }
+
+    private static bool ColumnExists(SqlServerSession session, string table, string column)
+    {
+        return session.Query(
+            "SELECT CASE WHEN COL_LENGTH(@Table, @Column) IS NULL THEN 0 ELSE 1 END AS Found;",
+            p =>
+            {
+                p.AddText("@Table", table, 128);
+                p.AddText("@Column", column, 128);
+            },
             r => r.ReadInt("Found"))[0] == 1;
     }
 

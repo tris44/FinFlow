@@ -1,6 +1,7 @@
 using PersonalFinance.Domain.Auditing;
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Repositories;
+using PersonalFinance.Domain.Security;
 using PersonalFinance.Infrastructure.Persistence.SqlServer;
 using PersonalFinance.Services;
 using PersonalFinance.Services.Alerts;
@@ -18,6 +19,7 @@ namespace PersonalFinance.Tests.Integration;
 /// Mỗi test có một CSDL riêng, tạo mới và xoá đi khi test xong.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(SqlServerCollection.Name)]
 public sealed class SqlServerIntegrationTests : IDisposable
 {
     private readonly LocalDbDatabase? _db;
@@ -39,22 +41,24 @@ public sealed class SqlServerIntegrationTests : IDisposable
     }
 
     [LocalDbFact]
-    public void FirstStart_CreatesTenTables_AndLoadsSampleDataOnce()
+    public void FirstStart_CreatesElevenTables_AndLoadsSampleDataOnce()
     {
         int tables = Db.Count("sys.tables");
-        Assert.Equal(10, tables);
+        Assert.Equal(11, tables);
         Assert.Equal(5, Db.Count("dbo.Accounts"));
         Assert.Equal(9, Db.Count("dbo.Categories"));
         Assert.Equal(38, Db.Count("dbo.Transactions"));
-        Assert.Equal(2, Db.Count("dbo.Users"));
+        Assert.Equal(3, Db.Count("dbo.Users"));
         Assert.Equal(6, Db.Count("dbo.Bills"));
+        Assert.Equal(4, Db.Count("dbo.SavingsGoals"));
 
         // Khởi động lần hai (giống mở lại chương trình): không tạo trùng bảng, không nạp trùng dữ liệu mẫu.
         SqlServerDataStore.Open(Db.ConnectionString, Db.ScriptsDirectory, seedSampleData: true);
 
-        Assert.Equal(10, Db.Count("sys.tables"));
+        Assert.Equal(11, Db.Count("sys.tables"));
         Assert.Equal(38, Db.Count("dbo.Transactions"));
         Assert.Equal(6, Db.Count("dbo.Bills"));
+        Assert.Equal(4, Db.Count("dbo.SavingsGoals"));
     }
 
     [LocalDbFact]
@@ -145,6 +149,27 @@ public sealed class SqlServerIntegrationTests : IDisposable
         Assert.Equal(AuditAction.Add, entry.Action);
         Assert.Equal(account.Id, entry.EntityId);
         Assert.Equal("owner", entry.Username);
+    }
+
+    [LocalDbFact]
+    public void BalanceAdjustment_And_Goal_And_MemberRole_PassDatabaseConstraints()
+    {
+        (Account wallet, _) = AddWalletAndCategory(balance: 400_000m);
+        TransactionService service = NewTransactionService(Db.Store);
+        Transaction adjust = service.AdjustBalance(wallet.Id, 350_000m, ServiceTestContext.Today);
+
+        var goal = new PersonalFinance.Domain.Goals.SavingsGoal(
+            Guid.NewGuid(), "Mục tiêu kiểm thử", 1_000_000m, null, 250_000m, ServiceTestContext.Today);
+        Db.Store.Goals.Add(goal);
+        var member = new User(Guid.NewGuid(), "thanhvien_test", "PBKDF2-SHA256$1$AA==$AA==", UserRole.Member, "Thành viên");
+        Db.Store.Users.Add(member);
+
+        SqlServerDataStore fresh = Db.Reconnect();
+        Assert.Equal(TransactionKind.AdjustDown, fresh.Transactions.FindById(adjust.Id)!.Kind);
+        Assert.Equal(350_000m, fresh.Accounts.FindById(wallet.Id)!.Balance);
+        Assert.Equal(250_000m, fresh.Goals.FindById(goal.Id)!.SavedAmount);
+        Assert.Equal(UserRole.Member, fresh.Users.FindByUsername("thanhvien_test")!.Role);
+        Assert.Equal("Thành viên", fresh.Users.FindByUsername("thanhvien_test")!.DisplayName);
     }
 
     private (Account Wallet, Category Category) AddWalletAndCategory(decimal balance)

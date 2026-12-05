@@ -1,5 +1,6 @@
 using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Goals;
 using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Investments.CostBasis;
 using PersonalFinance.Domain.Repositories;
@@ -34,6 +35,9 @@ public sealed class AppServices
         BillService bills,
         AuditService audit,
         PlanningService planning,
+        GoalService goals,
+        MemberService members,
+        IClock clock,
         BudgetAlertCollector budgetAlerts)
     {
         Session = session;
@@ -47,6 +51,9 @@ public sealed class AppServices
         Bills = bills;
         Audit = audit;
         Planning = planning;
+        Goals = goals;
+        Members = members;
+        Clock = clock;
         BudgetAlerts = budgetAlerts;
     }
 
@@ -73,12 +80,21 @@ public sealed class AppServices
     /// <summary>Dự báo số dư 30 ngày và đánh giá quỹ khẩn cấp.</summary>
     public PlanningService Planning { get; }
 
+    public GoalService Goals { get; }
+
+    public MemberService Members { get; }
+
+    /// <summary>"Hôm nay" của chương trình (ngày thật, hoặc ngày cố định khi demo).</summary>
+    public IClock Clock { get; }
+
     /// <summary>Người quan sát (mẫu Observer) gom các cảnh báo ngân sách phát sinh trong lượt yêu cầu này.</summary>
     public BudgetAlertCollector BudgetAlerts { get; }
 
     public bool CanModify => Session.Can(Permission.ModifyData);
 
     public bool CanViewAuditLog => Session.Can(Permission.ViewAuditLog);
+
+    public bool CanManageMembers => Session.Can(Permission.ManageMembers);
 
     public static AppServices Create(
         IDataStore store, UserSession session, IClock clock, IPasswordHasher hasher, AppConfig config)
@@ -98,6 +114,7 @@ public sealed class AppServices
         IRepository<Holding> holdings = Audited(store.Holdings, "Tài sản đầu tư", AuditDescriptions.Holding);
         IRepository<Trade> trades = Audited(store.Trades, "Lệnh mua bán", AuditDescriptions.Trade);
         IRepository<Bill> bills = Audited(store.Bills, "Hóa đơn", AuditDescriptions.Bill);
+        IRepository<SavingsGoal> goals = Audited(store.Goals, "Mục tiêu", AuditDescriptions.Goal);
 
         // Mẫu Observer: BudgetMonitor là chủ thể, BudgetAlertCollector là người quan sát của bản web.
         var budgetMonitor = new BudgetMonitor(budgets, transactions);
@@ -122,6 +139,9 @@ public sealed class AppServices
             new BillService(bills, accounts, categories, transactions, budgetMonitor, clock, store.UnitOfWork, session),
             new AuditService(store.AuditLog, session),
             new PlanningService(accounts, transactions, bills, clock),
+            new GoalService(goals, clock, session),
+            new MemberService(store.Users, hasher, store.AuditLog, clock, session),
+            clock,
             budgetAlerts);
     }
 }

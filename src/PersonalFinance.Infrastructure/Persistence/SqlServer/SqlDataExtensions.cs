@@ -87,6 +87,12 @@ internal static class SqlDataExtensions
         return DateOnly.FromDateTime(reader.GetDateTime(reader.GetOrdinal(column)));
     }
 
+    public static DateOnly? ReadNullableDate(this SqlDataReader reader, string column)
+    {
+        int ordinal = reader.GetOrdinal(column);
+        return reader.IsDBNull(ordinal) ? null : DateOnly.FromDateTime(reader.GetDateTime(ordinal));
+    }
+
     /// <summary>Đọc một cột chữ (ví dụ "Cash") thành giá trị enum tương ứng.</summary>
     public static TEnum ReadEnum<TEnum>(this SqlDataReader reader, string column)
         where TEnum : struct, Enum

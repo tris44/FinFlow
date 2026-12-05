@@ -1,11 +1,17 @@
 namespace PersonalFinance.Domain.Security;
 
-/// <summary>Vai trò của người dùng. Mỗi vai trò có một tập quyền (xem <see cref="User.Has"/>).</summary>
+/// <summary>
+/// Vai trò trong một hộ gia đình dùng chung một sổ tài chính.
+/// Lưu xuống CSDL bằng tên (Owner, Member, Viewer), nên thứ tự trong enum không quan trọng.
+/// </summary>
 public enum UserRole
 {
-    /// <summary>Chủ sở hữu: xem và thay đổi mọi dữ liệu.</summary>
+    /// <summary>Chủ sổ: toàn quyền, quản lý thành viên, xem nhật ký thao tác.</summary>
     Owner,
 
-    /// <summary>Khách / kiểm toán: chỉ được xem, không được thay đổi gì.</summary>
+    /// <summary>Thành viên: cùng ghi chép và sửa dữ liệu, không quản lý thành viên.</summary>
+    Member,
+
+    /// <summary>Người xem: người thân hoặc người tư vấn, chỉ xem số liệu.</summary>
     Viewer,
 }
