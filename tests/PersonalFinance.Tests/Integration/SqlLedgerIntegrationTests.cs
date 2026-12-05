@@ -4,9 +4,9 @@ using PersonalFinance.Domain.Rules;
 using PersonalFinance.Domain.Security;
 using PersonalFinance.Infrastructure.Persistence;
 using PersonalFinance.Infrastructure.Persistence.SqlServer;
+using PersonalFinance.Infrastructure.Security;
 using PersonalFinance.Services;
 using PersonalFinance.Services.Security;
-using PersonalFinance.Tests.Fakes;
 
 namespace PersonalFinance.Tests.Integration;
 
@@ -38,7 +38,8 @@ public sealed class SqlLedgerIntegrationTests : IDisposable
     [LocalDbFact]
     public void Register_CreatesSeparateDatabase_AndLoginFindsIt()
     {
-        var hasher = new FakePasswordHasher();
+        // Mật khẩu băm thật: bảng Users có ràng buộc CK_Users_PasswordHash chỉ nhận chuỗi bắt đầu bằng "PBKDF2-SHA256$".
+        var hasher = new Pbkdf2PasswordHasher();
         SqlServerLedgerCatalog catalog = SqlServerLedgerCatalog.Prepare(Db.ConnectionString, Db.ScriptsDirectory, seedSampleData: true);
 
         // Ba người dùng của sổ gốc đã được ghi vào danh bạ.
