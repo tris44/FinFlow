@@ -8,13 +8,12 @@
     string N(double v) => v.ToString("0.#", inv);
     MonthlySummary s = Model.Summary;
     string monthLabel = $"tháng {Model.Month}/{Model.Year}";
+    ViewData["Heading"] = $"Báo cáo {monthLabel}";
     EmergencyFundReport ef = Model.EmergencyFund;
     BalanceForecast fc = Model.Forecast;
 }
 <div class="pf-page-head">
     <div>
-        <span class="pf-eyebrow">Báo cáo</span>
-        <h1 class="pf-title">Báo cáo tài chính @monthLabel</h1>
         <p class="pf-subtitle">Thu chi trong tháng, so sánh 6 tháng, tài sản ròng và hai phân tích nâng cao: dự báo số dư, quỹ khẩn cấp</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">

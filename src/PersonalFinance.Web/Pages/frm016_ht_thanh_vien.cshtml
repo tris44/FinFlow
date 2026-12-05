@@ -1,0 +1,186 @@
+@page "/thanh-vien"
+@model Frm016HtThanhVienModel
+@using PersonalFinance.Domain.Security
+@using PersonalFinance.Services.Security
+@{
+    ViewData["Heading"] = "Thành viên trong sổ";
+    ViewData["Title"] = "Thành viên";
+    ViewData["Section"] = "Hệ thống";
+    // Bảng quyền: hàng = việc được làm, cột = vai trò. Khớp với User.Can trong Domain.
+    var perms = new (string Label, string Hint, Permission P)[]
+    {
+        ("Xem số liệu, báo cáo", "tài khoản, thu chi, ngân sách, đầu tư", Permission.ViewData),
+        ("Ghi chép và sửa dữ liệu", "thêm, sửa, xoá; thanh toán hóa đơn", Permission.ModifyData),
+        ("Xem nhật ký thao tác", "ai làm gì, lúc nào", Permission.ViewAuditLog),
+        ("Quản lý thành viên", "thêm người, đổi vai trò, đặt lại mật khẩu", Permission.ManageMembers),
+    };
+}
+<div class="pf-page-head">
+    <div>
+        <p class="pf-subtitle">Cả nhà dùng chung một sổ, mỗi người một tài khoản đăng nhập và một vai trò</p>
+    </div>
+</div>
+<partial name="_Flash" />
+
+@if (!Model.App.CanManageMembers)
+{
+    <section class="pf-card text-center py-5">
+        <span class="pf-goal-icon mx-auto mb-3">@Ui.Icon("lock")</span>
+        <h2 class="pf-card-title">Chỉ chủ sổ mở được trang này</h2>
+        <p class="pf-card-sub">Bạn vẫn đổi được tên hiển thị và mật khẩu của mình ở trang <a asp-page="/frm017_ht_ho_so">Hồ sơ và mật khẩu</a>.</p>
+    </section>
+}
+else
+{
+    <div class="row g-3 align-items-start">
+        <div class="col-xl-7 d-flex flex-column gap-3">
+            <section class="pf-card flush">
+                <div class="pf-card-head">
+                    <div>
+                        <h2 class="pf-card-title">Mọi người</h2>
+                        <p class="pf-card-sub">@Model.Members.Count người có thể đăng nhập vào sổ này</p>
+                    </div>
+                </div>
+                <div class="pt-2">
+                    @foreach (PersonalFinance.Domain.Security.User u in Model.Members)
+                    {
+                        bool isMe = u.Id == Model.CurrentUserId;
+                        <div class="pf-member">
+                            <span class="pf-avatar" aria-hidden="true">@Ui.Initials(u.DisplayName)</span>
+                            <div class="min-w-0">
+                                <div class="fw-medium text-truncate">@u.DisplayName @if (isMe) { <span class="pf-badge neutral ms-1">Bạn</span> }</div>
+                                <div class="pf-card-sub d-flex flex-wrap gap-2 align-items-center"><span>@u.Username</span><span class="pf-role @Ui.RoleCss(u.Role)">@MemberService.RoleName(u.Role)</span></div>
+                            </div>
+                            <div class="pf-member-actions">
+                                @if (!isMe)
+                                {
+                                    <div class="dropdown">
+                                        <button type="button" class="btn btn-sm btn-soft" data-bs-toggle="dropdown" aria-expanded="false">Đổi vai trò</button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            @foreach (UserRole r in Frm016HtThanhVienModel.Roles)
+                                            {
+                                                <li>
+                                                    <form method="post" asp-page-handler="Role" asp-route-id="@u.Id" asp-route-role="@r" class="m-0">
+                                                        <button class="dropdown-item @(u.Role == r ? "active" : "")" disabled="@(u.Role == r)">@MemberService.RoleName(r)</button>
+                                                    </form>
+                                                </li>
+                                            }
+                                        </ul>
+                                    </div>
+                                    <div class="dropdown">
+                                        <button type="button" class="btn-icon" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Thao tác khác với @u.DisplayName">@Ui.Icon("more_vert")</button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#reset-@u.Id">@Ui.Icon("lock_reset", "ic-sm") Đặt lại mật khẩu</button></li>
+                                            <li>
+                                                <form method="post" asp-page-handler="Remove" asp-route-id="@u.Id" class="m-0" onsubmit="return confirm('Xoá @u.DisplayName khỏi sổ? Người này sẽ không đăng nhập được nữa; dữ liệu chung vẫn giữ nguyên.');">
+                                                    <button class="dropdown-item text-expense">@Ui.Icon("person_remove", "ic-sm") Xoá khỏi sổ</button>
+                                                </form>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    <div class="modal fade" id="reset-@u.Id" tabindex="-1" aria-hidden="true" aria-labelledby="reset-title-@u.Id">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <form method="post" asp-page-handler="Reset" asp-route-id="@u.Id" class="modal-content" novalidate>
+                                                <div class="modal-header">
+                                                    <h2 class="modal-title" id="reset-title-@u.Id">Đặt lại mật khẩu cho @u.DisplayName</h2>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <label class="form-label" for="np-@u.Id">Mật khẩu mới</label>
+                                                    <input id="np-@u.Id" name="newPassword" type="text" class="form-control" autocomplete="off" minlength="8" maxlength="100" />
+                                                    <div class="form-text">Từ 8 ký tự, có cả chữ và số. Báo lại cho người đó để đăng nhập rồi tự đổi.</div>
+                                                </div>
+                                                <div class="modal-footer"><button type="button" class="btn btn-soft" data-bs-dismiss="modal">Huỷ</button><button class="btn btn-primary">Đặt lại</button></div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <a class="btn btn-sm btn-soft" asp-page="/frm017_ht_ho_so">Hồ sơ của bạn</a>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <section class="pf-card">
+                <div class="pf-card-head">
+                    <div>
+                        <h2 class="pf-card-title">Vai trò làm được gì</h2>
+                        <p class="pf-card-sub">Giao diện ẩn nút theo vai trò; phía xử lý vẫn kiểm tra quyền lần nữa trước mỗi thao tác</p>
+                    </div>
+                </div>
+                <div class="pf-table-wrap">
+                    <table class="pf-perm">
+                        <thead>
+                            <tr>
+                                <th scope="col">Quyền</th>
+                                @foreach (UserRole r in Frm016HtThanhVienModel.Roles)
+                                {
+                                    <th scope="col"><span class="pf-role @Ui.RoleCss(r)">@MemberService.RoleName(r)</span></th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in perms)
+                            {
+                                <tr>
+                                    <th scope="row" class="fw-normal"><div>@p.Label</div><small class="text-muted-2">@p.Hint</small></th>
+                                    @foreach (UserRole r in Frm016HtThanhVienModel.Roles)
+                                    {
+                                        bool can = PersonalFinance.Domain.Security.User.RoleHas(r, p.P);
+                                        <td>@if (can) { @Ui.Icon("check_circle") <span class="visually-hidden">Có</span> } else { <span class="no" aria-label="Không">–</span> }</td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-xl-5">
+            <section class="pf-card">
+                <div class="pf-card-head">
+                    <div>
+                        <h2 class="pf-card-title">Thêm người vào sổ</h2>
+                        <p class="pf-card-sub">VD: vợ hoặc chồng là thành viên, bố mẹ chỉ xem</p>
+                    </div>
+                    <span class="pf-icon-box" style="width:34px;height:34px">@Ui.Icon("person_add")</span>
+                </div>
+                <form method="post" asp-page-handler="Add" class="d-flex flex-column gap-3" novalidate autocomplete="off">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label asp-for="Input.Username" class="form-label">Tên đăng nhập</label>
+                            <input asp-for="Input.Username" class="form-control" maxlength="50" placeholder="VD: thuha" />
+                            <span asp-validation-for="Input.Username" class="field-error"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Input.DisplayName" class="form-label">Tên hiển thị</label>
+                            <input asp-for="Input.DisplayName" class="form-control" maxlength="60" placeholder="VD: Thu Hà" />
+                        </div>
+                    </div>
+                    <fieldset>
+                        <legend class="form-label">Vai trò</legend>
+                        <div class="pf-seg light" role="radiogroup">
+                            @foreach (UserRole r in Frm016HtThanhVienModel.Roles)
+                            {
+                                <input type="radio" name="Input.Role" id="role-@r" value="@r" checked="@(Model.Input.Role == r)" />
+                                <label for="role-@r">@MemberService.RoleName(r)</label>
+                            }
+                        </div>
+                    </fieldset>
+                    <div>
+                        <label asp-for="Input.Password" class="form-label">Mật khẩu ban đầu</label>
+                        <input asp-for="Input.Password" type="text" class="form-control" maxlength="100" autocomplete="off" />
+                        <div class="form-text">Từ 8 ký tự, có cả chữ và số. Người đó nên tự đổi sau lần đăng nhập đầu.</div>
+                        <span asp-validation-for="Input.Password" class="field-error"></span>
+                    </div>
+                    <button class="btn btn-primary">@Ui.Icon("person_add", "ic-sm") Thêm vào sổ</button>
+                </form>
+            </section>
+        </div>
+    </div>
+}

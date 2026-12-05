@@ -114,6 +114,100 @@ public class Frm004NvGiaoDichModel : PageBase
         return Page();
     }
 
+    /// <summary>
+    /// Nhận ghi chép từ hộp "Thêm ghi chép" (mở được ở mọi trang): chi, thu, chuyển khoản hoặc điều chỉnh số dư.
+    /// Ghi xong quay về trang đang xem; lỗi thì mở lại hộp kèm lời báo. Với điều chỉnh, Amount là số dư thực tế.
+    /// </summary>
+    public IActionResult OnPostQuick(string quickKind, decimal amount, Guid? accountId, Guid? categoryId,
+        Guid? toAccountId, DateOnly date, string? note, string? returnUrl, bool again = false)
+    {
+        string back = Url.IsLocalUrl(returnUrl) ? returnUrl! : Url.Page("/frm004_nv_giao_dich")!;
+        string? error = QuickError(quickKind, amount, accountId, categoryId, toAccountId, date);
+        if (error is null)
+        {
+            bool ok = Run(() => SaveQuick(quickKind, amount, accountId!.Value, categoryId, toAccountId, date, note), QuickMessage(quickKind, amount));
+            if (!ok)
+            {
+                error = string.Join(" ", ModelState[string.Empty]?.Errors.Select(e => e.ErrorMessage) ?? []);
+            }
+        }
+
+        if (error is not null)
+        {
+            TempData["QuickError"] = error;
+            TempData["QuickKind"] = quickKind;
+        }
+        else if (again)
+        {
+            TempData["QuickAgain"] = "1";
+            TempData["QuickKind"] = quickKind;
+        }
+
+        return LocalRedirect(back);
+    }
+
+    private string? QuickError(string kind, decimal amount, Guid? accountId, Guid? categoryId, Guid? toAccountId, DateOnly date)
+    {
+        if (accountId is null || accountId == Guid.Empty)
+        {
+            return "Hãy chọn tài khoản.";
+        }
+
+        if (date > _clock.Today)
+        {
+            return "Ngày ghi không được ở tương lai.";
+        }
+
+        if (kind == "Adjust")
+        {
+            return null;
+        }
+
+        if (amount <= 0)
+        {
+            return "Số tiền phải lớn hơn 0.";
+        }
+
+        if (kind == "Transfer")
+        {
+            if (toAccountId is null || toAccountId == Guid.Empty)
+            {
+                return "Hãy chọn tài khoản đến.";
+            }
+
+            return toAccountId == accountId ? "Tài khoản đến phải khác tài khoản đi." : null;
+        }
+
+        return categoryId is null || categoryId == Guid.Empty ? "Hãy chọn hạng mục." : null;
+    }
+
+    private void SaveQuick(string kind, decimal amount, Guid accountId, Guid? categoryId, Guid? toAccountId, DateOnly date, string? note)
+    {
+        switch (kind)
+        {
+            case "Income":
+                App.Transactions.AddIncome(date, amount, accountId, categoryId!.Value, note);
+                break;
+            case "Transfer":
+                App.Transactions.AddTransfer(date, amount, accountId, toAccountId!.Value, note);
+                break;
+            case "Adjust":
+                App.Transactions.AdjustBalance(accountId, amount, date, note);
+                break;
+            default:
+                App.Transactions.AddExpense(date, amount, accountId, categoryId!.Value, note);
+                break;
+        }
+    }
+
+    private static string QuickMessage(string kind, decimal amount) => kind switch
+    {
+        "Income" => $"Đã ghi khoản thu {Format.Money(amount)}.",
+        "Transfer" => $"Đã chuyển {Format.Money(amount)}.",
+        "Adjust" => $"Đã điều chỉnh số dư về {Format.Money(amount)}.",
+        _ => $"Đã ghi khoản chi {Format.Money(amount)}.",
+    };
+
     public IActionResult OnPostDelete(Guid id)
     {
         if (Run(() => App.Transactions.Delete(id), "Đã xoá giao dịch và hoàn lại số dư."))

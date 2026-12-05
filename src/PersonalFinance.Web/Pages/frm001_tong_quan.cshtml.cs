@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
+using PersonalFinance.Domain.Goals;
 using PersonalFinance.Domain.Time;
 using PersonalFinance.Services;
 using PersonalFinance.Web.Common;
@@ -55,6 +56,45 @@ public class Frm001TongQuanModel : PageBase
 
     public IReadOnlyList<DonutSlice> Slices { get; private set; } = [];
 
+    /// <summary>Thu chi của tháng liền trước tháng đang xem, để so sánh.</summary>
+    public MonthlySummary PrevSummary { get; private set; } = null!;
+
+    /// <summary>Chi tiêu cộng dồn theo ngày của tháng đang xem (chỉ đến hôm nay nếu là tháng hiện tại).</summary>
+    public IReadOnlyList<decimal> SpendNow { get; private set; } = [];
+
+    /// <summary>Chi tiêu cộng dồn theo ngày của tháng trước, đủ cả tháng.</summary>
+    public IReadOnlyList<decimal> SpendPrev { get; private set; } = [];
+
+    /// <summary>Tài khoản xếp theo loại: tiền mặt, ngân hàng, ví điện tử, thẻ tín dụng.</summary>
+    public IReadOnlyList<IGrouping<AccountKind, Account>> AccountGroups { get; private set; } = [];
+
+    /// <summary>Tối đa 3 mục tiêu chưa đạt, gần hạn nhất trước.</summary>
+    public IReadOnlyList<SavingsGoal> Goals { get; private set; } = [];
+
+    /// <summary>Mọi giao dịch, để cộng tổng thu chi của từng ngày trong danh sách gần đây.</summary>
+    public IReadOnlyList<Transaction> AllTransactions { get; private set; } = [];
+
+    public string Greeting => DateTime.Now.Hour switch
+    {
+        < 4 => "Chào buổi tối",
+        < 11 => "Chào buổi sáng",
+        < 14 => "Chào buổi trưa",
+        < 18 => "Chào buổi chiều",
+        _ => "Chào buổi tối",
+    };
+
+    /// <summary>Tỷ lệ tiết kiệm của tháng: phần còn lại chia cho thu nhập (null nếu chưa có thu).</summary>
+    public decimal? SavingsRate => Summary.TotalIncome > 0 ? Summary.Net / Summary.TotalIncome : null;
+
+    /// <summary>Chi tháng này so với tháng trước, dạng tỷ lệ thay đổi (null nếu tháng trước không chi).</summary>
+    public decimal? ExpenseChange => PrevSummary.TotalExpense > 0
+        ? (Summary.TotalExpense - PrevSummary.TotalExpense) / PrevSummary.TotalExpense
+        : null;
+
+    public decimal AccountAssets => Accounts.Where(a => a.Balance > 0).Sum(a => a.Balance);
+
+    public decimal AccountDebts => -Accounts.Where(a => a.Balance < 0).Sum(a => a.Balance);
+
     /// <summary>Lãi chưa thực hiện tính theo phần trăm trên giá vốn (0 nếu chưa đầu tư).</summary>
     public decimal UnrealizedRatio
     {
@@ -77,6 +117,17 @@ public class Frm001TongQuanModel : PageBase
         Budgets = App.Budgets.GetSummaries(Year, Month);
         Slices = BuildSlices(Summary.ExpensesByCategory, App.Categories.GetAll());
 
+        DateOnly first = new(Year, Month, 1);
+        DateOnly prevFirst = first.AddMonths(-1);
+        PrevSummary = App.Reports.GetMonthlySummary(prevFirst.Year, prevFirst.Month);
+        AllTransactions = App.Transactions.GetAll();
+        int lastDay = first.Year == Today.Year && first.Month == Today.Month ? Today.Day : DateTime.DaysInMonth(Year, Month);
+        SpendNow = Cumulative(first, lastDay);
+        SpendPrev = Cumulative(prevFirst, DateTime.DaysInMonth(prevFirst.Year, prevFirst.Month));
+
+        AccountGroups = Accounts.GroupBy(a => a.Kind).OrderBy(g => g.Key).ToList();
+        Goals = App.Goals.GetAll().Where(g => !g.IsReached).Take(3).ToList();
+
         // Hóa đơn cần chú ý: quá hạn, hoặc chờ thanh toán và đến hạn trong 14 ngày tới.
         BillsToWatch = App.Bills.GetAll()
             .Where(bill => bill.Status == BillStatus.Overdue
@@ -92,6 +143,38 @@ public class Frm001TongQuanModel : PageBase
             _ => recent,
         };
         Recent = recent.Take(8).ToList();
+    }
+
+    /// <summary>Bước chia trục tròn số (1, 2, 2,5, 5 × 10^k), khoảng 5 bước phủ được giá trị lớn nhất.</summary>
+    public static decimal NiceStep(decimal max)
+    {
+        if (max <= 0m)
+        {
+            return 1_000_000m;
+        }
+
+        double raw = (double)max / 5;
+        double pow = Math.Pow(10, Math.Floor(Math.Log10(raw)));
+        double step = new[] { 1, 2, 2.5, 5, 10 }.Select(m => m * pow).First(v => v >= raw);
+        return (decimal)step;
+    }
+
+    /// <summary>Cộng dồn tiền chi từ ngày 1 đến từng ngày (phần tử 0 là ngày 1).</summary>
+    private List<decimal> Cumulative(DateOnly first, int days)
+    {
+        var perDay = AllTransactions
+            .Where(t => t.Date.Year == first.Year && t.Date.Month == first.Month)
+            .GroupBy(t => t.Date.Day)
+            .ToDictionary(g => g.Key, g => g.Sum(t => t.ExpenseAmount));
+        var result = new List<decimal>(days);
+        decimal running = 0m;
+        for (int day = 1; day <= days; day++)
+        {
+            running += perDay.GetValueOrDefault(day);
+            result.Add(running);
+        }
+
+        return result;
     }
 
     /// <summary>Câu mô tả hạn của hóa đơn, ví dụ "Quá hạn 3 ngày" hoặc "Còn 5 ngày".</summary>

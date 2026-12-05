@@ -1,0 +1,199 @@
+@page "/muc-tieu"
+@model Frm015NvMucTieuModel
+@using PersonalFinance.Domain.Goals
+@{
+    ViewData["Title"] = "Mục tiêu tiết kiệm";
+    ViewData["Section"] = "Nghiệp vụ";
+    bool canModify = Model.App.CanModify;
+    string inv(decimal v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
+<div class="pf-page-head">
+    <div>
+        <p class="pf-subtitle">Đặt số tiền cần có cho từng việc, góp dần mỗi tháng và theo dõi còn thiếu bao nhiêu</p>
+    </div>
+    @if (canModify)
+    {
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#goal-new">@Ui.Icon("add", "ic-sm") Mục tiêu mới</button>
+    }
+</div>
+<partial name="_Flash" />
+
+@if (Model.Goals.Count > 0)
+{
+    <div class="row g-3 mb-3">
+        <div class="col-sm-6 col-xl-3">
+            <section class="pf-card pf-stat h-100">
+                <div class="pf-stat-label">Đã để dành</div>
+                <div class="pf-stat-value money">@Format.Money(Model.TotalSaved)</div>
+                <div class="pf-stat-foot"><span class="pf-badge neutral">trên tổng @Format.Money(Model.TotalTarget)</span></div>
+            </section>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <section class="pf-card pf-stat h-100">
+                <div class="pf-stat-label">Tiến độ chung</div>
+                <div class="pf-stat-value">@Format.Percent(Model.TotalTarget == 0 ? 0 : Model.TotalSaved / Model.TotalTarget)</div>
+                <div class="pf-progress mt-2"><span class="accent" style="width:@inv(Math.Min(100m, Model.TotalTarget == 0 ? 0 : Model.TotalSaved / Model.TotalTarget * 100))%"></span></div>
+            </section>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <section class="pf-card pf-stat h-100">
+                <div class="pf-stat-label">Nên để dành mỗi tháng</div>
+                <div class="pf-stat-value money">@Format.Money(Model.MonthlyTotal)</div>
+                <div class="pf-stat-foot"><span class="pf-badge info">để kịp hạn các mục tiêu</span></div>
+            </section>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <section class="pf-card pf-stat h-100">
+                <div class="pf-stat-label">Đã hoàn thành</div>
+                <div class="pf-stat-value">@Model.ReachedCount/@Model.Goals.Count</div>
+                <div class="pf-stat-foot"><span class="pf-badge good">mục tiêu đã đủ tiền</span></div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        @foreach (SavingsGoal g in Model.Goals)
+        {
+            GoalStatus status = g.StatusOn(Model.Today);
+            decimal? monthly = g.MonthlyNeeded(Model.Today);
+            string iconCss = status switch { GoalStatus.Reached => "reached", GoalStatus.Overdue => "overdue", _ => "" };
+            string icon = status switch { GoalStatus.Reached => "celebration", GoalStatus.Overdue => "schedule", _ => "flag" };
+            string bar = status switch { GoalStatus.Reached => "good", GoalStatus.Overdue => "bad", _ => "accent" };
+            <div class="col-md-6 col-xxl-4">
+                <section class="pf-card pf-goal">
+                    <div class="pf-goal-top">
+                        <span class="pf-goal-icon @iconCss">@Ui.Icon(icon)</span>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="pf-goal-name text-truncate">@g.Name</div>
+                            <div class="pf-card-sub">@(g.TargetDate is { } d ? "Hạn " + Format.Date(d) : "Không đặt hạn")</div>
+                        </div>
+                        @switch (status)
+                        {
+                            case GoalStatus.Reached: <span class="pf-badge good">Đã đủ</span> break;
+                            case GoalStatus.Overdue: <span class="pf-badge bad">Quá hạn</span> break;
+                            default: <span class="pf-badge info">Đang góp</span> break;
+                        }
+                    </div>
+                    <div class="pf-goal-nums">
+                        <span class="money">@Format.Money(g.SavedAmount)</span>
+                        <span>/ <span class="money">@Format.Money(g.TargetAmount)</span></span>
+                    </div>
+                    <div class="pf-progress" role="progressbar" aria-valuenow="@((int)(g.Progress * 100))" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến độ @g.Name">
+                        <span class="@bar" style="width:@inv(g.Progress * 100)%"></span>
+                    </div>
+                    <div class="pf-goal-foot">
+                        <span>Đạt @Format.Percent(g.Progress), còn thiếu <span class="money">@Format.Money(g.RemainingAmount)</span></span>
+                        @if (monthly is { } m)
+                        {
+                            <span class="pf-badge neutral">~<span class="money">@Format.Money(m)</span>/tháng</span>
+                        }
+                    </div>
+                    @if (canModify)
+                    {
+                        <div class="d-flex flex-wrap gap-2 pt-1">
+                            <details class="pf-more flex-grow-1">
+                                <summary>@Ui.Icon("savings", "ic-sm") Góp thêm hoặc rút bớt</summary>
+                                <form method="post" class="d-flex gap-2 mt-2" novalidate>
+                                    <input type="hidden" name="id" value="@g.Id" />
+                                    <input name="amount" type="number" min="0" step="1000" class="form-control form-control-sm" placeholder="Số tiền" aria-label="Số tiền" required />
+                                    <button class="btn btn-sm btn-primary" asp-page-handler="Contribute">Góp</button>
+                                    <button class="btn btn-sm btn-soft" asp-page-handler="Withdraw">Rút</button>
+                                </form>
+                            </details>
+                            <div class="dropdown">
+                                <button type="button" class="btn-icon" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Thao tác khác">@Ui.Icon("more_vert")</button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#goal-edit-@g.Id">@Ui.Icon("edit", "ic-sm") Sửa mục tiêu</button></li>
+                                    <li>
+                                        <form method="post" asp-page-handler="Delete" asp-route-id="@g.Id" class="m-0" onsubmit="return confirm('Xoá mục tiêu @g.Name? Số tiền đã góp chỉ là con số theo dõi, không ảnh hưởng tài khoản.');">
+                                            <button class="dropdown-item text-expense">@Ui.Icon("delete", "ic-sm") Xoá</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="modal fade" id="goal-edit-@g.Id" tabindex="-1" aria-hidden="true" aria-labelledby="goal-edit-title-@g.Id">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <form method="post" asp-page-handler="Update" asp-route-id="@g.Id" class="modal-content" novalidate>
+                                    <div class="modal-header">
+                                        <h2 class="modal-title" id="goal-edit-title-@g.Id">Sửa mục tiêu</h2>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                                    </div>
+                                    <div class="modal-body d-flex flex-column gap-3">
+                                        <div><label class="form-label" for="n-@g.Id">Tên mục tiêu</label><input id="n-@g.Id" name="name" class="form-control" value="@g.Name" maxlength="100" /></div>
+                                        <div class="row g-3">
+                                            <div class="col-sm-7"><label class="form-label" for="t-@g.Id">Số tiền cần có</label><input id="t-@g.Id" name="target" type="number" min="0" step="1000" class="form-control" value="@inv(g.TargetAmount)" /></div>
+                                            <div class="col-sm-5"><label class="form-label" for="d-@g.Id">Hạn (không bắt buộc)</label><input id="d-@g.Id" name="date" type="date" class="form-control" value="@g.TargetDate?.ToString("yyyy-MM-dd")" /></div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer"><button type="button" class="btn btn-soft" data-bs-dismiss="modal">Huỷ</button><button class="btn btn-primary">Lưu</button></div>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </section>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <section class="pf-card pf-empty-state text-center py-5">
+        <span class="pf-goal-icon mx-auto mb-3">@Ui.Icon("flag")</span>
+        <h2 class="pf-card-title">Chưa có mục tiêu nào</h2>
+        <p class="pf-card-sub mb-3">Ví dụ: quỹ khẩn cấp 6 tháng chi tiêu, chuyến du lịch Tết, mua laptop mới.</p>
+        @if (canModify)
+        {
+            <div><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#goal-new">@Ui.Icon("add", "ic-sm") Tạo mục tiêu đầu tiên</button></div>
+        }
+    </section>
+}
+
+@if (canModify)
+{
+    bool reopen = !ViewData.ModelState.IsValid && ViewData.ModelState.Keys.Any(k => k.StartsWith("Input."));
+    <div class="modal fade" id="goal-new" tabindex="-1" aria-hidden="true" aria-labelledby="goal-new-title" data-open-on-load="@(reopen ? "true" : "false")">
+        <div class="modal-dialog modal-dialog-centered">
+            <form method="post" asp-page-handler="Create" class="modal-content" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title" id="goal-new-title">Mục tiêu mới</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body d-flex flex-column gap-3">
+                    <div>
+                        <label asp-for="Input.Name" class="form-label">Tên mục tiêu</label>
+                        <input asp-for="Input.Name" class="form-control" maxlength="100" placeholder="VD: Quỹ khẩn cấp 6 tháng" />
+                        <span asp-validation-for="Input.Name" class="field-error"></span>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-sm-7">
+                            <label asp-for="Input.Target" class="form-label">Số tiền cần có</label>
+                            <div class="pf-amount">
+                                <input asp-for="Input.Target" type="number" min="0" step="1000" class="form-control" placeholder="0" value="@(Model.Input.Target is { } t ? inv(t) : "")" />
+                                <span class="unit">@Format.CurrencyCode</span>
+                            </div>
+                            <span asp-validation-for="Input.Target" class="field-error"></span>
+                        </div>
+                        <div class="col-sm-5">
+                            <label asp-for="Input.Date" class="form-label">Hạn (không bắt buộc)</label>
+                            <input asp-for="Input.Date" type="date" class="form-control" min="@Model.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+                    <div>
+                        <label asp-for="Input.Initial" class="form-label">Đã có sẵn</label>
+                        <input asp-for="Input.Initial" type="number" min="0" step="1000" class="form-control" placeholder="0" value="@(Model.Input.Initial is { } i0 ? inv(i0) : "")" />
+                        <div class="form-text">Mục tiêu là con số theo dõi riêng, không trừ tiền trong tài khoản.</div>
+                        <span asp-validation-for="Input.Initial" class="field-error"></span>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-soft" data-bs-dismiss="modal">Huỷ</button><button class="btn btn-primary">@Ui.Icon("check", "ic-sm") Tạo mục tiêu</button></div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+    document.querySelectorAll('.modal[data-open-on-load="true"]').forEach(function (m) { bootstrap.Modal.getOrCreateInstance(m).show(); });
+</script>
+}

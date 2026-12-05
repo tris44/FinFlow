@@ -1,20 +1,17 @@
 /* ==========================================================================
-   Giao diện chung, bố cục tham khảo mẫu quản trị Larkon:
-   thanh menu tối bên trái, thanh trên sáng, nội dung đặt trên thẻ trắng nền xám nhạt.
-   Màu nhấn xanh ngọc (#1b6874) nối với trang giới thiệu.
-   Có chế độ tối và 4 kiểu thanh menu, chọn trong bảng "Tùy chỉnh giao diện".
-   Các lựa chọn nằm trên thẻ <html>: data-bs-theme, data-topbar, data-menu, data-sidebar.
-   Chạy offline: không CDN, font Fontsource, biểu tượng SVG tự đóng gói.
-   Rà soát theo quy tắc unslop của Damir Sokolovsky (@heydamir, CC BY 4.0): chữ thường thay chữ hoa giãn cách,
-   độ đậm 400/500, một màu nhấn, thẻ số liệu chỉ có số, một "khoảnh khắc" (thẻ Tài sản ròng dạng tờ polymer)
-   và một dấu hiệu riêng (hoa văn guilloché).
+   Giao diện chung của FinFlow.
+   Nền xám sương ánh xanh, thẻ trắng viền mảnh, một màu nhấn xanh dầu (petrol) giống tờ 500.000 đồng.
+   Menu sáng bên trái có nút "Thêm ghi chép" luôn sẵn; thanh trên hòa vào nền.
+   Có chế độ tối, 4 kiểu thanh menu, và chế độ ẩn số tiền (bấm biểu tượng con mắt).
+   Các lựa chọn nằm trên thẻ <html>: data-bs-theme, data-topbar, data-menu, data-sidebar, data-hide-money.
+   Chạy offline: không CDN, font đóng gói sẵn, biểu tượng SVG tự đóng gói.
    ========================================================================== */
 :root {
   /* Màu nhấn */
-  --pf-accent: #1b6874;
-  --pf-accent-hover: #14535d;
-  --pf-accent-soft: #e1eff0;
-  --pf-accent-text: #14535d;
+  --pf-accent: #146c74;
+  --pf-accent-hover: #0f5960;
+  --pf-accent-soft: #e2efee;
+  --pf-accent-text: #0f5960;
   --pf-accent-bright: #5cc2cd;      /* dùng trên nền tối */
 
   /* Tên biến cũ vẫn giữ để các trang không phải sửa */
@@ -24,16 +21,16 @@
   --pf-primary-muted: #86b8be;
 
   /* Nền và bề mặt */
-  --pf-bg: #f2f4f6;
+  --pf-bg: #f1f4f2;
   --pf-surface: #ffffff;
-  --pf-surface-low: #f4f6f8;
-  --pf-surface-mid: #eceff2;
-  --pf-surface-high: #e2e6ea;
-  /* Chữ (đã kiểm tỷ lệ tương phản trên nền trắng: 15,6 / 7,6 / 5,4) */
-  --pf-text: #1b2127;
-  --pf-text-2: #4a535c;
-  --pf-text-3: #626b75;
-  --pf-line: #e4e8ec;
+  --pf-surface-low: #f7f9f8;
+  --pf-surface-mid: #e9eeeb;
+  --pf-surface-high: #dfe6e2;
+  /* Chữ (tỷ lệ tương phản trên nền trắng: 16 / 7,7 / 5,5) */
+  --pf-text: #18211e;
+  --pf-text-2: #4a5450;
+  --pf-text-3: #5e6864;
+  --pf-line: #dfe5e1;
   /* Trạng thái: thu/tốt (xanh lá), cảnh báo (cam), chi/vượt (đỏ) */
   --pf-good: #0b7a4f;
   --pf-good-text: #0a6542;
@@ -47,33 +44,33 @@
   --pf-overdue-bg: #fff4f2;
   --pf-target-bg: #fff8e6;
   /* Biểu đồ */
-  --pf-chart-grid: #e4e8ec;
-  --pf-chart-axis: #c5cbd2;
-  --pf-chart-track: #eef1f4;
+  --pf-chart-grid: #e4e9e6;
+  --pf-chart-axis: #c9d1cd;
+  --pf-chart-track: #e9eeeb;
 
-  /* Thanh menu (mặc định: tối) */
-  --pf-side-bg: #1f252b;
-  --pf-side-text: #a9b2bb;
-  --pf-side-strong: #ffffff;
-  --pf-side-group: #8d97a1;
-  --pf-side-hover: rgba(255, 255, 255, .06);
-  --pf-side-active: rgba(255, 255, 255, .08);
-  --pf-side-bar: var(--pf-accent-bright);
-  --pf-side-icon-active: var(--pf-accent-bright);
-  --pf-side-line: rgba(255, 255, 255, .07);
-  --pf-side-card: rgba(255, 255, 255, .05);
-  /* Thanh trên (mặc định: sáng) */
-  --pf-top-bg: #ffffff;
+  /* Thanh menu (mặc định: sáng, cùng màu thẻ) */
+  --pf-side-bg: var(--pf-surface);
+  --pf-side-text: var(--pf-text-2);
+  --pf-side-strong: var(--pf-text);
+  --pf-side-group: var(--pf-text-3);
+  --pf-side-hover: var(--pf-surface-low);
+  --pf-side-active: var(--pf-accent-soft);
+  --pf-side-bar: var(--pf-accent);
+  --pf-side-icon-active: var(--pf-accent);
+  --pf-side-line: var(--pf-line);
+  --pf-side-card: var(--pf-surface-low);
+  /* Thanh trên (mặc định: hòa vào nền) */
+  --pf-top-bg: rgba(241, 244, 242, .88);
   --pf-top-text: var(--pf-text);
   --pf-top-text-2: var(--pf-text-2);
   --pf-top-input: var(--pf-surface-low);
   --pf-top-hover: var(--pf-surface-mid);
   --pf-top-line: var(--pf-line);
 
-  --pf-radius: 12px;
-  --pf-radius-sm: 10px;
-  --pf-shadow: 0 1px 2px rgba(20, 28, 36, .05), 0 0 0 1px rgba(20, 28, 36, .03);
-  --pf-shadow-hover: 0 8px 22px rgba(20, 28, 36, .08);
+  --pf-radius: 16px;
+  --pf-radius-sm: 12px;
+  --pf-shadow: 0 0 0 1px var(--pf-line);
+  --pf-shadow-hover: 0 0 0 1px var(--pf-line), 0 14px 30px rgba(28, 33, 31, .07);
   --pf-sidebar-full: 252px;
   --pf-sidebar-small: 76px;
   --pf-sidebar-w: var(--pf-sidebar-full);
@@ -87,10 +84,10 @@
   --bs-body-font-size: .875rem;
   --bs-body-color: var(--pf-text);
   --bs-body-bg: var(--pf-bg);
-  --bs-primary: #1b6874;
-  --bs-primary-rgb: 27, 104, 116;
+  --bs-primary: #146c74;
+  --bs-primary-rgb: 20, 108, 116;
   --bs-link-color: var(--pf-accent);
-  --bs-link-color-rgb: 27, 104, 116;
+  --bs-link-color-rgb: 20, 108, 116;
   --bs-link-hover-color: var(--pf-accent-hover);
   --bs-border-color: var(--pf-line);
   --bs-secondary-color: var(--pf-text-2);
@@ -105,15 +102,15 @@
   --pf-accent-text: #8fd3db;
   --pf-primary-muted: #4f8d95;
 
-  --pf-bg: #12161a;
-  --pf-surface: #1a1f25;
-  --pf-surface-low: #20262d;
-  --pf-surface-mid: #262d35;
-  --pf-surface-high: #2e3640;
-  --pf-text: #e6e9ec;
-  --pf-text-2: #b3bcc5;
-  --pf-text-3: #929ca6;
-  --pf-line: #2b323a;
+  --pf-bg: #121514;
+  --pf-surface: #1a1e1c;
+  --pf-surface-low: #202523;
+  --pf-surface-mid: #272c2a;
+  --pf-surface-high: #2f3532;
+  --pf-text: #e7eae8;
+  --pf-text-2: #b6bdb9;
+  --pf-text-3: #959d99;
+  --pf-line: #2b312e;
   --pf-good: #3fbf87;
   --pf-good-text: #74dcad;
   --pf-good-soft: #14382a;
@@ -125,12 +122,12 @@
   --pf-bad-soft: #43201f;
   --pf-overdue-bg: #2c1d1f;
   --pf-target-bg: #2f2816;
-  --pf-chart-grid: #2b323a;
-  --pf-chart-axis: #46505a;
-  --pf-chart-track: #262d35;
+  --pf-chart-grid: #2b312e;
+  --pf-chart-axis: #48504c;
+  --pf-chart-track: #272c2a;
 
-  --pf-side-bg: #161b20;
-  --pf-top-bg: #1a1f25;
+  --pf-side-bg: var(--pf-surface);
+  --pf-top-bg: rgba(18, 21, 20, .86);
   --pf-top-input: var(--pf-surface-low);
   --pf-top-hover: var(--pf-surface-mid);
   --pf-shadow: 0 0 0 1px rgba(255, 255, 255, .04);
@@ -150,31 +147,31 @@
   color-scheme: dark;
 }
 
-/* ---------- Menu sáng ---------- */
-[data-menu="light"] {
-  --pf-side-bg: var(--pf-surface);
-  --pf-side-text: var(--pf-text-2);
-  --pf-side-strong: var(--pf-text);
-  --pf-side-group: var(--pf-text-3);
-  --pf-side-hover: var(--pf-surface-low);
-  --pf-side-active: var(--pf-accent-soft);
-  --pf-side-bar: var(--pf-accent);
-  --pf-side-icon-active: var(--pf-accent);
-  --pf-side-line: var(--pf-line);
-  --pf-side-card: var(--pf-surface-low);
+/* ---------- Menu tối (tuỳ chọn) ---------- */
+[data-menu="dark"] {
+  --pf-side-bg: #1b201e;
+  --pf-side-text: #aab3ae;
+  --pf-side-strong: #ffffff;
+  --pf-side-group: #8c9590;
+  --pf-side-hover: rgba(255, 255, 255, .06);
+  --pf-side-active: rgba(255, 255, 255, .08);
+  --pf-side-bar: var(--pf-accent-bright);
+  --pf-side-icon-active: var(--pf-accent-bright);
+  --pf-side-line: rgba(255, 255, 255, .07);
+  --pf-side-card: rgba(255, 255, 255, .05);
 }
-[data-bs-theme="dark"][data-menu="light"] { --pf-side-icon-active: var(--pf-accent-text); --pf-side-bar: var(--pf-accent-text); }
+[data-bs-theme="dark"] { --pf-side-icon-active: var(--pf-accent-text); --pf-side-bar: var(--pf-accent-text); }
 
 /* ---------- Thanh trên tối ---------- */
 [data-topbar="dark"] {
-  --pf-top-bg: #1f252b;
+  --pf-top-bg: #1b201e;
   --pf-top-text: #ffffff;
   --pf-top-text-2: #b8c0c8;
   --pf-top-input: rgba(255, 255, 255, .07);
   --pf-top-hover: rgba(255, 255, 255, .08);
   --pf-top-line: rgba(255, 255, 255, .06);
 }
-[data-bs-theme="dark"][data-topbar="dark"] { --pf-top-bg: #161b20; }
+[data-bs-theme="dark"][data-topbar="dark"] { --pf-top-bg: #161a18; }
 
 body { font-family: var(--pf-font); -webkit-font-smoothing: antialiased; background: var(--pf-bg); color: var(--pf-text); }
 h1, h2, h3, .font-display { font-family: var(--pf-font-display); }
@@ -183,8 +180,8 @@ a:hover { text-decoration: underline; }
 .btn:hover, .pf-nav a:hover, .pf-card-link:hover { text-decoration: none; }
 .min-w-0 { min-width: 0; }
 
-/* ---------- Biểu tượng (SVG sprite, Material Symbols) ---------- */
-.ic { width: 1.25em; height: 1.25em; fill: currentColor; flex-shrink: 0; vertical-align: -.25em; }
+/* ---------- Biểu tượng (SVG sprite, nét mảnh Lucide) ---------- */
+.ic { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; vertical-align: -.25em; }
 .ic-sm { width: 1em; height: 1em; vertical-align: -.15em; }
 .ic-lg { width: 1.5em; height: 1.5em; }
 
@@ -224,17 +221,18 @@ a:hover { text-decoration: underline; }
 
 /* Danh sách menu */
 .pf-nav { padding: 4px 12px 16px; display: flex; flex-direction: column; gap: 2px; }
-.pf-nav-group { font-size: .75rem; font-weight: 500; color: var(--pf-side-group); padding: 24px 12px 8px; white-space: nowrap; }
+.pf-nav-group { font-size: .75rem; font-weight: 500; color: var(--pf-side-group); padding: 20px 12px 6px; white-space: nowrap; }
 .pf-nav a, .pf-nav .is-soon {
-  position: relative; display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 8px 12px; border-radius: 8px;
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 8px 12px; border-radius: 10px;
   color: var(--pf-side-text); font-weight: 400; font-size: .875rem; white-space: nowrap;
   transition: background-color .15s, color .15s;
 }
 .pf-nav a .ic { width: 20px; height: 20px; opacity: .85; }
 .pf-nav a:hover { background: var(--pf-side-hover); color: var(--pf-side-strong); }
-.pf-nav a.active { background: var(--pf-side-active); color: var(--pf-side-strong); font-weight: 500; }
+.pf-nav a.active { background: var(--pf-side-active); color: var(--pf-accent-text); font-weight: 500; }
+[data-menu="dark"] .pf-nav a.active { color: var(--pf-side-strong); }
 .pf-nav a.active .ic { color: var(--pf-side-icon-active); opacity: 1; }
-.pf-nav a.active::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--pf-side-bar); }
+[data-menu="dark"] .pf-nav a.active::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--pf-side-bar); }
 .pf-nav .is-soon { opacity: .45; cursor: not-allowed; }
 .pf-nav .is-soon small { margin-left: auto; font-size: .65rem; }
 .pf-nav-label { overflow: hidden; text-overflow: ellipsis; }
@@ -289,19 +287,21 @@ a:hover { text-decoration: underline; }
 /* ---------- Thanh trên ---------- */
 .pf-topbar {
   position: sticky; top: 0; z-index: 1020; height: var(--pf-topbar-h); display: flex; align-items: center; gap: 1rem; padding: 0 1.75rem;
-  background: var(--pf-top-bg); color: var(--pf-top-text); box-shadow: 0 1px 0 var(--pf-top-line);
+  background: var(--pf-top-bg); color: var(--pf-top-text); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: box-shadow .2s;
 }
+.pf-scrolled .pf-topbar { box-shadow: 0 1px 0 var(--pf-top-line); }
 .pf-topbar .btn-icon { color: var(--pf-top-text-2); width: 40px; height: 40px; border-radius: 10px; }
 @media (max-width: 575.98px) { .pf-topbar .btn-icon, .pf-topbar .btn-primary { width: 44px; height: 44px; padding: 0; } .pf-topbar .pf-theme-btn { display: none; } }
 .pf-topbar .btn-icon:hover { background: var(--pf-top-hover); color: var(--pf-top-text); }
 .pf-topbar .btn-icon .ic { width: 22px; height: 22px; }
 .pf-crumb { display: flex; flex-direction: column; justify-content: center; line-height: 1.2; min-width: 0; flex: 1 1 auto; }
 .pf-topbar > .ms-auto { flex-shrink: 0; }
-.pf-crumb small { font-size: .75rem; color: var(--pf-top-text-2); display: flex; align-items: center; gap: .2rem; }
-.pf-crumb strong { font-family: var(--pf-font-display); font-size: 1.125rem; font-weight: 500; color: var(--pf-top-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-page-title { font-family: var(--pf-font-display); font-size: 1.375rem; font-weight: 500; letter-spacing: -.015em; color: var(--pf-top-text); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 575.98px) { .pf-page-title { font-size: 1.125rem; } }
 .pf-search { position: relative; width: 300px; max-width: 100%; }
 .pf-search .ic { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); color: var(--pf-top-text-2); }
-.pf-search input { width: 100%; height: 40px; border: 0; border-radius: 10px; background: var(--pf-top-input); padding: 0 .9rem 0 2.35rem; font-size: .82rem; color: var(--pf-top-text); }
+.pf-search input { width: 100%; height: 40px; border: 0; border-radius: 999px; background: var(--pf-surface); box-shadow: 0 0 0 1px var(--pf-line); padding: 0 .9rem 0 2.35rem; font-size: .82rem; color: var(--pf-top-text); }
 .pf-search input::placeholder { color: var(--pf-top-text-2); opacity: .85; }
 .pf-search input:focus { outline: 2px solid var(--pf-accent); outline-offset: 0; }
 .pf-bell { position: relative; }
@@ -311,7 +311,7 @@ a:hover { text-decoration: underline; }
 [data-bs-theme="dark"] .pf-theme-btn .ic-light { display: block; }
 [data-bs-theme="dark"] .pf-theme-btn .ic-dark { display: none; }
 
-.pf-content { padding: 1.75rem; max-width: 1480px; }
+.pf-content { padding: .5rem 1.75rem 2.5rem; max-width: 1440px; }
 @media (max-width: 575.98px) {
   .pf-topbar { padding: 0 .6rem; gap: .35rem; }
   .pf-content { padding: 1rem .75rem; }
@@ -368,7 +368,7 @@ a:hover { text-decoration: underline; }
 @media (max-width: 575.98px) { .pf-title { font-size: 1.35rem; } }
 
 /* ---------- Thẻ ---------- */
-.pf-card { background: var(--pf-surface); border-radius: var(--pf-radius); box-shadow: var(--pf-shadow); padding: 1.5rem; }
+.pf-card { background: var(--pf-surface); border-radius: var(--pf-radius); box-shadow: var(--pf-shadow); padding: 1.35rem 1.5rem; }
 .pf-card.flush { padding: 0; overflow: hidden; }
 .pf-card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
 .pf-card.flush .pf-card-head { padding: 1.25rem 1.5rem 0; }
@@ -387,7 +387,7 @@ a:hover { text-decoration: underline; }
 .pf-stat-hint { font-size: .75rem; color: var(--pf-text-3); }
 .pf-icon-box { width: 48px; height: 48px; border-radius: 12px; background: var(--pf-accent-soft); color: var(--pf-accent-text); display: grid; place-items: center; flex-shrink: 0; }
 .pf-icon-box .ic { width: 24px; height: 24px; }
-.pf-stat-value { font-family: var(--pf-font-display); font-size: 1.75rem; font-weight: 500; letter-spacing: -.02em; color: var(--pf-text); margin-top: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pf-stat-value { font-family: var(--pf-font-display); font-size: 1.875rem; font-weight: 500; letter-spacing: -.02em; color: var(--pf-text); margin-top: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pf-stat-value .unit, .pf-hero .unit { font-size: .55em; font-weight: 500; color: var(--pf-text-3); margin-left: .15em; letter-spacing: 0; }
 .pf-stat-foot {
   display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; font-size: .76rem; color: var(--pf-text-2);
@@ -554,27 +554,48 @@ input[type=number] { -moz-appearance: textfield; }
 .term { border-bottom: 1px dotted currentColor; cursor: help; }
 
 /* ---------- Trang đăng nhập ---------- */
-.pf-login { min-height: 100vh; display: flex; flex-direction: column; }
-.pf-login-main { flex: 1; display: flex; align-items: center; padding: 1.5rem; }
-.pf-login-grid { width: 100%; max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: stretch; }
-@media (min-width: 992px) { .pf-login-grid { grid-template-columns: 5fr 6fr; gap: 3rem; } }
-.pf-hero { position: relative; overflow: hidden; border-radius: var(--pf-radius); background: #1f252b; color: #fff; padding: 2.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; }
-.pf-hero::after { content: ""; position: absolute; width: 440px; height: 440px; right: -150px; top: -150px; pointer-events: none; background: rgba(92, 194, 205, .2);
+.pf-login { min-height: 100vh; display: grid; grid-template-columns: 1fr; background: var(--pf-surface); }
+@media (min-width: 992px) { .pf-login { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } }
+/* Dải trái: xanh dầu tờ 500.000 đồng, hoa văn guilloché phóng to làm nền */
+.pf-login-art { position: relative; overflow: hidden; flex-direction: column; justify-content: space-between; gap: 2rem; padding: 2.5rem 3rem; background: #0f4248; color: #fff; isolation: isolate; }
+.pf-login-art::before { content: ""; position: absolute; z-index: -1; width: 900px; height: 900px; right: -380px; top: 50%; transform: translateY(-50%); background: #2f8d96; opacity: .22;
   -webkit-mask: url(../img/rosette.svg) center / contain no-repeat; mask: url(../img/rosette.svg) center / contain no-repeat; }
-.pf-hero > * { position: relative; z-index: 1; }
-.pf-hero h1 { font-size: 2.25rem; font-weight: 500; letter-spacing: -.025em; line-height: 1.2; margin: 1rem 0 .75rem; }
-.pf-hero p { color: rgba(230, 235, 240, .78); margin: 0; }
-.pf-hero-tag { display: inline-flex; align-items: center; gap: 6px; color: #8fd3db; font-size: .8125rem; font-weight: 400; }
-.pf-hero-features { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
-.pf-hero-features li { display: flex; gap: .75rem; align-items: flex-start; background: rgba(255, 255, 255, .05); border-radius: 12px; padding: .75rem .9rem; font-size: .84rem; }
-.pf-hero-features .ic { color: #5cc2cd; width: 20px; height: 20px; margin-top: 1px; }
-.pf-hero-features small { display: block; color: rgba(230, 235, 240, .7); font-size: .75rem; }
-.pf-login-card { background: var(--pf-surface); border-radius: var(--pf-radius); box-shadow: var(--pf-shadow); padding: 2.5rem; width: 100%; max-width: 520px; margin: 0 auto; align-self: center; }
-@media (max-width: 575.98px) { .pf-login-card { padding: 1.5rem; } .pf-login-main { padding: 1rem; } }
-.pf-login-card .form-control { height: 46px; }
-.pf-login .pf-brand, .pf-login .pf-brand:hover { color: var(--pf-text); }
-.pf-login .pf-brand-sub { color: var(--pf-text-3); }
-.pf-login-foot { padding: 1rem 1.5rem; font-size: .76rem; color: var(--pf-text-2); display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; max-width: 1168px; margin: 0 auto; width: 100%; }
+.pf-brand-light, .pf-brand-light:hover { color: #fff; height: auto; padding: 0; }
+.pf-brand-light .pf-mark { background: #8fd3db; }
+.pf-login-copy h1 { font-family: var(--pf-font-display); font-size: clamp(2.25rem, 3.4vw, 3.25rem); font-weight: 500; letter-spacing: -.03em; line-height: 1.08; margin: 0 0 1rem; max-width: 12ch; }
+.pf-login-copy p { color: rgba(226, 240, 238, .8); font-size: 1.0625rem; max-width: 34rem; margin: 0; }
+.pf-login-proof { position: relative; height: 230px; }
+.pf-glass { position: absolute; display: flex; flex-direction: column; gap: .35rem; padding: .9rem 1.1rem; border-radius: 16px; background: rgba(255, 255, 255, .1);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 18px 40px rgba(4, 24, 27, .25); }
+.pf-glass small { color: rgba(226, 240, 238, .75); font-size: .75rem; }
+.pf-glass strong { font-family: var(--pf-font-display); font-weight: 500; font-size: 1.5rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.pf-glass span { font-size: .78rem; color: rgba(226, 240, 238, .85); display: inline-flex; align-items: center; gap: .3rem; }
+.pf-glass .up { color: #9fe3c4; }
+.pf-glass-bar { height: 6px; border-radius: 4px; background: rgba(255, 255, 255, .16); overflow: hidden; width: 220px; }
+.pf-glass-bar i { display: block; height: 100%; border-radius: 4px; background: #9fe3c4; }
+.pf-glass-a { left: 0; top: 0; width: 250px; }
+.pf-glass-b { left: 285px; top: 58px; }
+.pf-glass-c { left: 36px; top: 128px; width: 220px; }
+.pf-glass-c .pf-glass-bar { width: 100%; }
+.pf-glass-c .pf-glass-bar i { background: #f3c86b; }
+.pf-login-points { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; font-size: .9rem; color: rgba(226, 240, 238, .88); }
+.pf-login-points li { display: flex; align-items: center; gap: .65rem; }
+.pf-login-points .ic { color: #8fd3db; }
+/* Bên phải: biểu mẫu */
+.pf-login-side { display: flex; flex-direction: column; min-height: 100vh; padding: 1.5rem; }
+.pf-login-side > .pf-brand { height: auto; padding: 0; color: var(--pf-text); }
+.pf-login-card { width: 100%; max-width: 400px; margin: auto; padding: 2rem 0; }
+.pf-login-title { font-family: var(--pf-font-display); font-size: 1.875rem; font-weight: 500; letter-spacing: -.02em; margin: 0 0 .35rem; }
+.pf-login-lead { color: var(--pf-text-2); margin: 0 0 1.75rem; }
+.pf-login-card .form-control { height: 48px; }
+.pf-login-btn { height: 48px; font-size: 1rem; margin-top: .25rem; }
+.pf-demo { margin-top: 1.75rem; border-top: 1px solid var(--pf-line); padding-top: 1rem; font-size: .84rem; color: var(--pf-text-2); }
+.pf-demo summary { cursor: pointer; font-weight: 500; color: var(--pf-accent-text); }
+.pf-demo table { width: 100%; margin-top: .6rem; border-collapse: collapse; }
+.pf-demo td { padding: .3rem .25rem; border-bottom: 1px solid var(--pf-line); }
+.pf-demo code { font-size: .8rem; color: var(--pf-text); background: var(--pf-surface-low); padding: .1rem .35rem; border-radius: 6px; }
+.pf-login .pf-brand, .pf-login .pf-brand:hover { text-decoration: none; }
+.pf-login-foot { padding: .5rem 0 0; font-size: .76rem; color: var(--pf-text-2); display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
 
 /* ---------- Danh sách hóa đơn, tài sản đầu tư ---------- */
 .pf-rows > * + * { border-top: 1px solid var(--pf-line); }
@@ -628,3 +649,148 @@ input[type=number] { -moz-appearance: textfield; }
 .pf-pub-foot nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .pf-pub-foot a { color: var(--pf-text-2); }
 .pf-login-foot nav a { color: var(--pf-text-2); }
+
+/* ==========================================================================
+   Thành phần mới: Thêm ghi chép, menu người dùng, ẩn số tiền, hiệu ứng xuất hiện,
+   nhóm tài khoản, giao dịch theo ngày, mục tiêu, thành viên, hộp thoại.
+   ========================================================================== */
+
+/* Nút "Thêm ghi chép" ở đầu menu: nút chính + mũi tên chọn loại */
+.pf-quick { display: flex; gap: 2px; margin: 4px 12px 6px; }
+.pf-quick .btn { height: 42px; border-radius: 12px 4px 4px 12px; flex: 1; justify-content: flex-start; padding-left: .9rem; }
+.pf-quick .dropdown-toggle { flex: 0 0 38px; border-radius: 4px 12px 12px 4px; justify-content: center; padding: 0; }
+.pf-quick .dropdown-toggle::after { display: none; }
+.pf-quick .dropdown-menu { min-width: 220px; }
+@media (min-width: 992px) {
+  [data-sidebar="small"] .pf-sidebar .pf-quick,
+  [data-sidebar="hover"] .pf-sidebar:not(:hover) .pf-quick { margin: 4px 14px 6px; }
+  [data-sidebar="small"] .pf-sidebar .pf-quick .btn:first-child,
+  [data-sidebar="hover"] .pf-sidebar:not(:hover) .pf-quick .btn:first-child { border-radius: 12px; justify-content: center; padding: 0; }
+  [data-sidebar="small"] .pf-sidebar .pf-quick .dropdown-toggle,
+  [data-sidebar="hover"] .pf-sidebar:not(:hover) .pf-quick .dropdown-toggle { display: none; }
+}
+
+/* Menu thả xuống, dùng chung */
+.dropdown-menu { --bs-dropdown-bg: var(--pf-surface); --bs-dropdown-color: var(--pf-text); --bs-dropdown-link-color: var(--pf-text);
+  --bs-dropdown-link-hover-bg: var(--pf-surface-low); --bs-dropdown-link-hover-color: var(--pf-text);
+  --bs-dropdown-link-active-bg: var(--pf-accent-soft); --bs-dropdown-link-active-color: var(--pf-accent-text);
+  border: 0; border-radius: 14px; padding: .4rem; box-shadow: 0 0 0 1px var(--pf-line), 0 18px 40px rgba(20, 24, 22, .12); }
+.dropdown-item { border-radius: 9px; padding: .5rem .7rem; font-size: .86rem; display: flex; align-items: center; gap: .6rem; }
+.dropdown-item .ic { color: var(--pf-text-3); }
+.dropdown-item small { display: block; color: var(--pf-text-3); font-size: .72rem; }
+.dropdown-divider { border-color: var(--pf-line); margin: .35rem .25rem; }
+.dropdown-header { font-size: .72rem; color: var(--pf-text-3); padding: .35rem .7rem; }
+
+/* Thẻ người dùng ở chân menu mở ra menu tài khoản */
+.pf-user { border: 0; width: calc(100% - 1.5rem); text-align: left; cursor: pointer; transition: background-color .15s; }
+.pf-user:hover { background: var(--pf-surface-mid); }
+[data-menu="dark"] .pf-user:hover { background: rgba(255, 255, 255, .08); }
+.pf-user .ic-chev { color: var(--pf-side-group); }
+.pf-role { display: inline-flex; align-items: center; gap: .3rem; font-size: .72rem; font-weight: 500; padding: .12rem .5rem; border-radius: 999px; white-space: nowrap; }
+.pf-role.owner { background: var(--pf-accent-soft); color: var(--pf-accent-text); }
+.pf-role.member { background: var(--pf-good-soft); color: var(--pf-good-text); }
+.pf-role.viewer { background: var(--pf-surface-mid); color: var(--pf-text-2); }
+
+/* Ẩn số tiền: làm mờ mọi con số tiền, bấm con mắt trên thanh trên để bật/tắt (nhớ ở trình duyệt) */
+[data-hide-money] :is(.money, .pf-stat-value, .pf-hide-amount) { filter: blur(.42em); user-select: none; transition: filter .2s; }
+.pf-eye .ic-off { display: none; }
+[data-hide-money] .pf-eye .ic-on { display: none; }
+[data-hide-money] .pf-eye .ic-off { display: block; }
+
+/* Lời chào trên tổng quan */
+.pf-hello { font-family: var(--pf-font-display); font-size: 1.625rem; font-weight: 500; letter-spacing: -.02em; margin: 0; }
+.pf-hello-sub { color: var(--pf-text-2); margin: .2rem 0 0; }
+
+/* Liên kết "xem tất cả" ở góc thẻ */
+.pf-card-link { font-size: .8125rem; font-weight: 500; color: var(--pf-accent-text); display: inline-flex; align-items: center; gap: .15rem; white-space: nowrap; }
+
+/* Biểu đồ đường: chi tiêu cộng dồn tháng này so với tháng trước */
+.pf-svg-now { stroke: var(--pf-accent); fill: none; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+.pf-svg-prev { stroke: var(--pf-text-3); fill: none; stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .7; }
+.pf-svg-area { fill: var(--pf-accent); opacity: .08; }
+.pf-svg-now-dot { fill: var(--pf-accent); stroke: var(--pf-surface); stroke-width: 2; }
+.pf-legend-inline { display: flex; gap: 1rem; font-size: .78rem; color: var(--pf-text-2); }
+.pf-legend-inline i { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--pf-accent); vertical-align: middle; margin-right: .35rem; }
+.pf-legend-inline i.prev { border-top: 2px dashed var(--pf-text-3); }
+
+/* Tài khoản theo nhóm, và thanh tài sản / nợ */
+.pf-group-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .9rem .9rem .35rem; font-size: .8125rem; font-weight: 500; color: var(--pf-text-2); }
+.pf-group-head .money { color: var(--pf-text); }
+.pf-split { display: flex; gap: 2px; height: 10px; border-radius: 6px; overflow: hidden; background: var(--pf-chart-track); }
+.pf-split .asset { background: var(--pf-good); }
+.pf-split .debt { background: var(--pf-bad); }
+
+/* Giao dịch xếp theo ngày, kèm tổng thu chi mỗi ngày */
+.pf-day { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .5rem .85rem; margin-top: .75rem; border-radius: 10px; background: var(--pf-surface-low); font-size: .8125rem; font-weight: 500; color: var(--pf-text-2); }
+.pf-day:first-child { margin-top: 0; }
+.pf-day-total { display: flex; gap: .9rem; }
+.pf-day-rows > a, .pf-day-rows > div { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .75rem; padding: .7rem .85rem; border-bottom: 1px solid var(--pf-line); color: var(--pf-text); }
+.pf-day-rows > :last-child { border-bottom: 0; }
+
+/* Mục tiêu tiết kiệm */
+.pf-goal { display: flex; flex-direction: column; gap: .75rem; height: 100%; }
+.pf-goal-top { display: flex; align-items: flex-start; gap: .85rem; }
+.pf-goal-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--pf-accent-soft); color: var(--pf-accent-text); display: grid; place-items: center; flex-shrink: 0; }
+.pf-goal-icon.reached { background: var(--pf-good-soft); color: var(--pf-good); }
+.pf-goal-icon.overdue { background: var(--pf-bad-soft); color: var(--pf-bad); }
+.pf-goal-name { font-weight: 500; font-size: .95rem; }
+.pf-goal-nums { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .8125rem; color: var(--pf-text-2); }
+.pf-goal-nums .money:first-child { font-family: var(--pf-font-display); font-size: 1.25rem; color: var(--pf-text); }
+.pf-goal .pf-progress { height: 10px; }
+.pf-goal .pf-progress .accent { background: var(--pf-accent); }
+.pf-goal-foot { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; align-items: center; font-size: .78rem; color: var(--pf-text-2); }
+.pf-goal-mini + .pf-goal-mini { margin-top: 1rem; }
+
+/* Chọn nhanh hạng mục bằng thẻ */
+.pf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pf-chips button { border: 0; background: var(--pf-surface); box-shadow: 0 0 0 1px var(--pf-line); color: var(--pf-text-2); border-radius: 999px; padding: .3rem .7rem; font-size: .78rem; display: inline-flex; align-items: center; gap: .3rem; }
+.pf-chips button:hover { color: var(--pf-text); box-shadow: 0 0 0 1px var(--pf-text-3); }
+.pf-chips button.on { background: var(--pf-accent-soft); color: var(--pf-accent-text); box-shadow: 0 0 0 1px var(--pf-accent); }
+
+/* Hộp thoại (Thêm ghi chép, góp tiền vào mục tiêu…) */
+.modal { --bs-modal-bg: var(--pf-surface); --bs-modal-color: var(--pf-text); --bs-modal-border-width: 0; --bs-modal-border-radius: 20px; --bs-modal-inner-border-radius: 20px; }
+.modal-backdrop { --bs-backdrop-bg: #121514; --bs-backdrop-opacity: .45; }
+.modal-header { border: 0; padding: 1.25rem 1.5rem .25rem; }
+.modal-title { font-family: var(--pf-font-display); font-size: 1.125rem; font-weight: 500; }
+.modal-body { padding: 1rem 1.5rem; }
+.modal-footer { border: 0; padding: .25rem 1.5rem 1.4rem; gap: .5rem; }
+[data-bs-theme="dark"] .modal .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+.pf-more summary { cursor: pointer; font-size: .8125rem; font-weight: 500; color: var(--pf-accent-text); list-style: none; }
+.pf-more summary::-webkit-details-marker { display: none; }
+
+/* Thành viên của hộ */
+.pf-member { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .9rem; align-items: center; padding: .9rem 1rem; }
+.pf-member + .pf-member { border-top: 1px solid var(--pf-line); }
+.pf-member .pf-avatar { width: 40px; height: 40px; }
+.pf-member-actions { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
+.pf-perm { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .84rem; }
+.pf-perm th, .pf-perm td { padding: .55rem .7rem; border-bottom: 1px solid var(--pf-line); text-align: center; }
+.pf-perm th:first-child, .pf-perm td:first-child { text-align: left; }
+.pf-perm thead th { font-weight: 500; color: var(--pf-text-2); font-size: .78rem; }
+.pf-perm .ic { color: var(--pf-good); }
+.pf-perm .no { color: var(--pf-text-3); }
+
+/* Lưới số liệu nhỏ bên trong thẻ */
+.pf-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .75rem; }
+.pf-kv > div { background: var(--pf-surface-low); border-radius: 12px; padding: .7rem .85rem; }
+.pf-kv small { display: block; color: var(--pf-text-3); font-size: .74rem; margin-bottom: .15rem; }
+.pf-kv strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+.pf-seg-4 { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 520px) { .pf-seg-4 { grid-template-columns: repeat(2, 1fr); } }
+.pf-top-add { display: none !important; }
+@media (max-width: 991.98px) { .pf-top-add { display: inline-flex !important; } }
+[data-sidebar="hidden"] .pf-top-add { display: inline-flex !important; }
+.pf-sidebar .dropup { margin-top: auto; }
+.pf-progress .accent { background: var(--pf-accent); }
+/* Bảng giao dịch xếp theo ngày */
+.pf-table-days .pf-day-row th { padding: .9rem 0 .35rem; border: 0; background: transparent; }
+.pf-table-days tbody:first-of-type .pf-day-row th { padding-top: .25rem; }
+.pf-table-days td { border-color: var(--pf-line); }
+.pf-table-days .pf-col-action { width: 1%; }
+.pf-tx-icon.adjust { background: var(--pf-surface-mid); color: var(--pf-text-2); }
+.pf-svg-hit { fill: transparent; }
+.pf-svg-hit:hover { fill: var(--pf-text); opacity: .04; }
+svg .pf-svg-label { font-size: 11px; }
+.pf-list a .pf-tx-icon { flex-shrink: 0; }
+.pf-table-days td { padding-top: .65rem; padding-bottom: .65rem; }
+.pf-group-head { padding-top: .7rem; }

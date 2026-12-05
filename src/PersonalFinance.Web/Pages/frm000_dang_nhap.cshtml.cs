@@ -44,6 +44,8 @@ public class Frm000DangNhapModel : PageBase
             return Page();
         }
 
+        Success = null; // trang Tổng quan đã chào theo tên hiển thị, không cần thêm thông báo
+
         // Ghi cookie đăng nhập: chỉ chứa mã người dùng. Mỗi lượt sau, SessionLoader nạp lại người dùng từ CSDL.
         var identity = new ClaimsIdentity(
             [

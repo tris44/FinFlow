@@ -3,41 +3,44 @@
     string current = ViewContext.RouteData.Values["page"]?.ToString() ?? string.Empty;
     bool signedIn = App.Session.IsSignedIn;
 
-    // Menu bên trái, chia nhóm theo cách đặt tên màn hình: dm = danh mục, nv = nghiệp vụ, bc = báo cáo.
+    // Menu bên trái, chia nhóm theo cách đặt tên màn hình: dm = danh mục, nv = nghiệp vụ, bc = báo cáo, ht = hệ thống.
     // Trang nào chưa có tệp .cshtml thì Url.Page trả về null, menu hiện mờ chữ "sắp có".
-    var menu = new (string Group, string Page, string Label, string Icon, bool OwnerOnly)[]
+    // Need: "" = ai cũng thấy, "audit" = người xem được nhật ký, "members" = chủ sổ.
+    var menu = new (string Group, string Page, string Label, string Icon, string Need)[]
     {
-        ("", "/frm001_tong_quan", "Tổng quan", "dashboard", false),
-        ("Danh mục", "/frm002_dm_tai_khoan", "Tài khoản", "account_balance_wallet", false),
-        ("Danh mục", "/frm003_dm_danh_muc", "Hạng mục thu chi", "category", false),
-        ("Nghiệp vụ", "/frm004_nv_giao_dich", "Thu chi", "swap_horiz", false),
-        ("Nghiệp vụ", "/frm005_nv_ngan_sach", "Ngân sách", "savings", false),
-        ("Nghiệp vụ", "/frm009_nv_hoa_don", "Hóa đơn định kỳ", "receipt_long", false),
-        ("Nghiệp vụ", "/frm006_nv_dau_tu", "Đầu tư", "trending_up", false),
-        ("Báo cáo", "/frm008_bc_bao_cao", "Báo cáo", "bar_chart", false),
-        ("Báo cáo", "/frm010_bc_nhat_ky", "Nhật ký thao tác", "history_edu", true),
+        ("", "/frm001_tong_quan", "Tổng quan", "dashboard", ""),
+        ("Danh mục", "/frm002_dm_tai_khoan", "Tài khoản", "account_balance_wallet", ""),
+        ("Danh mục", "/frm003_dm_danh_muc", "Hạng mục thu chi", "category", ""),
+        ("Nghiệp vụ", "/frm004_nv_giao_dich", "Thu chi", "swap_horiz", ""),
+        ("Nghiệp vụ", "/frm005_nv_ngan_sach", "Ngân sách", "savings", ""),
+        ("Nghiệp vụ", "/frm009_nv_hoa_don", "Hóa đơn định kỳ", "receipt_long", ""),
+        ("Nghiệp vụ", "/frm015_nv_muc_tieu", "Mục tiêu tiết kiệm", "flag", ""),
+        ("Nghiệp vụ", "/frm006_nv_dau_tu", "Đầu tư", "trending_up", ""),
+        ("Báo cáo", "/frm008_bc_bao_cao", "Báo cáo", "bar_chart", ""),
+        ("Báo cáo", "/frm010_bc_nhat_ky", "Nhật ký thao tác", "history_edu", "audit"),
+        ("Hệ thống", "/frm016_ht_thanh_vien", "Thành viên", "group", "members"),
     };
     string? billsUrl = Url.Page("/frm009_nv_hoa_don");
     int overdue = signedIn ? App.Bills.CountOverdue() : 0;
-    string crumbSection = ViewData["Section"] as string ?? string.Empty;
 }
 <!DOCTYPE html>
-<html lang="vi" data-bs-theme="light" data-topbar="light" data-menu="dark" data-sidebar="full">
+<html lang="vi" data-bs-theme="light" data-topbar="light" data-menu="light" data-sidebar="full">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#1f252b" />
+    <meta name="theme-color" content="#f1f4f2" />
     @* Áp lựa chọn giao diện đã lưu trước khi trang vẽ ra, tránh nháy màu. Chỉ là sở thích hiển thị, lưu ở trình duyệt. *@
     <script>
         (function () {
             try {
-                var s = JSON.parse(localStorage.getItem('pf.ui') || '{}'), h = document.documentElement;
+                var s = JSON.parse(localStorage.getItem('pf.ui2') || '{}'), h = document.documentElement;
                 var t = s.theme || 'light';
                 if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
                 h.setAttribute('data-bs-theme', t);
                 if (s.topbar) h.dataset.topbar = s.topbar;
                 if (s.menu) h.dataset.menu = s.menu;
                 if (s.sidebar) h.dataset.sidebar = s.sidebar;
+                if (s.money === 'hide') h.setAttribute('data-hide-money', '');
             } catch (e) { }
         })();
     </script>
@@ -54,7 +57,9 @@
 }
 else
 {
-    string username = App.Session.CurrentUser!.Username;
+    var me = App.Session.CurrentUser!;
+    string displayName = me.DisplayName;
+    string roleName = PersonalFinance.Services.Security.MemberService.RoleName(me.Role);
     <aside class="offcanvas-lg offcanvas-start pf-sidebar" tabindex="-1" id="sidebar" aria-label="Menu chính">
         <div class="offcanvas-header pb-0">
             <span class="fw-semibold">Menu</span>
@@ -73,11 +78,24 @@ else
                         </a>
                         <button type="button" class="pf-side-toggle" data-side-toggle title="Thu gọn / mở rộng menu" aria-label="Thu gọn hoặc mở rộng menu">@Ui.Icon("left_panel_close")</button>
                     </div>
+                    @if (App.CanModify)
+                    {
+                        <div class="pf-quick dropdown">
+                            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#pf-quick-add" data-quick-kind="Expense" title="Thêm ghi chép">@Ui.Icon("add")<span class="pf-hide-small">Thêm ghi chép</span></button>
+                            <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Chọn loại ghi chép">@Ui.Icon("expand_more", "ic-sm")</button>
+                            <ul class="dropdown-menu">
+                                <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#pf-quick-add" data-quick-kind="Expense">@Ui.Icon("arrow_upward", "ic-sm") Chi tiền</button></li>
+                                <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#pf-quick-add" data-quick-kind="Income">@Ui.Icon("arrow_downward", "ic-sm") Thu tiền</button></li>
+                                <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#pf-quick-add" data-quick-kind="Transfer">@Ui.Icon("sync_alt", "ic-sm") Chuyển khoản</button></li>
+                                <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#pf-quick-add" data-quick-kind="Adjust">@Ui.Icon("tune", "ic-sm") Điều chỉnh số dư</button></li>
+                            </ul>
+                        </div>
+                    }
                     <nav class="pf-nav">
                         @{ string lastGroup = string.Empty; }
                         @foreach (var item in menu)
                         {
-                            if (item.OwnerOnly && !App.CanViewAuditLog)
+                            if ((item.Need == "audit" && !App.CanViewAuditLog) || (item.Need == "members" && !App.CanManageMembers))
                             {
                                 continue;
                             }
@@ -98,22 +116,30 @@ else
                         }
                     </nav>
                 </div>
-                <div class="pf-user">
-                    <span class="pf-avatar" aria-hidden="true">@Ui.Initials(username)</span>
-                    <div class="flex-grow-1 min-w-0 pf-hide-small">
-                        <div class="pf-user-name text-truncate">@username</div>
-                        @if (App.CanModify)
+                <div class="dropup">
+                    <button type="button" class="pf-user" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Tài khoản của bạn">
+                        <span class="pf-avatar" aria-hidden="true">@Ui.Initials(displayName)</span>
+                        <span class="flex-grow-1 min-w-0 pf-hide-small">
+                            <span class="pf-user-name text-truncate d-block">@displayName</span>
+                            <span class="pf-role @Ui.RoleCss(me.Role) mt-1">@roleName</span>
+                        </span>
+                        @Ui.Icon("unfold_more", "ic-sm ic-chev pf-hide-small")
+                    </button>
+                    <ul class="dropdown-menu w-100">
+                        <li class="dropdown-header">Đăng nhập là <strong>@me.Username</strong></li>
+                        <li><a class="dropdown-item" href="@Url.Page("/frm017_ht_ho_so")">@Ui.Icon("account_circle", "ic-sm") Hồ sơ và mật khẩu</a></li>
+                        @if (App.CanManageMembers)
                         {
-                            <div class="pf-user-role text-income"><span class="pf-dot"></span>Chủ sở hữu</div>
+                            <li><a class="dropdown-item" href="@Url.Page("/frm016_ht_thanh_vien")">@Ui.Icon("group", "ic-sm") Thành viên trong sổ</a></li>
                         }
-                        else
-                        {
-                            <div class="pf-user-role text-muted-2"><span class="pf-dot"></span>Chỉ xem</div>
-                        }
-                    </div>
-                    <form method="post" asp-page="/frm000_dang_nhap" asp-page-handler="Logout" class="m-0">
-                        <button type="submit" class="btn-icon" title="Đăng xuất" aria-label="Đăng xuất">@Ui.Icon("logout")</button>
-                    </form>
+                        <li><button type="button" class="dropdown-item" data-bs-toggle="offcanvas" data-bs-target="#pf-settings">@Ui.Icon("palette", "ic-sm") Tùy chỉnh giao diện</button></li>
+                        <li><hr class="dropdown-divider" /></li>
+                        <li>
+                            <form method="post" asp-page="/frm000_dang_nhap" asp-page-handler="Logout" class="m-0">
+                                <button type="submit" class="dropdown-item">@Ui.Icon("logout", "ic-sm") Đăng xuất</button>
+                            </form>
+                        </li>
+                    </ul>
                 </div>
             </div>
         </div>
@@ -123,12 +149,9 @@ else
         <header class="pf-topbar">
             <button class="btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Mở menu">@Ui.Icon("menu")</button>
             <button class="btn-icon pf-menu-btn d-none" type="button" data-side-open aria-label="Mở menu">@Ui.Icon("menu")</button>
+            @* Tiêu đề trang chỉ có một chỗ: ở thanh trên. Trang nào cần tiêu đề cụ thể hơn tên menu thì đặt ViewData["Heading"]. *@
             <div class="pf-crumb">
-                @if (!string.IsNullOrEmpty(crumbSection))
-                {
-                    <small class="d-none d-sm-flex">@crumbSection</small>
-                }
-                <strong>@ViewData["Title"]</strong>
+                <h1 class="pf-page-title">@(ViewData["Heading"] ?? ViewData["Title"])</h1>
             </div>
             <div class="ms-auto d-flex align-items-center gap-1 gap-sm-2">
                 <form method="get" action="@Url.Page("/frm004_nv_giao_dich")" class="pf-search d-none d-xl-block me-1" role="search">
@@ -136,6 +159,7 @@ else
                     <input type="search" name="Keyword" placeholder="Tìm giao dịch" aria-label="Tìm giao dịch" />
                 </form>
                 <a class="btn-icon d-xl-none" href="@Url.Page("/frm004_nv_giao_dich")#loc" aria-label="Tìm giao dịch" title="Tìm giao dịch">@Ui.Icon("search")</a>
+                <button type="button" class="btn-icon pf-eye" data-money-toggle aria-pressed="false" title="Ẩn / hiện số tiền" aria-label="Ẩn hoặc hiện số tiền">@Ui.Icon("visibility", "ic-on")@Ui.Icon("visibility_off", "ic-off")</button>
                 <button type="button" class="btn-icon pf-theme-btn" data-theme-toggle title="Đổi chế độ sáng / tối" aria-label="Đổi chế độ sáng hoặc tối">@Ui.Icon("dark_mode", "ic-dark")@Ui.Icon("light_mode", "ic-light")</button>
                 <a class="btn-icon pf-bell" href="@(billsUrl ?? Url.Page("/frm001_tong_quan") + "#hoa-don")"
                    title="@(overdue > 0 ? $"{overdue} hóa đơn quá hạn" : "Không có hóa đơn quá hạn")" aria-label="Hóa đơn quá hạn: @overdue">
@@ -145,10 +169,10 @@ else
                         <span class="count">@overdue</span>
                     }
                 </a>
-                <button type="button" class="btn-icon" data-bs-toggle="offcanvas" data-bs-target="#pf-settings" aria-controls="pf-settings" title="Tùy chỉnh giao diện" aria-label="Tùy chỉnh giao diện">@Ui.Icon("settings")</button>
+                <button type="button" class="btn-icon d-none d-sm-inline-flex" data-bs-toggle="offcanvas" data-bs-target="#pf-settings" aria-controls="pf-settings" title="Tùy chỉnh giao diện" aria-label="Tùy chỉnh giao diện">@Ui.Icon("settings")</button>
                 @if (App.CanModify)
                 {
-                    <a class="btn btn-primary ms-1" href="@Url.Page("/frm004_nv_giao_dich")#them">@Ui.Icon("add", "ic-sm")<span class="d-none d-sm-inline">Thêm giao dịch</span></a>
+                    <button type="button" class="btn btn-primary ms-1 pf-top-add" data-bs-toggle="modal" data-bs-target="#pf-quick-add" data-quick-kind="Expense">@Ui.Icon("add", "ic-sm")<span class="d-none d-sm-inline">Thêm ghi chép</span></button>
                 }
             </div>
         </header>
@@ -158,6 +182,10 @@ else
     </div>
     <div class="pf-scrim" data-side-close></div>
     <partial name="_UiSettings" />
+    @if (App.CanModify)
+    {
+        <partial name="_QuickAdd" />
+    }
 }
 <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>

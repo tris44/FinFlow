@@ -23,6 +23,46 @@ public static class Format
         return date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>Tên ngày kiểu sổ thu chi: "Hôm nay", "Hôm qua", hoặc "Thứ Ba, 01/12/2026".</summary>
+    public static string DayHeading(DateOnly date, DateOnly today)
+    {
+        int ago = today.DayNumber - date.DayNumber;
+        if (ago == 0)
+        {
+            return $"Hôm nay, {Date(date)}";
+        }
+
+        if (ago == 1)
+        {
+            return $"Hôm qua, {Date(date)}";
+        }
+
+        string weekday = date.DayOfWeek switch
+        {
+            DayOfWeek.Monday => "Thứ Hai",
+            DayOfWeek.Tuesday => "Thứ Ba",
+            DayOfWeek.Wednesday => "Thứ Tư",
+            DayOfWeek.Thursday => "Thứ Năm",
+            DayOfWeek.Friday => "Thứ Sáu",
+            DayOfWeek.Saturday => "Thứ Bảy",
+            _ => "Chủ nhật",
+        };
+        return $"{weekday}, {Date(date)}";
+    }
+
+    /// <summary>Số tiền rút gọn cho trục biểu đồ: 1,5 tr; 800 N; 2 tỷ.</summary>
+    public static string Short(decimal amount)
+    {
+        decimal abs = Math.Abs(amount);
+        return abs switch
+        {
+            >= 1_000_000_000m => (amount / 1_000_000_000m).ToString("0.#", Vietnamese) + " tỷ",
+            >= 1_000_000m => (amount / 1_000_000m).ToString("0.#", Vietnamese) + " tr",
+            >= 1_000m => (amount / 1_000m).ToString("0", Vietnamese) + " N",
+            _ => amount.ToString("0", Vietnamese),
+        };
+    }
+
     /// <summary>Số lượng tài sản: tối đa 2 chữ số lẻ, không in số 0 thừa.</summary>
     public static string Quantity(decimal quantity)
     {
@@ -74,6 +114,8 @@ public static class Format
             TransactionKind.Income => "Thu",
             TransactionKind.Expense => "Chi",
             TransactionKind.Transfer => "Chuyển khoản",
+            TransactionKind.AdjustUp => "Điều chỉnh tăng",
+            TransactionKind.AdjustDown => "Điều chỉnh giảm",
             _ => kind.ToString(),
         };
     }

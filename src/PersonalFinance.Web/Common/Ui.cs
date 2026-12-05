@@ -12,14 +12,14 @@ namespace PersonalFinance.Web.Common;
 public static class Ui
 {
     /// <summary>
-    /// Vẽ một biểu tượng từ tệp /img/icons.svg (gom sẵn các biểu tượng Material Symbols cần dùng).
+    /// Vẽ một biểu tượng từ tệp /img/icons.svg (gom sẵn các biểu tượng nét mảnh Lucide cần dùng).
     /// Ví dụ: @Ui.Icon("dashboard").
     /// </summary>
     public static IHtmlContent Icon(string name, string? css = null)
     {
         string cls = css is null ? "ic" : $"ic {css}";
         return new HtmlString(
-            $"<svg class=\"{cls}\" aria-hidden=\"true\" focusable=\"false\"><use href=\"/img/icons.svg?v=3#{WebUtility.HtmlEncode(name)}\"></use></svg>");
+            $"<svg class=\"{cls}\" aria-hidden=\"true\" focusable=\"false\"><use href=\"/img/icons.svg?v=5#{WebUtility.HtmlEncode(name)}\"></use></svg>");
     }
 
     /// <summary>Số tiền tách phần số và đơn vị, để phần đơn vị in nhỏ hơn ở các ô số liệu lớn.</summary>
@@ -35,6 +35,7 @@ public static class Ui
         {
             TransactionKind.Income => "income",
             TransactionKind.Expense => "expense",
+            TransactionKind.AdjustUp or TransactionKind.AdjustDown => "adjust",
             _ => "transfer",
         };
     }
@@ -45,6 +46,7 @@ public static class Ui
         {
             TransactionKind.Income => "text-income",
             TransactionKind.Expense => "text-expense",
+            TransactionKind.AdjustUp or TransactionKind.AdjustDown => "text-secondary",
             _ => "text-transfer",
         };
     }
@@ -54,7 +56,8 @@ public static class Ui
         return kind switch
         {
             TransactionKind.Income => "+",
-            TransactionKind.Expense => "−",
+            TransactionKind.Expense or TransactionKind.AdjustDown => "−",
+            TransactionKind.AdjustUp => "+",
             _ => string.Empty,
         };
     }
@@ -62,7 +65,12 @@ public static class Ui
     /// <summary>Biểu tượng cho một giao dịch: chuyển khoản dùng mũi tên hai chiều, còn lại theo tên danh mục.</summary>
     public static string TransactionIcon(Transaction transaction)
     {
-        return transaction.Kind == TransactionKind.Transfer ? "sync_alt" : CategoryIcon(transaction.Category?.Name);
+        return transaction.Kind switch
+        {
+            TransactionKind.Transfer => "sync_alt",
+            TransactionKind.AdjustUp or TransactionKind.AdjustDown => "tune",
+            _ => CategoryIcon(transaction.Category?.Name),
+        };
     }
 
     /// <summary>Đoán biểu tượng theo tên danh mục (chỉ để trang trí; danh mục lạ dùng biểu tượng nhãn).</summary>
@@ -103,9 +111,26 @@ public static class Ui
         };
     }
 
-    /// <summary>Hai chữ cái đầu của tên đăng nhập, dùng làm ảnh đại diện.</summary>
+    /// <summary>Lớp CSS của nhãn vai trò: chủ sổ, thành viên, người xem.</summary>
+    public static string RoleCss(PersonalFinance.Domain.Security.UserRole role)
+    {
+        return role switch
+        {
+            PersonalFinance.Domain.Security.UserRole.Owner => "owner",
+            PersonalFinance.Domain.Security.UserRole.Member => "member",
+            _ => "viewer",
+        };
+    }
+
+    /// <summary>Hai chữ cái đầu của tên (tên hiển thị hoặc tên đăng nhập), dùng làm ảnh đại diện.</summary>
     public static string Initials(string username)
     {
+        string[] words = username.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length >= 2)
+        {
+            return string.Concat(words[0][0], words[^1][0]).ToUpperInvariant();
+        }
+
         string trimmed = username.Trim();
         return trimmed.Length <= 2 ? trimmed.ToUpperInvariant() : trimmed[..2].ToUpperInvariant();
     }

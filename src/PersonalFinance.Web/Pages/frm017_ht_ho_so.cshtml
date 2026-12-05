@@ -1,0 +1,76 @@
+@page "/ho-so"
+@model Frm017HtHoSoModel
+@using PersonalFinance.Domain.Security
+@using PersonalFinance.Services.Security
+@{
+    ViewData["Title"] = "Hồ sơ và mật khẩu";
+    ViewData["Section"] = "Hệ thống";
+    PersonalFinance.Domain.Security.User me = Model.App.Session.CurrentUser!;
+    string roleText = me.Role switch
+    {
+        UserRole.Owner => "Bạn có mọi quyền: ghi chép, xem nhật ký và quản lý thành viên.",
+        UserRole.Member => "Bạn xem và ghi chép được mọi dữ liệu trong sổ; nhật ký và thành viên do chủ sổ quản lý.",
+        _ => "Bạn chỉ xem được số liệu; các nút thêm, sửa, xoá được ẩn đi.",
+    };
+}
+<div class="pf-page-head">
+    <div>
+        <p class="pf-subtitle">Tên hiển thị trong lời chào và danh sách thành viên; đổi mật khẩu đăng nhập</p>
+    </div>
+</div>
+<partial name="_Flash" />
+
+<div class="row g-3 align-items-start">
+    <div class="col-lg-5 d-flex flex-column gap-3">
+        <section class="pf-card">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <span class="pf-avatar" style="width:56px;height:56px;font-size:1.1rem" aria-hidden="true">@Ui.Initials(me.DisplayName)</span>
+                <div class="min-w-0">
+                    <div class="pf-card-title text-truncate">@me.DisplayName</div>
+                    <div class="pf-card-sub d-flex gap-2 align-items-center"><span>@me.Username</span><span class="pf-role @Ui.RoleCss(me.Role)">@MemberService.RoleName(me.Role)</span></div>
+                </div>
+            </div>
+            <p class="pf-card-sub mb-3">@roleText</p>
+            <form method="post" asp-page-handler="Name" class="d-flex flex-column gap-2" novalidate>
+                <label asp-for="DisplayName" class="form-label mb-0">Tên hiển thị</label>
+                <div class="d-flex gap-2">
+                    <input asp-for="DisplayName" class="form-control" maxlength="60" placeholder="@me.Username" />
+                    <button class="btn btn-primary">Lưu</button>
+                </div>
+                <div class="form-text">Để trống thì dùng tên đăng nhập.</div>
+            </form>
+        </section>
+    </div>
+    <div class="col-lg-7">
+        <section class="pf-card">
+            <div class="pf-card-head">
+                <div>
+                    <h2 class="pf-card-title">Đổi mật khẩu</h2>
+                    <p class="pf-card-sub">Mật khẩu được băm (PBKDF2) trước khi lưu, không ai đọc được bản gốc</p>
+                </div>
+                <span class="pf-icon-box" style="width:34px;height:34px">@Ui.Icon("key")</span>
+            </div>
+            <form method="post" asp-page-handler="Password" class="d-flex flex-column gap-3" novalidate>
+                <div>
+                    <label asp-for="CurrentPassword" class="form-label">Mật khẩu hiện tại</label>
+                    <input asp-for="CurrentPassword" type="password" class="form-control" autocomplete="current-password" />
+                    <span asp-validation-for="CurrentPassword" class="field-error"></span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label asp-for="NewPassword" class="form-label">Mật khẩu mới</label>
+                        <input asp-for="NewPassword" type="password" class="form-control" autocomplete="new-password" maxlength="100" />
+                        <span asp-validation-for="NewPassword" class="field-error"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="ConfirmPassword" class="form-label">Nhập lại mật khẩu mới</label>
+                        <input asp-for="ConfirmPassword" type="password" class="form-control" autocomplete="new-password" maxlength="100" />
+                        <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+                    </div>
+                </div>
+                <div class="form-text mt-n2">Từ 8 đến 100 ký tự, có ít nhất một chữ cái và một chữ số.</div>
+                <div><button class="btn btn-primary">@Ui.Icon("lock_reset", "ic-sm") Đổi mật khẩu</button></div>
+            </form>
+        </section>
+    </div>
+</div>

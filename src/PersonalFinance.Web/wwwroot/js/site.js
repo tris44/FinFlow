@@ -24,8 +24,8 @@ document.querySelectorAll('[data-start]').forEach(function (button) {
 // Đoạn script nhỏ trong <head> của _Layout đọc lại khi tải trang để không bị nháy màu.
 // ---------------------------------------------------------------------------
 (function () {
-    const KEY = 'pf.ui';
-    const DEFAULTS = { theme: 'light', topbar: 'light', menu: 'dark', sidebar: 'full' };
+    const KEY = 'pf.ui2';
+    const DEFAULTS = { theme: 'light', topbar: 'light', menu: 'light', sidebar: 'full', money: 'show' };
     const html = document.documentElement;
     const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -42,6 +42,8 @@ document.querySelectorAll('[data-start]').forEach(function (button) {
         html.dataset.topbar = s.topbar;
         html.dataset.menu = s.menu;
         html.dataset.sidebar = s.sidebar;
+        if (s.money === 'hide') html.setAttribute('data-hide-money', ''); else html.removeAttribute('data-hide-money');
+        document.querySelectorAll('[data-money-toggle]').forEach(function (b) { b.setAttribute('aria-pressed', s.money === 'hide'); });
         if (s.sidebar !== 'hidden') html.classList.remove('pf-side-open');
         const toggle = document.querySelector('[data-side-toggle] use');
         if (toggle) toggle.setAttribute('href', toggle.getAttribute('href').replace(/#.*$/, s.sidebar === 'small' ? '#left_panel_open' : '#left_panel_close'));
@@ -82,6 +84,11 @@ document.querySelectorAll('[data-start]').forEach(function (button) {
     });
     darkQuery.addEventListener('change', function () { if (state.theme === 'auto') apply(state); });
 
+    // Con mắt trên thanh trên: ẩn / hiện mọi số tiền (khi cho người khác xem màn hình)
+    document.querySelectorAll('[data-money-toggle]').forEach(function (b) {
+        b.addEventListener('click', function () { set({ money: state.money === 'hide' ? 'show' : 'hide' }); });
+    });
+
     // Nút cạnh logo: đầy đủ ↔ thu gọn
     document.querySelectorAll('[data-side-toggle]').forEach(function (b) {
         b.addEventListener('click', function () { set({ sidebar: state.sidebar === 'small' ? 'full' : 'small' }); });
@@ -95,4 +102,57 @@ document.querySelectorAll('[data-start]').forEach(function (button) {
         b.addEventListener('click', function () { html.classList.remove('pf-side-open'); });
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') html.classList.remove('pf-side-open'); });
+})();
+
+// ---------------------------------------------------------------------------
+// Thanh trên có đường kẻ khi đã cuộn xuống.
+// ---------------------------------------------------------------------------
+(function () {
+    const onScroll = function () { document.documentElement.classList.toggle('pf-scrolled', window.scrollY > 4); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+})();
+
+// ---------------------------------------------------------------------------
+// Hộp "Thêm ghi chép": mở đúng thẻ (Chi / Thu / Chuyển khoản / Điều chỉnh số dư),
+// chọn nhanh hạng mục bằng thẻ, ẩn hiện ô theo loại.
+// ---------------------------------------------------------------------------
+(function () {
+    const modal = document.getElementById('pf-quick-add');
+    if (!modal) return;
+    const kindInputs = modal.querySelectorAll('input[name="QuickKind"]');
+    const sync = function () {
+        const kind = (modal.querySelector('input[name="QuickKind"]:checked') || {}).value || 'Expense';
+        modal.querySelectorAll('[data-for]').forEach(function (el) {
+            el.classList.toggle('d-none', el.dataset.for.split(' ').indexOf(kind) < 0);
+            el.querySelectorAll('select, input').forEach(function (i) { i.disabled = el.classList.contains('d-none'); });
+        });
+    };
+    kindInputs.forEach(function (i) { i.addEventListener('change', sync); });
+    modal.addEventListener('show.bs.modal', function (e) {
+        const kind = e.relatedTarget && e.relatedTarget.dataset.quickKind;
+        if (kind) {
+            const input = modal.querySelector('input[name="QuickKind"][value="' + kind + '"]');
+            if (input) input.checked = true;
+        }
+        sync();
+    });
+    modal.addEventListener('shown.bs.modal', function () {
+        const amount = modal.querySelector('[data-autofocus]:not([disabled])');
+        if (amount) amount.focus();
+    });
+    modal.querySelectorAll('.pf-chips').forEach(function (group) {
+        const select = modal.querySelector(group.dataset.target);
+        group.addEventListener('click', function (e) {
+            const chip = e.target.closest('button[data-value]');
+            if (!chip || !select) return;
+            select.value = chip.dataset.value;
+            group.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === chip); });
+        });
+        if (select) select.addEventListener('change', function () {
+            group.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.value === select.value); });
+        });
+    });
+    sync();
+    if (modal.dataset.openOnLoad === 'true' && window.bootstrap) bootstrap.Modal.getOrCreateInstance(modal).show();
 })();

@@ -1,0 +1,133 @@
+@* Hộp "Thêm ghi chép": mở được từ mọi trang (nút ở menu trái và thanh trên).
+   Bốn thẻ: Chi tiền, Thu tiền, Chuyển khoản, Điều chỉnh số dư. Gửi về frm004 (handler Quick),
+   ghi xong quay lại đúng trang đang xem. Chỉ hiện với người có quyền ghi (chủ sổ, thành viên). *@
+@inject PersonalFinance.Web.Composition.AppServices App
+@{
+    var accounts = App.Accounts.GetAll();
+    var categories = App.Categories.GetAll();
+    var expenseCats = categories.Where(c => c.Kind == CategoryKind.Expense).ToList();
+    var incomeCats = categories.Where(c => c.Kind == CategoryKind.Income).ToList();
+    string returnUrl = Context.Request.Path + Context.Request.QueryString;
+    string? quickError = TempData["QuickError"] as string;
+    string openKind = TempData["QuickKind"] as string ?? "Expense";
+    bool openOnLoad = quickError is not null || TempData["QuickAgain"] is not null;
+    string today = App.Clock.Today.ToString("yyyy-MM-dd");
+    var kinds = new (string Value, string Label, string Icon)[]
+    {
+        ("Expense", "Chi tiền", "arrow_upward"),
+        ("Income", "Thu tiền", "arrow_downward"),
+        ("Transfer", "Chuyển khoản", "sync_alt"),
+        ("Adjust", "Điều chỉnh số dư", "tune"),
+    };
+}
+<div class="modal fade" id="pf-quick-add" tabindex="-1" aria-labelledby="pf-quick-title" aria-hidden="true" data-open-on-load="@(openOnLoad ? "true" : "false")">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" asp-page="/frm004_nv_giao_dich" asp-page-handler="Quick" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title" id="pf-quick-title">Thêm ghi chép</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body d-flex flex-column gap-3">
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    @if (quickError is not null)
+                    {
+                        <div class="pf-alert bad m-0" role="alert">@Ui.Icon("error")<div>@quickError</div></div>
+                    }
+                    <div class="pf-seg pf-seg-4" role="radiogroup" aria-label="Loại ghi chép">
+                        @foreach (var k in kinds)
+                        {
+                            <input type="radio" name="QuickKind" id="q-@k.Value" value="@k.Value" checked="@(openKind == k.Value)" />
+                            <label for="q-@k.Value">@k.Label</label>
+                        }
+                    </div>
+
+                    <div data-for="Expense Income Transfer">
+                        <label class="form-label" for="q-amount">Số tiền</label>
+                        <div class="pf-amount">
+                            <input id="q-amount" name="Amount" type="number" min="0" step="1000" inputmode="numeric" class="form-control" placeholder="0" data-autofocus required />
+                            <span class="unit">@Format.CurrencyCode</span>
+                        </div>
+                    </div>
+                    <div data-for="Adjust">
+                        <label class="form-label" for="q-actual">Số dư thực tế hiện có</label>
+                        <div class="pf-amount">
+                            <input id="q-actual" name="Amount" type="number" step="1000" inputmode="numeric" class="form-control" placeholder="0" data-autofocus required />
+                            <span class="unit">@Format.CurrencyCode</span>
+                        </div>
+                        <div class="form-text">Nhập số tiền đang có thật trong ví hoặc tài khoản. FinFlow tự ghi phần chênh lệch, không tính vào thu chi.</div>
+                    </div>
+
+                    <div data-for="Expense">
+                        <label class="form-label" for="q-cat-exp">Hạng mục chi</label>
+                        <select id="q-cat-exp" name="CategoryId" class="form-select">
+                            <option value="">-- Chọn hạng mục --</option>
+                            @foreach (Category c in expenseCats)
+                            {
+                                <option value="@c.Id">@c.Name</option>
+                            }
+                        </select>
+                        <div class="pf-chips mt-2" data-target="#q-cat-exp" aria-label="Chọn nhanh">
+                            @foreach (Category c in expenseCats.Take(6))
+                            {
+                                <button type="button" data-value="@c.Id">@Ui.Icon(Ui.CategoryIcon(c.Name), "ic-sm")@c.Name</button>
+                            }
+                        </div>
+                    </div>
+                    <div data-for="Income">
+                        <label class="form-label" for="q-cat-inc">Hạng mục thu</label>
+                        <select id="q-cat-inc" name="CategoryId" class="form-select">
+                            <option value="">-- Chọn hạng mục --</option>
+                            @foreach (Category c in incomeCats)
+                            {
+                                <option value="@c.Id">@c.Name</option>
+                            }
+                        </select>
+                        <div class="pf-chips mt-2" data-target="#q-cat-inc" aria-label="Chọn nhanh">
+                            @foreach (Category c in incomeCats.Take(6))
+                            {
+                                <button type="button" data-value="@c.Id">@Ui.Icon(Ui.CategoryIcon(c.Name), "ic-sm")@c.Name</button>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-sm-7">
+                            <label class="form-label" for="q-account">
+                                <span data-for="Expense Income Adjust">Tài khoản</span><span data-for="Transfer">Từ tài khoản</span>
+                            </label>
+                            <select id="q-account" name="AccountId" class="form-select">
+                                @foreach (Account a in accounts)
+                                {
+                                    <option value="@a.Id">@a.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-sm-5">
+                            <label class="form-label" for="q-date">Ngày</label>
+                            <input id="q-date" name="Date" type="date" class="form-control" value="@today" max="@today" />
+                        </div>
+                    </div>
+                    <div data-for="Transfer">
+                        <label class="form-label" for="q-to">Đến tài khoản</label>
+                        <select id="q-to" name="ToAccountId" class="form-select">
+                            <option value="">-- Chọn tài khoản đến --</option>
+                            @foreach (Account a in accounts)
+                            {
+                                <option value="@a.Id">@a.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <details class="pf-more">
+                        <summary>@Ui.Icon("add", "ic-sm") Thêm ghi chú</summary>
+                        <textarea name="Note" class="form-control mt-2" maxlength="200" rows="2" placeholder="VD: đi chợ cuối tuần"></textarea>
+                    </details>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" name="again" value="true" class="btn btn-soft">Lưu và thêm tiếp</button>
+                    <button type="submit" class="btn btn-primary">@Ui.Icon("check", "ic-sm") Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

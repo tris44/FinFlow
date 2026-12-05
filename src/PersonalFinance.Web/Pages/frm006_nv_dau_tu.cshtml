@@ -1,6 +1,7 @@
 @page "/dau-tu"
 @model Frm006NvDauTuModel
 @{
+    ViewData["Heading"] = "Danh mục đầu tư";
     ViewData["Title"] = "Đầu tư";
     ViewData["Section"] = "Nghiệp vụ";
     Portfolio p = Model.Portfolio;
@@ -9,8 +10,6 @@
 }
 <div class="pf-page-head">
     <div>
-        <span class="pf-eyebrow">Nghiệp vụ</span>
-        <h1 class="pf-title">Danh mục đầu tư</h1>
         <p class="pf-subtitle">Cổ phiếu, chứng chỉ quỹ, vàng. Mua trừ tiền tài khoản, bán cộng tiền và ghi lãi/lỗ.</p>
     </div>
     <form method="post" asp-page-handler="Strategy" class="d-flex align-items-center gap-2">

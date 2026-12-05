@@ -17,7 +17,7 @@ public static class ExcelExport
             t.MainAccount.Name,
             t.CounterpartyName,
             t.Note ?? string.Empty,
-            t.Kind == TransactionKind.Expense ? -t.Amount : t.Amount,
+            t.Kind is TransactionKind.Expense or TransactionKind.AdjustDown ? -t.Amount : t.Amount,
         });
         return writer.AddSheet(
             sheetName,

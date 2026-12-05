@@ -8,8 +8,6 @@
 }
 <div class="pf-page-head">
     <div>
-        <span class="pf-eyebrow">Sổ thu chi</span>
-        <h1 class="pf-title">Thu chi, chuyển khoản</h1>
         <p class="pf-subtitle">Ghi giao dịch mới; tìm và lọc theo ngày, loại, tài khoản, hạng mục, từ khoá</p>
     </div>
 </div>
@@ -21,7 +19,7 @@
         <div class="col-12 col-xl-4" id="them">
             <section class="pf-card">
                 <div class="pf-card-head">
-                    <h2 class="pf-card-title">Thêm giao dịch mới</h2>
+                    <h2 class="pf-card-title">Ghi chép mới</h2>
                     <span class="pf-icon-box" style="width:34px;height:34px">@Ui.Icon("edit")</span>
                 </div>
                 <form method="post" asp-page-handler="Add" novalidate class="d-flex flex-column gap-3">
@@ -186,7 +184,7 @@
                                   </form>;
                 }
                 string emptyText = Model.HasFilter ? "Không có giao dịch nào khớp điều kiện lọc." : "Chưa có giao dịch nào.";
-                var table = new TransactionTableModel(Model.PageRows, emptyText, deleteForm);
+                var table = new TransactionTableModel(Model.PageRows, emptyText, deleteForm, Model.Transactions);
             }
             <partial name="_TransactionTable" model="table" />
             @if (Model.Transactions.Count > 0)

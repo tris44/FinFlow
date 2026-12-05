@@ -1,54 +1,73 @@
 @model TransactionTableModel
-@* Bảng giao dịch dùng chung: tổng quan, trang thu chi, chi tiết tài khoản. Cột cuối (xoá) chỉ có khi trang truyền vào DeleteForm. *@
+@inject PersonalFinance.Web.Composition.AppServices App
+@* Bảng giao dịch dùng chung: tổng quan, trang thu chi, chi tiết tài khoản.
+   Xếp theo ngày như sổ thu chi: mỗi ngày một dòng tiêu đề kèm tổng thu, tổng chi trong ngày.
+   Cột cuối (xoá) chỉ có khi trang truyền vào DeleteForm. *@
 @if (Model.Rows.Count == 0)
 {
     <div class="pf-empty">@Ui.Icon("inbox")@Model.EmptyText</div>
 }
 else
 {
+    DateOnly today = App.Clock.Today;
+    var totalsSource = Model.DayTotalsFrom ?? Model.Rows;
+    var dayTotals = totalsSource.GroupBy(t => t.Date)
+        .ToDictionary(g => g.Key, g => (In: g.Sum(t => t.IncomeAmount), Out: g.Sum(t => t.ExpenseAmount)));
+    int cols = Model.DeleteForm is null ? 3 : 4;
     <div class="pf-table-wrap">
-        <table class="pf-table">
-            <thead>
+        <table class="pf-table pf-table-days">
+            <thead class="visually-hidden">
                 <tr>
                     <th>Nội dung &amp; hạng mục</th>
-                    <th class="d-none d-md-table-cell">Tài khoản</th>
-                    <th class="d-none d-sm-table-cell">Ngày</th>
+                    <th>Tài khoản</th>
                     <th class="text-end">Số tiền</th>
                     @if (Model.DeleteForm is not null)
                     {
-                        <th class="text-end"><span class="visually-hidden">Thao tác</span></th>
+                        <th class="text-end">Thao tác</th>
                     }
                 </tr>
             </thead>
-            <tbody>
-            @foreach (Transaction t in Model.Rows)
+            @foreach (var day in Model.Rows.GroupBy(t => t.Date))
             {
-                string title = string.IsNullOrWhiteSpace(t.Note) ? (t.Category?.Name ?? Format.Of(t.Kind)) : t.Note;
-                string subtitle = t.Kind == TransactionKind.Transfer ? $"Chuyển đến {t.CounterpartyName}" : t.CounterpartyName;
-                <tr>
-                    <td>
-                        <div class="pf-tx">
-                            <span class="pf-tx-icon @Ui.KindCss(t.Kind)">@Ui.Icon(Ui.TransactionIcon(t))</span>
-                            <div class="min-w-0">
-                                <div class="pf-tx-title text-truncate">@title</div>
-                                <div class="pf-tx-sub">
-                                    @subtitle
-                                    <span class="d-md-none"> · @t.MainAccount.Name</span>
-                                    <span class="d-sm-none"> · @Format.Date(t.Date)</span>
-                                </div>
+                var totals = dayTotals[day.Key];
+                <tbody>
+                    <tr class="pf-day-row">
+                        <th colspan="@cols" scope="rowgroup">
+                            <div class="pf-day">
+                                <span>@Format.DayHeading(day.Key, today)</span>
+                                <span class="pf-day-total">
+                                    @if (totals.In > 0) { <span class="text-income money">+@Format.Money(totals.In)</span> }
+                                    @if (totals.Out > 0) { <span class="text-expense money">−@Format.Money(totals.Out)</span> }
+                                </span>
                             </div>
-                        </div>
-                    </td>
-                    <td class="d-none d-md-table-cell text-secondary">@t.MainAccount.Name</td>
-                    <td class="d-none d-sm-table-cell text-secondary text-nowrap">@Format.Date(t.Date)</td>
-                    <td class="text-end money @Ui.AmountCss(t.Kind)">@Ui.Sign(t.Kind)@Format.Money(t.Amount)</td>
-                    @if (Model.DeleteForm is not null)
+                        </th>
+                    </tr>
+                    @foreach (Transaction t in day)
                     {
-                        <td class="text-end">@Model.DeleteForm(t)</td>
+                        string title = string.IsNullOrWhiteSpace(t.Note) ? (t.Category?.Name ?? Format.Of(t.Kind)) : t.Note;
+                        string subtitle = t.Kind == TransactionKind.Transfer ? $"Chuyển đến {t.CounterpartyName}" : t.CounterpartyName;
+                        <tr>
+                            <td>
+                                <div class="pf-tx">
+                                    <span class="pf-tx-icon @Ui.KindCss(t.Kind)">@Ui.Icon(Ui.TransactionIcon(t))</span>
+                                    <div class="min-w-0">
+                                        <div class="pf-tx-title text-truncate">@title</div>
+                                        <div class="pf-tx-sub">
+                                            @subtitle<span class="d-md-none"> · @t.MainAccount.Name</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="d-none d-md-table-cell text-secondary">@t.MainAccount.Name</td>
+                            <td class="text-end money @Ui.AmountCss(t.Kind)">@Ui.Sign(t.Kind)@Format.Money(t.Amount)</td>
+                            @if (Model.DeleteForm is not null)
+                            {
+                                <td class="text-end pf-col-action">@Model.DeleteForm(t)</td>
+                            }
+                        </tr>
                     }
-                </tr>
+                </tbody>
             }
-            </tbody>
         </table>
     </div>
 }

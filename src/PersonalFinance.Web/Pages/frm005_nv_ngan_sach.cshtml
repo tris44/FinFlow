@@ -1,6 +1,7 @@
 @page "/ngan-sach"
 @model Frm005NvNganSachModel
 @{
+    ViewData["Heading"] = $"Ngân sách tháng {Model.Month}/{Model.Year}";
     ViewData["Title"] = "Ngân sách";
     ViewData["Section"] = "Nghiệp vụ";
     decimal totalLimit = Model.Budgets.Sum(b => b.Budget.Limit);
@@ -10,8 +11,6 @@
 }
 <div class="pf-page-head">
     <div>
-        <span class="pf-eyebrow">Nghiệp vụ</span>
-        <h1 class="pf-title">Ngân sách tháng @Model.Month/@Model.Year</h1>
         <p class="pf-subtitle">Đặt hạn mức chi cho từng hạng mục. Khi ghi một khoản chi làm hạng mục chạm
             <span class="term" title="Ngưỡng cảnh báo trong cấu hình (BudgetWarningThreshold), mặc định 80% hạn mức.">ngưỡng cảnh báo</span>
             hoặc vượt hạn mức, hệ thống báo ngay.</p>

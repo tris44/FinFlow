@@ -4,74 +4,92 @@
     ViewData["Title"] = "Đăng nhập";
 }
 <div class="pf-login">
-    <header class="pf-login-foot pt-4 pb-0">
-        <span class="pf-brand p-0" style="height:auto">
+    @* Bên trái (màn hình rộng): dải xanh dầu như tờ 500.000 đồng, hoa văn guilloché và hai thẻ số liệu mẫu.
+       Bên phải: biểu mẫu đăng nhập, gọn như một tờ phiếu. *@
+    <section class="pf-login-art d-none d-lg-flex" aria-label="Giới thiệu FinFlow">
+        <a class="pf-brand pf-brand-light" href="/gioi-thieu">
             <span class="pf-mark" aria-hidden="true"></span>
-            <span>
-                <span class="pf-brand-name d-block">FinFlow</span>
-                <span class="pf-brand-sub">Tài chính cá nhân</span>
-            </span>
-        </span>
-    </header>
-
-    <div class="pf-login-main">
-        <div class="pf-login-grid">
-            @* Bên trái: giới thiệu các chức năng thật của hệ thống (ẩn trên điện thoại). *@
-            <section class="pf-hero d-none d-lg-flex" aria-label="Giới thiệu">
-                <div>
-                    <span class="pf-hero-tag">@Ui.Icon("verified_user", "ic-sm") Mật khẩu được băm, không lưu dạng gốc</span>
-                    <h1>Tiêu đồng nào,<br />biết đồng đó</h1>
-                    <p>Ghi thu chi theo từng tài khoản, đặt hạn mức cho từng hạng mục và theo dõi khoản đầu tư, tất cả ở một chỗ.</p>
-                </div>
-                <ul class="pf-hero-features">
-                    <li>@Ui.Icon("swap_horiz")<div>Thu, chi, chuyển khoản<small>Số dư các tài khoản tự cập nhật; tìm và lọc theo ngày, hạng mục, từ khoá.</small></div></li>
-                    <li>@Ui.Icon("savings")<div>Ngân sách có cảnh báo<small>Báo ngay khi một hạng mục sắp chạm hoặc đã vượt hạn mức tháng.</small></div></li>
-                    <li>@Ui.Icon("event_repeat")<div>Hóa đơn định kỳ<small>Nhắc hóa đơn quá hạn; trả xong tự sinh kỳ sau.</small></div></li>
-                    <li>@Ui.Icon("show_chart")<div>Danh mục đầu tư<small>Lãi/lỗ theo giá vốn bình quân hoặc FIFO.</small></div></li>
-                </ul>
-            </section>
-
-            @* Bên phải: biểu mẫu đăng nhập. *@
-            <section class="pf-login-card">
-                <h2 class="pf-title">Đăng nhập</h2>
-                <p class="text-secondary mb-4">Quản lý thu chi, ngân sách và tài sản của bạn</p>
-                <partial name="_Flash" />
-                <form method="post" class="d-flex flex-column gap-3">
-                    <div>
-                        <label asp-for="Username" class="form-label">Tên đăng nhập</label>
-                        <div class="pf-input-icon">
-                            @Ui.Icon("person")
-                            <input asp-for="Username" class="form-control" autocomplete="username" autofocus placeholder="VD: owner" />
-                        </div>
-                    </div>
-                    <div>
-                        <label asp-for="Password" class="form-label">Mật khẩu</label>
-                        <div class="pf-input-icon">
-                            @Ui.Icon("lock")
-                            <input asp-for="Password" type="password" class="form-control pe-5" autocomplete="current-password" placeholder="••••••••" />
-                            <button type="button" class="btn-icon position-absolute top-50 end-0 translate-middle-y me-1" id="togglePassword" aria-label="Hiện mật khẩu" aria-pressed="false">@Ui.Icon("visibility")</button>
-                        </div>
-                    </div>
-                    <div class="form-check">
-                        <input asp-for="RememberMe" class="form-check-input" />
-                        <label asp-for="RememberMe" class="form-check-label text-secondary">Ghi nhớ đăng nhập trên máy này (7 ngày)</label>
-                    </div>
-                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
-                    <button type="submit" class="btn btn-primary w-100" style="height:48px;font-size:1rem">@Ui.Icon("login") Đăng nhập</button>
-                </form>
-            </section>
+            <span class="pf-brand-name">FinFlow</span>
+        </a>
+        <div class="pf-login-copy">
+            <h1>Tiêu đồng nào, biết đồng đó</h1>
+            <p>Sổ thu chi chung cho cả nhà: ghi chép, ngân sách, hóa đơn, mục tiêu tiết kiệm và đầu tư ở cùng một chỗ.</p>
         </div>
-    </div>
+        <div class="pf-login-proof" aria-hidden="true">
+            <div class="pf-glass pf-glass-a">
+                <small>Tài sản ròng</small>
+                <strong>97.809.500 đ</strong>
+                <span class="up">@Ui.Icon("trending_up", "ic-sm") +1,8% so với tháng trước</span>
+            </div>
+            <div class="pf-glass pf-glass-b">
+                <small>Ngân sách ăn uống tháng này</small>
+                <div class="pf-glass-bar"><i style="width:78%"></i></div>
+                <span>Còn 650.000 đ cho 10 ngày</span>
+            </div>
+            <div class="pf-glass pf-glass-c">
+                <small>Quỹ khẩn cấp</small>
+                <strong>34,5 / 60 triệu</strong>
+                <div class="pf-glass-bar"><i style="width:57%"></i></div>
+            </div>
+        </div>
+        <ul class="pf-login-points">
+            <li>@Ui.Icon("add")Thêm ghi chép từ bất kỳ trang nào</li>
+            <li>@Ui.Icon("group")Chủ sổ, thành viên, người xem: mỗi người một quyền</li>
+            <li>@Ui.Icon("shield")Mật khẩu được băm, mọi thay đổi có nhật ký</li>
+        </ul>
+    </section>
 
-    <footer class="pf-login-foot">
-        <span>© 2026 FinFlow</span>
-        <nav class="d-flex flex-wrap gap-3" aria-label="Liên kết thêm">
-            <a href="/gioi-thieu">Giới thiệu</a>
-            <a href="/chinh-sach-bao-mat">Chính sách bảo mật</a>
-            <a href="/dieu-khoan">Điều khoản sử dụng</a>
-            <a href="/lien-he">Liên hệ</a>
-        </nav>
-    </footer>
+    <div class="pf-login-side">
+        <a class="pf-brand d-lg-none" href="/gioi-thieu">
+            <span class="pf-mark" aria-hidden="true"></span>
+            <span class="pf-brand-name">FinFlow</span>
+        </a>
+        <section class="pf-login-card">
+            <h2 class="pf-login-title">Đăng nhập</h2>
+            <p class="pf-login-lead">Chào mừng trở lại. Nhập tài khoản của bạn để mở sổ.</p>
+            <partial name="_Flash" />
+            <form method="post" class="d-flex flex-column gap-3">
+                <div>
+                    <label asp-for="Username" class="form-label">Tên đăng nhập</label>
+                    <div class="pf-input-icon">
+                        @Ui.Icon("person")
+                        <input asp-for="Username" class="form-control" autocomplete="username" autofocus placeholder="VD: owner" />
+                    </div>
+                </div>
+                <div>
+                    <label asp-for="Password" class="form-label">Mật khẩu</label>
+                    <div class="pf-input-icon">
+                        @Ui.Icon("lock")
+                        <input asp-for="Password" type="password" class="form-control pe-5" autocomplete="current-password" placeholder="••••••••" />
+                        <button type="button" class="btn-icon position-absolute top-50 end-0 translate-middle-y me-1" id="togglePassword" aria-label="Hiện mật khẩu" aria-pressed="false">@Ui.Icon("visibility")</button>
+                    </div>
+                </div>
+                <div class="form-check">
+                    <input asp-for="RememberMe" class="form-check-input" />
+                    <label asp-for="RememberMe" class="form-check-label text-secondary">Ghi nhớ đăng nhập trên máy này (7 ngày)</label>
+                </div>
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                <button type="submit" class="btn btn-primary w-100 pf-login-btn">Đăng nhập</button>
+            </form>
+            <details class="pf-demo">
+                <summary>Tài khoản dùng thử</summary>
+                <table>
+                    <tr><td><code>owner</code></td><td><code>Owner@@123</code></td><td>Chủ sổ</td></tr>
+                    <tr><td><code>thanhvien</code></td><td><code>ThanhVien@@123</code></td><td>Thành viên</td></tr>
+                    <tr><td><code>khach</code></td><td><code>Khach@@123</code></td><td>Người xem</td></tr>
+                </table>
+            </details>
+        </section>
+        <footer class="pf-login-foot">
+            <span>© 2026 FinFlow</span>
+            <nav class="d-flex flex-wrap gap-3" aria-label="Liên kết thêm">
+                <a href="/gioi-thieu">Giới thiệu</a>
+                <a href="/chinh-sach-bao-mat">Chính sách bảo mật</a>
+                <a href="/dieu-khoan">Điều khoản sử dụng</a>
+                <a href="/lien-he">Liên hệ</a>
+            </nav>
+        </footer>
+    </div>
 </div>
 
 @section Scripts {
@@ -85,7 +103,7 @@
             input.type = show ? 'text' : 'password';
             btn.setAttribute('aria-pressed', String(show));
             btn.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
-            btn.querySelector('use').setAttribute('href', '/img/icons.svg?v=3#' + (show ? 'visibility_off' : 'visibility'));
+            btn.querySelector('use').setAttribute('href', '/img/icons.svg?v=5#' + (show ? 'visibility_off' : 'visibility'));
         });
     })();
 </script>
