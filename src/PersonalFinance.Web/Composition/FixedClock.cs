@@ -10,8 +10,10 @@ namespace PersonalFinance.Web.Composition;
 /// </summary>
 public sealed class FixedClock(DateOnly today) : IClock
 {
+    private static readonly PersonalFinance.Infrastructure.Time.SystemClock RealClock = new();
+
     public DateOnly Today => today;
 
-    // Giữ giờ thật trong ngày để thời điểm ghi nhật ký vẫn tăng dần.
-    public DateTime Now => today.ToDateTime(TimeOnly.FromDateTime(DateTime.Now));
+    // Giữ giờ thật trong ngày (giờ Việt Nam) để lời chào đúng buổi và thời điểm ghi nhật ký vẫn tăng dần.
+    public DateTime Now => today.ToDateTime(TimeOnly.FromDateTime(RealClock.Now));
 }

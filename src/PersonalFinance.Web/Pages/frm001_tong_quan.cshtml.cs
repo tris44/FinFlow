@@ -83,7 +83,7 @@ public class Frm001TongQuanModel : PageBase
     /// <summary>Hiện phần "Bắt đầu" cho người ghi được, tới khi làm xong cả ba bước.</summary>
     public bool ShowOnboarding => App.CanModify && (Accounts.Count == 0 || AllTransactions.Count == 0 || !HasBudgetThisMonth);
 
-    public string Greeting => DateTime.Now.Hour switch
+    public string Greeting => _clock.Now.Hour switch
     {
         < 4 => "Chào buổi tối",
         < 11 => "Chào buổi sáng",
