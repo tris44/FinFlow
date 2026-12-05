@@ -11,7 +11,9 @@ namespace PersonalFinance.Services.Security;
 /// Quy tắc:
 /// 1) tên đăng nhập không trùng; 2) mật khẩu theo <see cref="PasswordPolicy"/>;
 /// 3) không tự đổi vai trò hay tự xoá chính mình;
-/// 4) hộ lúc nào cũng còn ít nhất một chủ sổ.
+/// 4) hộ lúc nào cũng còn ít nhất một chủ sổ;
+/// 5) khi hệ thống có nhiều sổ: tên đăng nhập không trùng trên toàn hệ thống, và danh bạ đăng nhập
+///    được cập nhật cùng lúc thêm, xoá thành viên.
 /// Mọi thay đổi được ghi vào nhật ký thao tác.
 /// </summary>
 public class MemberService
@@ -23,14 +25,33 @@ public class MemberService
     private readonly IAuditLog _log;
     private readonly IClock _clock;
     private readonly UserSession _session;
+    private readonly ILedgerDirectory? _directory;
+    private readonly Guid _ledgerId;
 
+    /// <summary>Hệ thống chỉ có một sổ (kiểm thử, bản cũ): không cần danh bạ đăng nhập.</summary>
     public MemberService(IUserRepository users, IPasswordHasher hasher, IAuditLog log, IClock clock, UserSession session)
+        : this(users, hasher, log, clock, session, null, Guid.Empty)
+    {
+    }
+
+    /// <param name="directory">Danh bạ đăng nhập của cả hệ thống.</param>
+    /// <param name="ledgerId">Mã sổ của hộ này.</param>
+    public MemberService(
+        IUserRepository users,
+        IPasswordHasher hasher,
+        IAuditLog log,
+        IClock clock,
+        UserSession session,
+        ILedgerDirectory? directory,
+        Guid ledgerId)
     {
         _users = users;
         _hasher = hasher;
         _log = log;
         _clock = clock;
         _session = session;
+        _directory = directory;
+        _ledgerId = ledgerId;
     }
 
     public IReadOnlyList<User> GetAll()
@@ -54,7 +75,21 @@ public class MemberService
         }
 
         var user = new User(Guid.NewGuid(), name, _hasher.Hash(password), role, displayName);
-        _users.Add(user);
+        if (_directory is not null && !_directory.TryRegister(user.Username, _ledgerId))
+        {
+            throw new DomainException($"Tên đăng nhập '{name}' đã có người dùng.");
+        }
+
+        try
+        {
+            _users.Add(user);
+        }
+        catch
+        {
+            _directory?.Unregister(user.Username);
+            throw;
+        }
+
         Log(AuditAction.Add, user, $"Thêm {user.Username} ({RoleName(role)})");
         return user;
     }
@@ -100,6 +135,7 @@ public class MemberService
         }
 
         _users.Remove(user.Id);
+        _directory?.Unregister(user.Username);
         Log(AuditAction.Remove, user, $"Xoá {user.Username} ({RoleName(user.Role)})");
     }
 

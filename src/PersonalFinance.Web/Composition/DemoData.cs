@@ -120,8 +120,28 @@ public static class DemoData
 
         AddSampleBills(store, wallet, salary, visa, momo);
         AddSampleGoals(store);
+
+        // Quy tắc tự phân loại mẫu, giống Database/08_sample_rules.sql. "grab food" dài hơn "grab" nên thắng khi cùng khớp.
+        var rules = new CategoryRuleService(store.Rules, store.Categories, session);
+        foreach ((string keyword, string category) in SampleRules)
+        {
+            rules.Create(keyword, Cat(category));
+        }
+
         return store;
     }
+
+    /// <summary>Quy tắc mẫu: từ khóa → hạng mục (khớp với file mẫu wwwroot/files/mau-sao-ke.csv).</summary>
+    public static readonly (string Keyword, string Category)[] SampleRules =
+    [
+        ("grab", "Đi lại"),
+        ("grab food", "Ăn uống"),
+        ("highlands", "Ăn uống"),
+        ("shopee", "Mua sắm"),
+        ("cinema", "Giải trí"),
+        ("lương", "Lương"),
+        ("hoàn tiền", "Thu nhập khác"),
+    ];
 
     /// <summary>4 mục tiêu mẫu đủ 3 trạng thái, giống Database/05_sample_goals.sql.</summary>
     private static void AddSampleGoals(InMemoryDataStore store)

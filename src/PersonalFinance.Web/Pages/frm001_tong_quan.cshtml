@@ -55,6 +55,13 @@
 
 <partial name="_Flash" />
 
+@if (Model.ShowOnboarding)
+{
+    <partial name="_Onboarding" model="Model" />
+}
+
+@if (!Model.IsBlankLedger)
+{
 @* ---------- 4 ô số liệu ---------- *@
 <div class="row g-3 mb-3">
     <div class="col-12 col-sm-6 col-xl-3">
@@ -362,3 +369,4 @@
     <partial name="_TransactionTable" model="new TransactionTableModel(Model.Recent, DayTotalsFrom: Model.AllTransactions)" />
     <div class="px-4 pb-3 text-end"><a asp-page="/frm004_nv_giao_dich" class="pf-card-link">Xem tất cả giao dịch @Ui.Icon("chevron_right", "ic-sm")</a></div>
 </section>
+}

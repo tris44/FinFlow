@@ -4,6 +4,7 @@ using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Goals;
 using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Repositories;
+using PersonalFinance.Domain.Rules;
 using PersonalFinance.Domain.Security;
 
 namespace PersonalFinance.Infrastructure.Persistence;
@@ -30,6 +31,9 @@ public interface IDataStore
     IRepository<Bill> Bills { get; }
 
     IRepository<SavingsGoal> Goals { get; }
+
+    /// <summary>Quy tắc tự phân loại (từ khóa → hạng mục).</summary>
+    IRepository<CategoryRule> Rules { get; }
 
     IUserRepository Users { get; }
 

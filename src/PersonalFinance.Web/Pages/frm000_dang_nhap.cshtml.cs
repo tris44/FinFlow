@@ -1,8 +1,6 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
-using PersonalFinance.Domain.Security;
+using PersonalFinance.Services.Security;
 using PersonalFinance.Web.Common;
 using PersonalFinance.Web.Composition;
 
@@ -36,29 +34,17 @@ public class Frm000DangNhapModel : PageBase
 
     public async Task<IActionResult> OnPostAsync()
     {
-        User? user = null;
-        // AuthService kiểm tra mật khẩu đã băm; sai tên hay sai mật khẩu đều cùng một câu báo lỗi.
-        if (!Run(() => user = App.Auth.Login(Username, Password), $"Xin chào {Username}!"))
+        LedgerLogin? login = null;
+        // Danh bạ cho biết tên đăng nhập thuộc sổ nào; AuthService của sổ đó kiểm tra mật khẩu đã băm.
+        // Sai tên hay sai mật khẩu đều cùng một câu báo lỗi.
+        if (!Run(() => login = App.Login.Login(Username, Password), string.Empty))
         {
             Password = string.Empty;
             return Page();
         }
 
         Success = null; // trang Tổng quan đã chào theo tên hiển thị, không cần thêm thông báo
-
-        // Ghi cookie đăng nhập: chỉ chứa mã người dùng. Mỗi lượt sau, SessionLoader nạp lại người dùng từ CSDL.
-        var identity = new ClaimsIdentity(
-            [
-                new Claim(ClaimTypes.NameIdentifier, user!.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.Username),
-            ],
-            CookieAuthenticationDefaults.AuthenticationScheme);
-        var properties = new AuthenticationProperties
-        {
-            IsPersistent = RememberMe,
-            ExpiresUtc = RememberMe ? DateTimeOffset.UtcNow.AddDays(7) : null,
-        };
-        await HttpContext.SignInAsync(new ClaimsPrincipal(identity), properties);
+        await CookieSignIn.SignInAsync(HttpContext, login!.User, login.LedgerId, RememberMe);
 
         return Url.IsLocalUrl(ReturnUrl) ? LocalRedirect(ReturnUrl) : RedirectToPage("/frm001_tong_quan");
     }

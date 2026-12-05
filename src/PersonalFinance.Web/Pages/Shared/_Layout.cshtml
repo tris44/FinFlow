@@ -11,12 +11,14 @@
         ("", "/frm001_tong_quan", "Tổng quan", "dashboard", ""),
         ("Danh mục", "/frm002_dm_tai_khoan", "Tài khoản", "account_balance_wallet", ""),
         ("Danh mục", "/frm003_dm_danh_muc", "Hạng mục thu chi", "category", ""),
+        ("Danh mục", "/frm020_dm_quy_tac", "Quy tắc phân loại", "rule", ""),
         ("Nghiệp vụ", "/frm004_nv_giao_dich", "Thu chi", "swap_horiz", ""),
         ("Nghiệp vụ", "/frm005_nv_ngan_sach", "Ngân sách", "savings", ""),
         ("Nghiệp vụ", "/frm009_nv_hoa_don", "Hóa đơn định kỳ", "receipt_long", ""),
         ("Nghiệp vụ", "/frm015_nv_muc_tieu", "Mục tiêu tiết kiệm", "flag", ""),
         ("Nghiệp vụ", "/frm006_nv_dau_tu", "Đầu tư", "trending_up", ""),
         ("Báo cáo", "/frm008_bc_bao_cao", "Báo cáo", "bar_chart", ""),
+        ("Báo cáo", "/frm021_bc_lich", "Lịch chi tiêu", "calendar_view", ""),
         ("Báo cáo", "/frm010_bc_nhat_ky", "Nhật ký thao tác", "history_edu", "audit"),
         ("Hệ thống", "/frm016_ht_thanh_vien", "Thành viên", "group", "members"),
     };
@@ -88,6 +90,8 @@ else
                                 <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#pf-quick-add" data-quick-kind="Income">@Ui.Icon("arrow_downward", "ic-sm") Thu tiền</button></li>
                                 <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#pf-quick-add" data-quick-kind="Transfer">@Ui.Icon("sync_alt", "ic-sm") Chuyển khoản</button></li>
                                 <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#pf-quick-add" data-quick-kind="Adjust">@Ui.Icon("tune", "ic-sm") Điều chỉnh số dư</button></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li><a class="dropdown-item" href="/nhap-sao-ke">@Ui.Icon("upload", "ic-sm") Nhập sao kê từ file</a></li>
                             </ul>
                         </div>
                     }

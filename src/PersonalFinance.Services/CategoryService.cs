@@ -46,16 +46,25 @@ public class CategoryService
             return;
         }
 
-        foreach (string name in new[] { "Lương", "Thưởng", "Thu nhập khác" })
+        foreach ((string name, CategoryKind kind) in Defaults)
         {
-            AddCategory(name, CategoryKind.Income);
-        }
-
-        foreach (string name in new[] { "Ăn uống", "Đi lại", "Nhà ở", "Mua sắm", "Giải trí", "Chi phí khác" })
-        {
-            AddCategory(name, CategoryKind.Expense);
+            AddCategory(name, kind);
         }
     }
+
+    /// <summary>Bộ danh mục thông dụng có sẵn trong mọi sổ mới (lần chạy đầu, hoặc người vừa đăng ký).</summary>
+    public static IReadOnlyList<(string Name, CategoryKind Kind)> Defaults { get; } =
+    [
+        ("Lương", CategoryKind.Income),
+        ("Thưởng", CategoryKind.Income),
+        ("Thu nhập khác", CategoryKind.Income),
+        ("Ăn uống", CategoryKind.Expense),
+        ("Đi lại", CategoryKind.Expense),
+        ("Nhà ở", CategoryKind.Expense),
+        ("Mua sắm", CategoryKind.Expense),
+        ("Giải trí", CategoryKind.Expense),
+        ("Chi phí khác", CategoryKind.Expense),
+    ];
 
     public Category Create(string name, CategoryKind kind)
     {

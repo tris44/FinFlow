@@ -589,11 +589,18 @@ input[type=number] { -moz-appearance: textfield; }
 .pf-login-lead { color: var(--pf-text-2); margin: 0 0 1.75rem; }
 .pf-login-card .form-control { height: 48px; }
 .pf-login-btn { height: 48px; font-size: 1rem; margin-top: .25rem; }
-.pf-demo { margin-top: 1.75rem; border-top: 1px solid var(--pf-line); padding-top: 1rem; font-size: .84rem; color: var(--pf-text-2); }
-.pf-demo summary { cursor: pointer; font-weight: 500; color: var(--pf-accent-text); }
-.pf-demo table { width: 100%; margin-top: .6rem; border-collapse: collapse; }
-.pf-demo td { padding: .3rem .25rem; border-bottom: 1px solid var(--pf-line); }
-.pf-demo code { font-size: .8rem; color: var(--pf-text); background: var(--pf-surface-low); padding: .1rem .35rem; border-radius: 6px; }
+.pf-auth-switch { margin: 1.75rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--pf-line); text-align: center; color: var(--pf-text-2); font-size: .92rem; }
+.pf-auth-switch a { font-weight: 600; color: var(--pf-accent-text); text-decoration: none; }
+.pf-auth-switch a:hover { text-decoration: underline; }
+.pf-link-btn { border: 0; background: none; padding: 0; font-size: .84rem; font-weight: 500; color: var(--pf-accent-text); }
+.pf-link-btn:hover { text-decoration: underline; }
+.pf-forgot { margin: .6rem 0 0; padding: .65rem .8rem; border-radius: 10px; background: var(--pf-surface-low); font-size: .84rem; color: var(--pf-text-2); }
+.pf-rules { list-style: none; margin: .5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .8rem; color: var(--pf-text-2); }
+.pf-rules li { display: flex; align-items: center; gap: .4rem; }
+.pf-rules li::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--pf-text-3); flex: none; }
+.pf-rules li.ok { color: var(--pf-good-text); }
+.pf-rules li.ok::before { border-color: currentColor; background: currentColor; box-shadow: inset 0 0 0 2.5px var(--pf-surface); }
+.pf-login-card .form-check-label a { color: var(--pf-accent-text); }
 .pf-login .pf-brand, .pf-login .pf-brand:hover { text-decoration: none; }
 .pf-login-foot { padding: .5rem 0 0; font-size: .76rem; color: var(--pf-text-2); display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
 
@@ -794,3 +801,86 @@ svg .pf-svg-label { font-size: 11px; }
 .pf-list a .pf-tx-icon { flex-shrink: 0; }
 .pf-table-days td { padding-top: .65rem; padding-bottom: .65rem; }
 .pf-group-head { padding-top: .7rem; }
+
+/* ---------- Bắt đầu (sổ mới đăng ký) ---------- */
+.pf-start { padding: 1.5rem; }
+.pf-start-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.25rem; }
+.pf-start-meter { width: 180px; height: 6px; border-radius: 999px; background: var(--pf-surface-mid); overflow: hidden; }
+.pf-start-meter i { display: block; height: 100%; background: var(--pf-accent); border-radius: inherit; }
+.pf-start-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.pf-start-steps li { display: flex; gap: .85rem; padding: 1rem; border: 1px solid var(--pf-line); border-radius: 14px; background: var(--pf-surface-low); }
+.pf-start-steps h3 { font-size: .95rem; font-weight: 600; margin: .2rem 0 .3rem; }
+.pf-start-steps p { font-size: .84rem; color: var(--pf-text-2); margin: 0 0 .75rem; }
+.pf-start-num { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: .85rem; font-weight: 600; background: var(--pf-accent-soft); color: var(--pf-accent-text); }
+.pf-start-steps li.done { background: transparent; }
+.pf-start-steps li.done .pf-start-num { background: var(--pf-good-soft); color: var(--pf-good-text); }
+.pf-start-steps li.done h3 { color: var(--pf-text-2); }
+.pf-start-steps li.done p { margin-bottom: 0; }
+.pf-start-foot { margin: 1rem 0 0; font-size: .84rem; color: var(--pf-text-2); }
+.pf-start-foot a { color: var(--pf-accent-text); font-weight: 500; }
+
+/* ---------- Quy tắc phân loại ---------- */
+td[data-edit].d-flex { display: table-cell !important; }
+.pf-keyword { display: inline-block; padding: .15rem .55rem; border-radius: 8px; background: var(--pf-surface-mid); font-weight: 500; }
+.pf-try { margin: 1rem 0 0; display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; font-size: .875rem; }
+.pf-try dt { font-weight: 500; color: var(--pf-text-2); }
+.pf-try dd { margin: 0; font-weight: 600; }
+
+/* ---------- Nhập sao kê ---------- */
+.pf-help-list { margin: 0; padding-left: 1.1rem; display: grid; gap: .4rem; font-size: .875rem; }
+.pf-skipped { margin: 0 1.5rem 1rem; font-size: .84rem; color: var(--pf-text-2); }
+.pf-skipped summary { cursor: pointer; font-weight: 500; color: var(--pf-warn-text); }
+.pf-skipped ul { margin: .5rem 0 0; padding-left: 1.1rem; }
+.pf-import td { font-size: .875rem; }
+.pf-import .form-select { font-size: .85rem; padding-top: .3rem; padding-bottom: .3rem; }
+.pf-import tr.is-off td { opacity: .5; }
+.pf-import tr.is-off td:first-child { opacity: 1; }
+.pf-import-desc { font-weight: 500; overflow-wrap: anywhere; }
+.pf-rule-mark { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--pf-accent-soft); color: var(--pf-accent-text); }
+.pf-import-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.5rem 1.25rem; border-top: 1px solid var(--pf-line); }
+
+/* ---------- Lịch chi tiêu ----------
+   Màu ô theo một sắc độ (xanh dầu của thương hiệu), nhạt → đậm theo mức chi; không dùng đỏ để tránh cảm giác báo động
+   cho mọi ngày có chi tiêu. Số tiền vẫn mang màu thu/chi như các trang khác. */
+.pf-cal-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; margin-bottom: 1rem; border: 1px solid var(--pf-line); border-radius: var(--pf-radius, 16px); overflow: hidden; background: var(--pf-line); }
+.pf-cal-stats > div { background: var(--pf-surface); padding: .9rem 1.1rem; display: flex; flex-direction: column; gap: .15rem; }
+.pf-cal-stats span { font-size: .78rem; color: var(--pf-text-2); }
+.pf-cal-stats strong { font-family: var(--pf-font-display); font-size: 1.25rem; font-weight: 500; }
+.pf-cal-card { padding: 1rem; }
+.pf-cal { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 6px; }
+.pf-cal th { font-size: .75rem; font-weight: 500; color: var(--pf-text-2); text-align: left; padding: 0 .4rem .2rem; }
+.pf-cal td { height: 92px; vertical-align: top; border-radius: 12px; background: var(--pf-surface-low); border: 1px solid var(--pf-line); padding: 0; position: relative; }
+.pf-cal td.out { background: transparent; border-color: transparent; }
+.pf-cal td.future { background: transparent; border-style: dashed; }
+.pf-cal td.future .pf-cal-day { color: var(--pf-text-3); }
+.pf-cal td > a, .pf-cal td > .pf-cal-day { display: flex; flex-direction: column; gap: 2px; height: 100%; padding: .45rem .55rem; color: inherit; text-decoration: none; border-radius: inherit; }
+.pf-cal td > a:hover { box-shadow: inset 0 0 0 1.5px var(--pf-accent); }
+.pf-cal td > a:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 2px; }
+.pf-cal-day { font-size: .8rem; font-weight: 600; margin-bottom: auto; }
+.pf-cal-out, .pf-cal-in { font-size: .74rem; font-weight: 600; line-height: 1.2; }
+.pf-cal-out { color: var(--pf-text); }
+.pf-cal-in { color: var(--pf-good-text); }
+.pf-cal td.lv1 { background: color-mix(in oklab, var(--pf-accent) 9%, var(--pf-surface)); }
+.pf-cal td.lv2 { background: color-mix(in oklab, var(--pf-accent) 18%, var(--pf-surface)); }
+.pf-cal td.lv3 { background: color-mix(in oklab, var(--pf-accent) 30%, var(--pf-surface)); }
+.pf-cal td.lv4 { background: color-mix(in oklab, var(--pf-accent) 44%, var(--pf-surface)); }
+.pf-cal td.today .pf-cal-day { display: inline-grid; place-items: center; width: 24px; height: 24px; margin: -3px 0 auto -4px; border-radius: 50%; background: var(--pf-accent); color: #fff; }
+.pf-cal td.selected { border-color: var(--pf-accent); box-shadow: 0 0 0 1.5px var(--pf-accent); }
+.pf-cal-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .5rem .4rem 0; font-size: .75rem; color: var(--pf-text-2); }
+.pf-cal-legend i { width: 18px; height: 12px; border-radius: 4px; border: 1px solid var(--pf-line); }
+.pf-cal-legend i.lv1 { background: color-mix(in oklab, var(--pf-accent) 9%, var(--pf-surface)); }
+.pf-cal-legend i.lv2 { background: color-mix(in oklab, var(--pf-accent) 18%, var(--pf-surface)); }
+.pf-cal-legend i.lv3 { background: color-mix(in oklab, var(--pf-accent) 30%, var(--pf-surface)); }
+.pf-cal-legend i.lv4 { background: color-mix(in oklab, var(--pf-accent) 44%, var(--pf-surface)); }
+@media (max-width: 576px) {
+  .pf-cal { border-spacing: 3px; }
+  .pf-cal td { height: 64px; border-radius: 8px; }
+  .pf-cal td > a, .pf-cal td > .pf-cal-day { padding: .3rem; }
+  .pf-cal-in { display: none; }
+  .pf-cal-out { font-size: .6rem; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; }
+  .pf-cal-day { font-size: .72rem; }
+  .pf-cal th { font-size: .68rem; padding: 0 .2rem; }
+}
+.pf-day-list { list-style: none; margin: 0; padding: 0 1.25rem .75rem; }
+.pf-day-list li { display: flex; align-items: center; gap: .75rem; padding: .7rem 0; border-top: 1px solid var(--pf-line); font-size: .875rem; }
+.pf-day-list li:first-child { border-top: 0; }

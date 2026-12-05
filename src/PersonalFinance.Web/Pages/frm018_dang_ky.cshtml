@@ -1,0 +1,102 @@
+@page "/dang-ky"
+@model Frm018DangKyModel
+@{
+    ViewData["Title"] = "Tạo tài khoản";
+}
+<div class="pf-login">
+    <partial name="_AuthArt" />
+
+    <div class="pf-login-side">
+        <a class="pf-brand d-lg-none" href="/gioi-thieu">
+            <span class="pf-mark" aria-hidden="true"></span>
+            <span class="pf-brand-name">FinFlow</span>
+        </a>
+        <section class="pf-login-card">
+            <h2 class="pf-login-title">Tạo tài khoản</h2>
+            <p class="pf-login-lead">Miễn phí. Bạn nhận một sổ riêng, chỉ bạn và người bạn mời mới xem được.</p>
+            <partial name="_Flash" />
+            <form method="post" class="d-flex flex-column gap-3" novalidate>
+                <div>
+                    <label asp-for="DisplayName" class="form-label">Tên của bạn</label>
+                    <input asp-for="DisplayName" class="form-control" autocomplete="name" autofocus maxlength="60" required />
+                </div>
+                <div>
+                    <label asp-for="Username" class="form-label">Tên đăng nhập</label>
+                    <div class="pf-input-icon">
+                        @Ui.Icon("person")
+                        <input asp-for="Username" class="form-control" autocomplete="username" maxlength="50" required
+                               aria-describedby="usernameHelp" spellcheck="false" autocapitalize="off" />
+                    </div>
+                    <div class="form-text" id="usernameHelp">3–50 ký tự: chữ không dấu, số, dấu chấm hoặc gạch dưới.</div>
+                </div>
+                <div>
+                    <label asp-for="Password" class="form-label">Mật khẩu</label>
+                    <div class="pf-input-icon">
+                        @Ui.Icon("lock")
+                        <input asp-for="Password" type="password" class="form-control pe-5" autocomplete="new-password" required
+                               aria-describedby="passwordRules" />
+                        <button type="button" class="btn-icon position-absolute top-50 end-0 translate-middle-y me-1" data-reveal="Password" aria-label="Hiện mật khẩu" aria-pressed="false">@Ui.Icon("visibility")</button>
+                    </div>
+                    <ul class="pf-rules" id="passwordRules">
+                        <li data-rule="length">Ít nhất 8 ký tự</li>
+                        <li data-rule="mix">Có cả chữ cái và chữ số</li>
+                    </ul>
+                </div>
+                <div>
+                    <label asp-for="ConfirmPassword" class="form-label">Nhập lại mật khẩu</label>
+                    <div class="pf-input-icon">
+                        @Ui.Icon("lock")
+                        <input asp-for="ConfirmPassword" type="password" class="form-control" autocomplete="new-password" required />
+                    </div>
+                </div>
+                <div class="form-check">
+                    <input asp-for="AcceptTerms" class="form-check-input" />
+                    <label asp-for="AcceptTerms" class="form-check-label text-secondary">
+                        Tôi đồng ý với <a href="/dieu-khoan" target="_blank" rel="noopener">Điều khoản sử dụng</a>
+                        và <a href="/chinh-sach-bao-mat" target="_blank" rel="noopener">Chính sách bảo mật</a>
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 pf-login-btn">Tạo tài khoản</button>
+            </form>
+            <p class="pf-auth-switch">Đã có tài khoản? <a href="/dang-nhap">Đăng nhập</a></p>
+        </section>
+        <footer class="pf-login-foot">
+            <span>© 2026 FinFlow</span>
+            <nav class="d-flex flex-wrap gap-3" aria-label="Liên kết thêm">
+                <a href="/gioi-thieu">Giới thiệu</a>
+                <a href="/chinh-sach-bao-mat">Chính sách bảo mật</a>
+                <a href="/dieu-khoan">Điều khoản sử dụng</a>
+                <a href="/lien-he">Liên hệ</a>
+            </nav>
+        </footer>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        // Nút con mắt: đổi ô mật khẩu giữa dạng ẩn và dạng chữ.
+        document.querySelectorAll('[data-reveal]').forEach(btn => {
+            const input = document.getElementById(btn.dataset.reveal);
+            btn.addEventListener('click', () => {
+                const show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.setAttribute('aria-pressed', String(show));
+                btn.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+                btn.querySelector('use').setAttribute('href', '/img/icons.svg?v=6#' + (show ? 'visibility_off' : 'visibility'));
+            });
+        });
+
+        // Đánh dấu từng yêu cầu của mật khẩu ngay khi gõ (cùng quy tắc với PasswordPolicy ở máy chủ).
+        const password = document.getElementById('Password');
+        const rules = {
+            length: v => v.length >= 8 && v.length <= 100,
+            mix: v => /\p{L}/u.test(v) && /\p{Nd}/u.test(v),
+        };
+        const paint = () => document.querySelectorAll('#passwordRules [data-rule]').forEach(li =>
+            li.classList.toggle('ok', rules[li.dataset.rule](password.value)));
+        password.addEventListener('input', paint);
+        paint();
+    })();
+</script>
+}

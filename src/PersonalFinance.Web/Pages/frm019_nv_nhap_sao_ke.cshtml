@@ -1,0 +1,183 @@
+@page "/nhap-sao-ke"
+@model Frm019NvNhapSaoKeModel
+@{
+    ViewData["Title"] = "Nhập sao kê";
+    ViewData["Section"] = "Nghiệp vụ";
+    int incomeCount = Model.Rows.Count(r => r.Kind == TransactionKind.Income);
+    int expenseCount = Model.Rows.Count(r => r.Kind == TransactionKind.Expense);
+    decimal incomeTotal = Model.Rows.Where(r => r.Kind == TransactionKind.Income).Sum(r => r.Amount ?? 0m);
+    decimal expenseTotal = Model.Rows.Where(r => r.Kind == TransactionKind.Expense).Sum(r => r.Amount ?? 0m);
+    int duplicateCount = Model.Rows.Count(r => r.LikelyDuplicate);
+    int ruleCount = Model.Rows.Count(r => r.ByRule);
+}
+<div class="pf-page-head">
+    <div>
+        <p class="pf-subtitle">Tải sao kê ngân hàng hoặc ví điện tử dạng CSV, xem trước rồi ghi một lần. Hạng mục được gợi ý theo <a asp-page="/frm020_dm_quy_tac">quy tắc phân loại</a>.</p>
+    </div>
+    @if (Model.Previewing)
+    {
+        <a class="btn btn-sm btn-soft" asp-page="/frm019_nv_nhap_sao_ke">@Ui.Icon("upload", "ic-sm") Chọn file khác</a>
+    }
+</div>
+<partial name="_Flash" />
+
+@if (!Model.App.CanModify)
+{
+    <div class="pf-alert warn">@Ui.Icon("info")<div>Bạn đang ở vai trò người xem nên không nhập được giao dịch.</div></div>
+}
+else if (Model.Accounts.Count == 0)
+{
+    <section class="pf-card pf-empty">
+        @Ui.Icon("account_balance_wallet")
+        <p>Cần có ít nhất một tài khoản tiền để nhận giao dịch.</p>
+        <a class="btn btn-sm btn-primary" asp-page="/frm002_dm_tai_khoan">@Ui.Icon("add", "ic-sm") Thêm tài khoản</a>
+    </section>
+}
+else if (!Model.Previewing)
+{
+    <div class="row g-3 align-items-start">
+        <div class="col-12 col-xl-7">
+            <section class="pf-card">
+                <h2 class="pf-card-title mb-3">Chọn tài khoản và file</h2>
+                <form method="post" asp-page-handler="Preview" enctype="multipart/form-data" novalidate class="d-flex flex-column gap-3">
+                    <div>
+                        <label asp-for="AccountId" class="form-label">Ghi vào tài khoản</label>
+                        <select asp-for="AccountId" class="form-select">
+                            @foreach (Account a in Model.Accounts)
+                            {
+                                <option value="@a.Id">@a.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="AccountId" class="field-error"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Upload" class="form-label">File sao kê (.csv)</label>
+                        <input asp-for="Upload" type="file" accept=".csv,text/csv" class="form-control" />
+                        <span asp-validation-for="Upload" class="field-error"></span>
+                    </div>
+                    <button class="btn btn-primary align-self-start">@Ui.Icon("file_csv", "ic-sm") Đọc file và xem trước</button>
+                </form>
+            </section>
+        </div>
+        <div class="col-12 col-xl-5">
+            <section class="pf-card">
+                <h2 class="pf-card-title">File cần có những cột nào</h2>
+                <p class="pf-card-sub mb-3">Chương trình tự tìm dòng tiêu đề, nên giữ nguyên vài dòng thông tin tài khoản ở đầu file cũng được</p>
+                <ul class="pf-help-list">
+                    <li><b>Ngày</b>: dạng 05/11/2026 hoặc 2026-11-05</li>
+                    <li><b>Nội dung</b> (hoặc Mô tả, Diễn giải): dùng để tự xếp hạng mục</li>
+                    <li><b>Số tiền</b> có dấu, âm là chi; hoặc hai cột <b>Ghi nợ</b> (tiền ra) và <b>Ghi có</b> (tiền vào)</li>
+                </ul>
+                <p class="pf-card-sub mt-3 mb-2">Từ Excel: Lưu thành, chọn kiểu "CSV UTF-8" để giữ chữ tiếng Việt. Mỗi lần tối đa 500 dòng.</p>
+                <a class="btn btn-sm btn-soft" href="~/files/mau-sao-ke.csv" download>@Ui.Icon("download", "ic-sm") Tải file mẫu</a>
+            </section>
+        </div>
+    </div>
+}
+else
+{
+    <form method="post" asp-page-handler="Import" novalidate>
+        <input type="hidden" asp-for="AccountId" />
+        <section class="pf-card flush">
+            <div class="pf-card-head">
+                <div>
+                    <h2 class="pf-card-title">Xem trước: @Model.Rows.Count dòng, ghi vào @Model.AccountName</h2>
+                    <p class="pf-card-sub">
+                        @incomeCount khoản thu <span class="money text-income">+@Format.Money(incomeTotal)</span>,
+                        @expenseCount khoản chi <span class="money text-expense">−@Format.Money(expenseTotal)</span>.
+                        @ruleCount dòng đã có hạng mục theo quy tắc@(duplicateCount > 0 ? $"; {duplicateCount} dòng có thể đã ghi nên bỏ chọn sẵn" : "").
+                    </p>
+                </div>
+            </div>
+            @if (Model.Skipped.Count > 0)
+            {
+                <details class="pf-skipped">
+                    <summary>@Model.Skipped.Count dòng bị bỏ qua</summary>
+                    <ul>
+                        @foreach (string s in Model.Skipped.Take(20))
+                        {
+                            <li>@s</li>
+                        }
+                    </ul>
+                </details>
+            }
+            <div class="table-responsive">
+                <table class="table pf-table pf-import align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="text-center"><input type="checkbox" class="form-check-input" id="pick-all" aria-label="Chọn tất cả" checked /></th>
+                            <th scope="col">Ngày</th>
+                            <th scope="col">Nội dung</th>
+                            <th scope="col" class="text-end">Số tiền</th>
+                            <th scope="col" style="min-width:12rem">Hạng mục</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Rows.Count; i++)
+                        {
+                            var r = Model.Rows[i];
+                            bool income = r.Kind == TransactionKind.Income;
+                            <tr class="@(r.Include ? "" : "is-off")">
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input" name="Rows[@i].Include" value="true" checked="@r.Include" data-pick aria-label="Nhập dòng @(i + 1)" />
+                                    <input type="hidden" name="Rows[@i].Include" value="false" />
+                                    <input type="hidden" name="Rows[@i].DateText" value="@r.DateText" />
+                                    <input type="hidden" name="Rows[@i].AmountText" value="@r.AmountText" />
+                                    <input type="hidden" name="Rows[@i].Kind" value="@r.Kind" />
+                                    <input type="hidden" name="Rows[@i].Description" value="@r.Description" />
+                                    <input type="hidden" name="Rows[@i].ByRule" value="@(r.ByRule ? "true" : "false")" />
+                                    <input type="hidden" name="Rows[@i].LikelyDuplicate" value="@(r.LikelyDuplicate ? "true" : "false")" />
+                                </td>
+                                <td class="text-nowrap">@(r.Date is DateOnly d ? Format.Date(d) : "")</td>
+                                <td>
+                                    <div class="pf-import-desc">@r.Description</div>
+                                    @if (r.LikelyDuplicate)
+                                    {
+                                        <span class="pf-badge warn">Có thể đã ghi</span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap money @(income ? "text-income" : "text-expense")">@(income ? "+" : "−")@Format.Money(r.Amount ?? 0m)</td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <partial name="_CategorySelect" model="@(($"Rows[{i}].CategoryId", $"cat-{i}", r.CategoryId, Model.Categories, (CategoryKind?)(income ? CategoryKind.Income : CategoryKind.Expense)))" />
+                                        @if (r.ByRule)
+                                        {
+                                            <span class="pf-rule-mark" title="Hạng mục theo quy tắc phân loại">@Ui.Icon("rule", "ic-sm")<span class="visually-hidden">Theo quy tắc</span></span>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="pf-import-foot">
+                <span class="pf-card-sub m-0">Số dư tài khoản, ngân sách và nhật ký cập nhật như khi ghi tay. Lỗi ở một dòng thì không dòng nào được ghi.</span>
+                <button class="btn btn-primary" id="import-btn">@Ui.Icon("check", "ic-sm") Nhập <span id="pick-count">@Model.Rows.Count(r => r.Include)</span> giao dịch</button>
+            </div>
+        </section>
+    </form>
+}
+
+@section Scripts {
+<script>
+    (function () {
+        const boxes = Array.from(document.querySelectorAll('[data-pick]'));
+        if (boxes.length === 0) return;
+        const all = document.getElementById('pick-all');
+        const count = document.getElementById('pick-count');
+        const button = document.getElementById('import-btn');
+        const paint = () => {
+            const n = boxes.filter(b => b.checked).length;
+            count.textContent = n;
+            button.disabled = n === 0;
+            all.checked = n === boxes.length;
+            all.indeterminate = n > 0 && n < boxes.length;
+            boxes.forEach(b => b.closest('tr').classList.toggle('is-off', !b.checked));
+        };
+        boxes.forEach(b => b.addEventListener('change', paint));
+        all.addEventListener('change', () => { boxes.forEach(b => b.checked = all.checked); paint(); });
+        paint();
+    })();
+</script>
+}

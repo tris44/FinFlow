@@ -13,6 +13,9 @@ public sealed record MonthlySummary(
 
 public sealed record CategoryTotal(string CategoryName, decimal Amount);
 
+/// <summary>Thu, chi và số giao dịch của một ngày (lịch chi tiêu).</summary>
+public sealed record DailyTotal(DateOnly Date, decimal Income, decimal Expense, int Count);
+
 /// <summary>Tài sản ròng: tiền trong các tài khoản cộng giá trị thị trường của danh mục đầu tư.</summary>
 public sealed record NetWorthSummary(
     decimal CashTotal, decimal InvestmentValue, decimal UnrealizedProfit, decimal RealizedProfit)
@@ -70,6 +73,36 @@ public class ReportService
             .ToList();
 
         return new MonthlySummary(totalIncome, totalExpense, expenses);
+    }
+
+    /// <summary>
+    /// Tổng thu, tổng chi từng ngày trong tháng, đủ mọi ngày (ngày không có giao dịch thì bằng 0).
+    /// Cùng cách tính với <see cref="GetMonthlySummary"/>: chuyển khoản và điều chỉnh số dư không tính là thu hay chi,
+    /// nên cộng cả tháng lại khớp đúng tổng thu, tổng chi của báo cáo tháng.
+    /// </summary>
+    public IReadOnlyList<DailyTotal> GetDailyTotals(int year, int month)
+    {
+        int days = DateTime.DaysInMonth(year, month);
+        var income = new decimal[days + 1];
+        var expense = new decimal[days + 1];
+        var count = new int[days + 1];
+
+        foreach (Transaction transaction in _transactions.GetAll())
+        {
+            if (transaction.Date.Year != year || transaction.Date.Month != month)
+            {
+                continue;
+            }
+
+            int day = transaction.Date.Day;
+            income[day] += transaction.IncomeAmount;
+            expense[day] += transaction.ExpenseAmount;
+            count[day]++;
+        }
+
+        return Enumerable.Range(1, days)
+            .Select(day => new DailyTotal(new DateOnly(year, month, day), income[day], expense[day], count[day]))
+            .ToList();
     }
 
     public NetWorthSummary GetNetWorth()

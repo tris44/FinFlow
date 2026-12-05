@@ -9,17 +9,23 @@ namespace PersonalFinance.Web.Common;
 /// </summary>
 public sealed class BudgetAlertCollector : IBudgetObserver
 {
-    private readonly List<string> _messages = [];
+    // Mỗi ngân sách giữ một câu mới nhất: nhập sao kê ghi nhiều khoản chi liền nhau thì chỉ báo tình trạng cuối cùng.
+    private readonly List<Guid> _order = [];
+    private readonly Dictionary<Guid, string> _latest = [];
 
-    public IReadOnlyList<string> Messages => _messages;
+    public IReadOnlyList<string> Messages => _order.Select(id => _latest[id]).ToList();
 
     public void OnBudgetAlert(BudgetAlert alert)
     {
         ArgumentNullException.ThrowIfNull(alert);
         Budget budget = alert.Budget;
         string situation = alert.Status == BudgetStatus.Exceeded ? "đã VƯỢT hạn mức" : "sắp hết";
-        _messages.Add(
-            $"Ngân sách '{budget.Category.Name}' tháng {budget.Month}/{budget.Year} {situation}: "
-            + $"đã chi {Format.Money(alert.Spent)} trên {Format.Money(budget.Limit)}.");
+        if (!_latest.ContainsKey(budget.Id))
+        {
+            _order.Add(budget.Id);
+        }
+
+        _latest[budget.Id] = $"Ngân sách '{budget.Category.Name}' tháng {budget.Month}/{budget.Year} {situation}: "
+            + $"đã chi {Format.Money(alert.Spent)} trên {Format.Money(budget.Limit)}.";
     }
 }

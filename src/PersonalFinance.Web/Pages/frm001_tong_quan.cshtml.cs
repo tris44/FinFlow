@@ -74,6 +74,15 @@ public class Frm001TongQuanModel : PageBase
     /// <summary>Mọi giao dịch, để cộng tổng thu chi của từng ngày trong danh sách gần đây.</summary>
     public IReadOnlyList<Transaction> AllTransactions { get; private set; } = [];
 
+    /// <summary>Tháng hiện tại đã đặt ngân sách cho hạng mục nào chưa (bước 3 của phần "Bắt đầu").</summary>
+    public bool HasBudgetThisMonth { get; private set; }
+
+    /// <summary>Sổ còn trống hoàn toàn (vừa đăng ký): chỉ hiện phần hướng dẫn bắt đầu, chưa hiện số liệu.</summary>
+    public bool IsBlankLedger => Accounts.Count == 0 && AllTransactions.Count == 0;
+
+    /// <summary>Hiện phần "Bắt đầu" cho người ghi được, tới khi làm xong cả ba bước.</summary>
+    public bool ShowOnboarding => App.CanModify && (Accounts.Count == 0 || AllTransactions.Count == 0 || !HasBudgetThisMonth);
+
     public string Greeting => DateTime.Now.Hour switch
     {
         < 4 => "Chào buổi tối",
@@ -121,6 +130,7 @@ public class Frm001TongQuanModel : PageBase
         DateOnly prevFirst = first.AddMonths(-1);
         PrevSummary = App.Reports.GetMonthlySummary(prevFirst.Year, prevFirst.Month);
         AllTransactions = App.Transactions.GetAll();
+        HasBudgetThisMonth = App.Budgets.GetSummaries(Today.Year, Today.Month).Count > 0;
         int lastDay = first.Year == Today.Year && first.Month == Today.Month ? Today.Day : DateTime.DaysInMonth(Year, Month);
         SpendNow = Cumulative(first, lastDay);
         SpendPrev = Cumulative(prevFirst, DateTime.DaysInMonth(prevFirst.Year, prevFirst.Month));

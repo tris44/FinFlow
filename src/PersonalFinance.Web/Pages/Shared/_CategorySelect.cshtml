@@ -1,0 +1,22 @@
+@* Ô chọn hạng mục, chia hai nhóm Chi / Thu. Model: (tên ô, id ô, hạng mục đang chọn, danh sách, chỉ một loại hay cả hai). *@
+@model (string Name, string Id, Guid? Selected, IReadOnlyList<Category> Categories, CategoryKind? Only)
+<select name="@Model.Name" id="@Model.Id" class="form-select">
+    @if (Model.Only is null)
+    {
+        <option value="">Chọn hạng mục</option>
+    }
+    @foreach (CategoryKind kind in new[] { CategoryKind.Expense, CategoryKind.Income })
+    {
+        if (Model.Only is CategoryKind only && only != kind)
+        {
+            continue;
+        }
+
+        <optgroup label="@(kind == CategoryKind.Expense ? "Chi" : "Thu")">
+            @foreach (Category c in Model.Categories.Where(c => c.Kind == kind))
+            {
+                <option value="@c.Id" selected="@(c.Id == Model.Selected)">@c.Name</option>
+            }
+        </optgroup>
+    }
+</select>

@@ -41,22 +41,24 @@ public sealed class SqlServerIntegrationTests : IDisposable
     }
 
     [LocalDbFact]
-    public void FirstStart_CreatesElevenTables_AndLoadsSampleDataOnce()
+    public void FirstStart_CreatesTwelveTables_AndLoadsSampleDataOnce()
     {
         int tables = Db.Count("sys.tables");
-        Assert.Equal(11, tables);
+        Assert.Equal(12, tables);
         Assert.Equal(5, Db.Count("dbo.Accounts"));
         Assert.Equal(9, Db.Count("dbo.Categories"));
         Assert.Equal(38, Db.Count("dbo.Transactions"));
         Assert.Equal(3, Db.Count("dbo.Users"));
         Assert.Equal(6, Db.Count("dbo.Bills"));
         Assert.Equal(4, Db.Count("dbo.SavingsGoals"));
+        Assert.Equal(7, Db.Count("dbo.CategoryRules"));
 
         // Khởi động lần hai (giống mở lại chương trình): không tạo trùng bảng, không nạp trùng dữ liệu mẫu.
         SqlServerDataStore.Open(Db.ConnectionString, Db.ScriptsDirectory, seedSampleData: true);
 
-        Assert.Equal(11, Db.Count("sys.tables"));
+        Assert.Equal(12, Db.Count("sys.tables"));
         Assert.Equal(38, Db.Count("dbo.Transactions"));
+        Assert.Equal(7, Db.Count("dbo.CategoryRules"));
         Assert.Equal(6, Db.Count("dbo.Bills"));
         Assert.Equal(4, Db.Count("dbo.SavingsGoals"));
     }

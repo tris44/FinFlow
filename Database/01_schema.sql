@@ -254,6 +254,22 @@ BEGIN
 END
 GO
 
+-- 12. Quy tắc tự phân loại: nội dung giao dịch chứa từ khóa thì xếp vào hạng mục.
+--     Xoá hạng mục thì các quy tắc của nó xoá theo (ON DELETE CASCADE).
+IF OBJECT_ID(N'dbo.CategoryRules', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.CategoryRules
+    (
+        Id         UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_CategoryRules PRIMARY KEY,
+        Keyword    NVARCHAR(50)     NOT NULL,
+        CategoryId UNIQUEIDENTIFIER NOT NULL
+            CONSTRAINT FK_CategoryRules_Categories REFERENCES dbo.Categories (Id) ON DELETE CASCADE,
+        CONSTRAINT CK_CategoryRules_Keyword CHECK (LEN(Keyword) >= 2)
+    );
+    CREATE INDEX IX_CategoryRules_CategoryId ON dbo.CategoryRules (CategoryId);
+END
+GO
+
 -- =====================================================================
 -- Nâng cấp CSDL tạo từ bản cũ. Mỗi khối chỉ chạy khi chưa nâng cấp, nên chạy lại nhiều lần vẫn an toàn.
 -- =====================================================================

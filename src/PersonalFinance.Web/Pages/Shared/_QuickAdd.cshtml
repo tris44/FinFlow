@@ -28,6 +28,19 @@
                     <h2 class="modal-title" id="pf-quick-title">Thêm ghi chép</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
+                @if (accounts.Count == 0)
+                {
+                    @* Sổ mới chưa có tài khoản tiền: chưa ghi được gì, chỉ đường tới trang Tài khoản. *@
+                    <div class="modal-body">
+                        <div class="pf-empty">
+                            @Ui.Icon("account_balance_wallet")
+                            <p>Cần ít nhất một tài khoản tiền (ví, ngân hàng, thẻ) trước khi ghi chép.</p>
+                            <a class="btn btn-sm btn-primary" href="/tai-khoan">@Ui.Icon("add", "ic-sm") Thêm tài khoản</a>
+                        </div>
+                    </div>
+                }
+                else
+                {
                 <div class="modal-body d-flex flex-column gap-3">
                     <input type="hidden" name="returnUrl" value="@returnUrl" />
                     @if (quickError is not null)
@@ -127,6 +140,7 @@
                     <button type="submit" name="again" value="true" class="btn btn-soft">Lưu và thêm tiếp</button>
                     <button type="submit" class="btn btn-primary">@Ui.Icon("check", "ic-sm") Lưu</button>
                 </div>
+                }
             </form>
         </div>
     </div>

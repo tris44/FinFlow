@@ -19,7 +19,7 @@ public static class Ui
     {
         string cls = css is null ? "ic" : $"ic {css}";
         return new HtmlString(
-            $"<svg class=\"{cls}\" aria-hidden=\"true\" focusable=\"false\"><use href=\"/img/icons.svg?v=5#{WebUtility.HtmlEncode(name)}\"></use></svg>");
+            $"<svg class=\"{cls}\" aria-hidden=\"true\" focusable=\"false\"><use href=\"/img/icons.svg?v=6#{WebUtility.HtmlEncode(name)}\"></use></svg>");
     }
 
     /// <summary>Số tiền tách phần số và đơn vị, để phần đơn vị in nhỏ hơn ở các ô số liệu lớn.</summary>

@@ -176,10 +176,11 @@ a { color: inherit; }
   padding: clamp(96px, 16vh, 180px) 24px clamp(72px, 10vh, 120px); text-align: center;
 }
 .lp-end h2 { margin: 0 auto; max-width: 16ch; font-size: clamp(36px, 5.4vw, 76px); font-weight: 500; line-height: 1.08; letter-spacing: -.035em; }
-.lp-end p { margin: 22px auto 0; max-width: 32em; color: rgba(246,242,233,.72); font-size: 18px; }
-.lp-end .btn-ink { background: var(--paper); color: var(--ink); margin-top: 34px; }
+.lp-end-actions { margin-top: 40px; display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+.lp-end .btn-ink { background: var(--paper); color: var(--ink); }
 .lp-end .btn-ink:hover { background: #fff; }
-.lp-facts { margin: 64px auto 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 28px; font-size: 14px; color: rgba(246,242,233,.62); }
+.lp-end .btn-ghost { border-color: rgba(246,242,233,.35); color: var(--paper); background: transparent; }
+.lp-end .btn-ghost:hover { border-color: var(--paper); }
 .lp-end .lp-rosette { top: 50%; width: min(1200px, 160vw); color: var(--paper); }
 .lp-end .lp-rosette path { opacity: .06; }
 .lp-end > :not(.lp-rosette) { position: relative; }

@@ -1,0 +1,112 @@
+@page "/quy-tac"
+@model Frm020DmQuyTacModel
+@using PersonalFinance.Domain.Rules
+@{
+    ViewData["Title"] = "Quy tắc phân loại";
+    ViewData["Section"] = "Danh mục";
+}
+<div class="pf-page-head">
+    <div>
+        <p class="pf-subtitle">Nội dung giao dịch có chứa từ khóa thì tự xếp vào hạng mục. Dùng khi nhập sao kê; không phân biệt hoa thường, có dấu hay không dấu.</p>
+    </div>
+</div>
+<partial name="_Flash" />
+
+<div class="row g-3 align-items-start">
+    <div class="col-12 col-xl-8">
+        <section class="pf-card flush">
+            <div class="pf-card-head">
+                <div>
+                    <h2 class="pf-card-title">Các quy tắc</h2>
+                    <p class="pf-card-sub">Nhiều quy tắc cùng khớp thì từ khóa dài hơn được ưu tiên, vì cụ thể hơn</p>
+                </div>
+                <span class="pf-badge">@Model.Rules.Count</span>
+            </div>
+            @if (Model.Rules.Count == 0)
+            {
+                <div class="pf-empty">
+                    @Ui.Icon("rule")
+                    <p>Chưa có quy tắc nào. Thêm quy tắc đầu tiên, ví dụ từ khóa <b>grab</b> xếp vào <b>Đi lại</b>.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table pf-table align-middle mb-0">
+                        <thead>
+                            <tr><th scope="col">Nội dung có chứa</th><th scope="col">Xếp vào hạng mục</th><th scope="col">Áp cho</th>@if (Model.App.CanModify) { <th scope="col" class="text-end"><span class="visually-hidden">Thao tác</span></th> }</tr>
+                        </thead>
+                        <tbody>
+                            @foreach (CategoryRule r in Model.Rules)
+                            {
+                                <tr data-row>
+                                    <td data-view><span class="pf-keyword">@r.Keyword</span></td>
+                                    <td data-view>@r.Category.Name</td>
+                                    <td data-view><span class="pf-badge @(r.Kind == CategoryKind.Expense ? "bad" : "good")">@(r.Kind == CategoryKind.Expense ? "Khoản chi" : "Khoản thu")</span></td>
+                                    @if (Model.App.CanModify)
+                                    {
+                                        <td colspan="4" class="d-none" data-edit>
+                                            <form method="post" asp-page-handler="Update" asp-route-id="@r.Id" class="d-flex flex-wrap gap-2">
+                                                <input name="editKeyword" value="@r.Keyword" class="form-control form-control-sm" style="max-width:14rem" maxlength="50" aria-label="Từ khóa" />
+                                                <div style="min-width:12rem"><partial name="_CategorySelect" model="@(("editCategoryId", $"edit-{r.Id}", (Guid?)r.Category.Id, Model.Categories, (CategoryKind?)null))" /></div>
+                                                <button class="btn btn-sm btn-primary">Lưu</button>
+                                                <button type="button" class="btn btn-sm btn-soft" data-cancel>Huỷ</button>
+                                            </form>
+                                        </td>
+                                        <td class="text-end text-nowrap" data-view>
+                                            <span class="d-inline-flex gap-1">
+                                                <button type="button" class="btn-icon" title="Sửa" aria-label="Sửa quy tắc @r.Keyword" data-start>@Ui.Icon("edit", "ic-sm")</button>
+                                                <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id" class="m-0" onsubmit="return confirm('Xoá quy tắc &quot;@r.Keyword&quot;?');">
+                                                    <button class="btn-icon danger" title="Xoá" aria-label="Xoá quy tắc @r.Keyword">@Ui.Icon("delete", "ic-sm")</button>
+                                                </form>
+                                            </span>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+
+    <div class="col-12 col-xl-4 d-flex flex-column gap-3">
+        @if (Model.App.CanModify)
+        {
+            <section class="pf-card">
+                <h2 class="pf-card-title mb-3">Thêm quy tắc</h2>
+                <form method="post" asp-page-handler="Create" novalidate class="d-flex flex-column gap-3">
+                    <div>
+                        <label asp-for="Keyword" class="form-label">Nội dung có chứa</label>
+                        <input asp-for="Keyword" class="form-control" maxlength="50" placeholder="VD: grab, shopee, tien dien" />
+                        <span asp-validation-for="Keyword" class="field-error"></span>
+                    </div>
+                    <div>
+                        <label for="CategoryId" class="form-label">Xếp vào hạng mục</label>
+                        <partial name="_CategorySelect" model="@(("CategoryId", "CategoryId", Model.CategoryId, Model.Categories, (CategoryKind?)null))" />
+                        <span asp-validation-for="CategoryId" class="field-error"></span>
+                    </div>
+                    <button class="btn btn-primary">@Ui.Icon("add", "ic-sm") Thêm quy tắc</button>
+                </form>
+            </section>
+        }
+        <section class="pf-card">
+            <h2 class="pf-card-title">Thử quy tắc</h2>
+            <p class="pf-card-sub mb-3">Gõ một nội dung như trên sao kê để xem sẽ được xếp vào đâu</p>
+            <form method="get" class="d-flex gap-2">
+                <input name="thu" value="@Model.Sample" class="form-control" placeholder="VD: THANH TOAN GRAB 12/11" aria-label="Nội dung thử" />
+                <button class="btn btn-soft">Thử</button>
+            </form>
+            @if (!string.IsNullOrWhiteSpace(Model.Sample))
+            {
+                <dl class="pf-try">
+                    <dt>Nếu là khoản chi</dt>
+                    <dd>@(Model.SampleExpense?.Name ?? "Không quy tắc nào khớp, bạn tự chọn hạng mục")</dd>
+                    <dt>Nếu là khoản thu</dt>
+                    <dd>@(Model.SampleIncome?.Name ?? "Không quy tắc nào khớp, bạn tự chọn hạng mục")</dd>
+                </dl>
+            }
+        </section>
+    </div>
+</div>

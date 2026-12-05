@@ -12,6 +12,8 @@ namespace PersonalFinance.Infrastructure.Persistence.SqlServer;
 /// 5) nếu bảng Bills vừa được tạo lần này thì chạy 04_sample_bills.sql (hóa đơn mẫu cho CSDL có dữ liệu mẫu);
 /// 6) tương tự, bảng SavingsGoals vừa tạo thì chạy 05_sample_goals.sql;
 /// 7) CSDL cũ vừa được thêm cột Users.DisplayName thì chạy 06_sample_household.sql (tên hiển thị, người dùng "thanhvien").
+/// 8) bảng CategoryRules vừa tạo thì chạy 08_sample_rules.sql (quy tắc tự phân loại mẫu).
+/// Ngoài ra: 07_ledger_directory.sql tạo danh bạ đăng nhập ở CSDL gốc; sổ của người đăng ký mới chỉ chạy 01_schema.sql.
 /// </summary>
 internal static partial class DatabaseInitializer
 {
@@ -21,6 +23,8 @@ internal static partial class DatabaseInitializer
     public const string SampleBillsFileName = "04_sample_bills.sql";
     public const string SampleGoalsFileName = "05_sample_goals.sql";
     public const string SampleHouseholdFileName = "06_sample_household.sql";
+    public const string LedgerDirectoryFileName = "07_ledger_directory.sql";
+    public const string SampleRulesFileName = "08_sample_rules.sql";
 
     public static void EnsureReady(string connectionString, string scriptsDirectory, bool seedSampleData)
     {
@@ -31,6 +35,7 @@ internal static partial class DatabaseInitializer
         // Ghi nhớ trước khi chạy schema: CSDL cũ (tạo từ bản N2 trở về trước) chưa có bảng Bills.
         bool billsTableIsNew = !TableExists(session, "dbo.Bills");
         bool goalsTableIsNew = !TableExists(session, "dbo.SavingsGoals");
+        bool rulesTableIsNew = !TableExists(session, "dbo.CategoryRules");
         bool usersAreFromOldVersion = TableExists(session, "dbo.Users") && !ColumnExists(session, "dbo.Users", "DisplayName");
         RunScript(session, ReadScript(scriptsDirectory, SchemaFileName));
 
@@ -60,11 +65,52 @@ internal static partial class DatabaseInitializer
             session.InTransaction(() => RunScript(session, goals));
         }
 
+        if (seedSampleData && rulesTableIsNew)
+        {
+            string rules = ReadScript(scriptsDirectory, SampleRulesFileName);
+            session.InTransaction(() => RunScript(session, rules));
+        }
+
         if (seedSampleData && usersAreFromOldVersion)
         {
             string household = ReadScript(scriptsDirectory, SampleHouseholdFileName);
             session.InTransaction(() => RunScript(session, household));
         }
+    }
+
+    /// <summary>Tạo (nếu chưa có) danh bạ đăng nhập ở CSDL gốc và ghi người dùng sẵn có của sổ gốc vào đó.</summary>
+    public static void EnsureLedgerDirectory(string connectionString, string scriptsDirectory)
+    {
+        var session = new SqlServerSession(connectionString);
+        RunScript(session, ReadScript(scriptsDirectory, LedgerDirectoryFileName));
+    }
+
+    /// <summary>
+    /// Tạo CSDL trống cho sổ của người vừa đăng ký: chỉ có bảng, không có dữ liệu mẫu hay người dùng mặc định.
+    /// </summary>
+    public static void CreateLedgerDatabase(string connectionString, string scriptsDirectory)
+    {
+        CreateDatabaseIfMissing(connectionString);
+        var session = new SqlServerSession(connectionString);
+        RunScript(session, ReadScript(scriptsDirectory, SchemaFileName));
+    }
+
+    /// <summary>Xoá CSDL của một sổ (dọn dẹp khi đăng ký hỏng giữa chừng). Không có thì bỏ qua.</summary>
+    public static void DropDatabase(string connectionString)
+    {
+        var builder = new SqlConnectionStringBuilder(connectionString);
+        string databaseName = builder.InitialCatalog;
+        builder.InitialCatalog = "master";
+        SqlConnection.ClearAllPools();
+
+        new SqlServerSession(builder.ConnectionString).NonQuery(
+            "IF DB_ID(@Name) IS NOT NULL "
+            + "BEGIN "
+            + "DECLARE @Sql NVARCHAR(600) = N'ALTER DATABASE ' + QUOTENAME(@Name) + N' SET SINGLE_USER WITH ROLLBACK IMMEDIATE; '"
+            + " + N'DROP DATABASE ' + QUOTENAME(@Name); "
+            + "EXEC sp_executesql @Sql; "
+            + "END",
+            p => p.AddText("@Name", databaseName, 128));
     }
 
     private static bool TableExists(SqlServerSession session, string table)

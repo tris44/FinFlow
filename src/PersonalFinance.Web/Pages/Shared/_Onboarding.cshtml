@@ -1,0 +1,60 @@
+@* Phần "Bắt đầu" trên Tổng quan: hiện với người ghi được, tới khi sổ có tài khoản, có ghi chép và có ngân sách tháng này.
+   Ba bước là một trình tự thật (chưa có tài khoản thì chưa ghi chép được), nên đánh số. *@
+@model Frm001TongQuanModel
+@{
+    bool hasAccount = Model.Accounts.Count > 0;
+    bool hasEntry = Model.AllTransactions.Count > 0;
+    bool hasBudget = Model.HasBudgetThisMonth;
+    int done = (hasAccount ? 1 : 0) + (hasEntry ? 1 : 0) + (hasBudget ? 1 : 0);
+}
+<section class="pf-card pf-start mb-3" aria-labelledby="pf-start-title">
+    <div class="pf-start-head">
+        <div>
+            <h2 class="pf-card-title" id="pf-start-title">@(Model.IsBlankLedger ? "Sổ của bạn đã sẵn sàng" : "Hoàn tất phần bắt đầu")</h2>
+            <p class="pf-card-sub">Ba bước để Tổng quan có số liệu của riêng bạn. Đã xong @done/3.</p>
+        </div>
+        <div class="pf-start-meter" role="progressbar" aria-label="Tiến độ bắt đầu" aria-valuemin="0" aria-valuemax="3" aria-valuenow="@done"><i style="width:@(done * 100 / 3)%"></i></div>
+    </div>
+    <ol class="pf-start-steps">
+        <li class="@(hasAccount ? "done" : "")">
+            <span class="pf-start-num" aria-hidden="true">@if (hasAccount) { @Ui.Icon("check", "ic-sm") } else { <text>1</text> }</span>
+            <div>
+                <h3>Thêm tài khoản tiền</h3>
+                <p>Ví tiền mặt, tài khoản ngân hàng, thẻ tín dụng hoặc ví điện tử, kèm số dư đang có.</p>
+                @if (!hasAccount)
+                {
+                    <a class="btn btn-sm btn-primary" asp-page="/frm002_dm_tai_khoan">@Ui.Icon("add", "ic-sm") Thêm tài khoản</a>
+                }
+            </div>
+        </li>
+        <li class="@(hasEntry ? "done" : "")">
+            <span class="pf-start-num" aria-hidden="true">@if (hasEntry) { @Ui.Icon("check", "ic-sm") } else { <text>2</text> }</span>
+            <div>
+                <h3>Ghi khoản thu chi đầu tiên</h3>
+                <p>Bấm Thêm ghi chép ở bất kỳ trang nào, hoặc nhập sao kê ngân hàng từ file CSV.</p>
+                @if (!hasEntry && hasAccount)
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#pf-quick-add" data-quick-kind="Expense">@Ui.Icon("add", "ic-sm") Thêm ghi chép</button>
+                        <a class="btn btn-sm btn-soft" asp-page="/frm019_nv_nhap_sao_ke">@Ui.Icon("upload", "ic-sm") Nhập sao kê</a>
+                    </div>
+                }
+            </div>
+        </li>
+        <li class="@(hasBudget ? "done" : "")">
+            <span class="pf-start-num" aria-hidden="true">@if (hasBudget) { @Ui.Icon("check", "ic-sm") } else { <text>3</text> }</span>
+            <div>
+                <h3>Đặt ngân sách tháng này</h3>
+                <p>Đặt hạn mức cho vài hạng mục chi lớn; sắp chạm hạn mức là có cảnh báo.</p>
+                @if (!hasBudget && hasAccount)
+                {
+                    <a class="btn btn-sm btn-soft" asp-page="/frm005_nv_ngan_sach">@Ui.Icon("savings", "ic-sm") Đặt ngân sách</a>
+                }
+            </div>
+        </li>
+    </ol>
+    @if (Model.App.CanManageMembers)
+    {
+        <p class="pf-start-foot">Muốn người thân cùng ghi hoặc cùng xem? <a asp-page="/frm016_ht_thanh_vien">Mời vào sổ</a>. Không bắt buộc.</p>
+    }
+</section>

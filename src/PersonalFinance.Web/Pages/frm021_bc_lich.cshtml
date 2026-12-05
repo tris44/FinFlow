@@ -1,0 +1,162 @@
+@page "/lich-chi-tieu"
+@model Frm021BcLichModel
+@{
+    ViewData["Title"] = "Lịch chi tiêu";
+    ViewData["Heading"] = $"Lịch chi tiêu tháng {Model.Month}/{Model.Year}";
+    ViewData["Section"] = "Báo cáo";
+    decimal totalExpense = Model.Days.Sum(d => d.Expense);
+    decimal totalIncome = Model.Days.Sum(d => d.Income);
+    int noSpendDays = Model.Days.Take(Model.ElapsedDays).Count(d => d.Expense == 0m);
+    decimal perDay = Model.ElapsedDays == 0 ? 0m : totalExpense / Model.ElapsedDays;
+    var peak = Model.Days.OrderByDescending(d => d.Expense).FirstOrDefault(d => d.Expense > 0m);
+    int lead = ((int)new DateOnly(Model.Year, Model.Month, 1).DayOfWeek + 6) % 7; // thứ Hai đứng đầu tuần
+    int cells = (int)Math.Ceiling((lead + Model.Days.Count) / 7.0) * 7;
+    string[] weekdays = ["2", "3", "4", "5", "6", "7", "CN"];
+    DateOnly first = new(Model.Year, Model.Month, 1);
+    string prev = MonthPicker.Value(first.AddMonths(-1).Year, first.AddMonths(-1).Month);
+    bool canNext = first.AddMonths(1) <= new DateOnly(Model.Today.Year, Model.Today.Month, 1);
+    string next = MonthPicker.Value(first.AddMonths(1).Year, first.AddMonths(1).Month);
+}
+<div class="pf-page-head">
+    <div>
+        <p class="pf-subtitle">Mỗi ô là một ngày: màu càng đậm là chi càng nhiều. Bấm một ngày để xem các khoản thu chi của ngày đó.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <a class="btn btn-sm btn-soft" asp-route-thang="@prev" aria-label="Tháng trước">@Ui.Icon("chevron_left", "ic-sm")</a>
+        <form method="get" class="pf-input-icon">
+            @Ui.Icon("calendar_month", "ic-sm")
+            <select name="thang" class="form-select form-select-sm" style="min-width:11rem" aria-label="Chọn tháng" onchange="this.form.submit()">
+                @foreach (var (value, label) in Model.MonthOptions)
+                {
+                    <option value="@value" selected="@(value == Model.MonthValue)">@label</option>
+                }
+            </select>
+        </form>
+        @if (canNext)
+        {
+            <a class="btn btn-sm btn-soft" asp-route-thang="@next" aria-label="Tháng sau">@Ui.Icon("chevron_right", "ic-sm")</a>
+        }
+    </div>
+</div>
+
+<div class="pf-cal-stats">
+    <div><span>Tổng chi</span><strong class="money text-expense">@Format.Money(totalExpense)</strong></div>
+    <div><span>Tổng thu</span><strong class="money text-income">@Format.Money(totalIncome)</strong></div>
+    <div><span>Chi trung bình mỗi ngày</span><strong class="money">@Format.Money(Math.Round(perDay, 0))</strong></div>
+    <div><span>Ngày không chi tiêu</span><strong>@noSpendDays/@Model.ElapsedDays ngày</strong></div>
+</div>
+
+<div class="row g-3 align-items-start">
+    <div class="col-12 col-xxl-8">
+        <section class="pf-card pf-cal-card">
+            <table class="pf-cal">
+                <caption class="visually-hidden">Chi tiêu từng ngày tháng @Model.Month/@Model.Year</caption>
+                <thead>
+                    <tr>
+                        @foreach (string w in weekdays)
+                        {
+                            @* Màn hình hẹp chỉ in "T2", "T3"…; rộng thì in "Thứ 2"… *@
+                            <th scope="col">@if (w == "CN") { <text>CN</text> } else { <span class="d-none d-sm-inline">Thứ </span><span class="d-sm-none">T</span>@w }</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int row = 0; row < cells / 7; row++)
+                    {
+                        <tr>
+                            @for (int col = 0; col < 7; col++)
+                            {
+                                int index = row * 7 + col - lead;
+                                if (index < 0 || index >= Model.Days.Count)
+                                {
+                                    <td class="out" aria-hidden="true"></td>
+                                    continue;
+                                }
+
+                                var d = Model.Days[index];
+                                bool future = d.Date > Model.Today;
+                                bool isToday = d.Date == Model.Today;
+                                bool selected = d.Date == Model.Selected;
+                                string label = $"Ngày {d.Date:dd/MM}: chi {Format.Money(d.Expense)}, thu {Format.Money(d.Income)}, {d.Count} giao dịch";
+                                <td class="lv@(Model.Level(d.Expense))@(future ? " future" : "")@(isToday ? " today" : "")@(selected ? " selected" : "")">
+                                    @if (future)
+                                    {
+                                        <span class="pf-cal-day">@d.Date.Day</span>
+                                    }
+                                    else
+                                    {
+                                        <a asp-route-thang="@Model.MonthValue" asp-route-ngay="@d.Date.ToString("yyyy-MM-dd")" title="@label" aria-label="@label" aria-current="@(selected ? "date" : null)">
+                                            <span class="pf-cal-day">@d.Date.Day</span>
+                                            @if (d.Expense > 0m)
+                                            {
+                                                <span class="pf-cal-out money">−@Format.Short(d.Expense)</span>
+                                            }
+                                            @if (d.Income > 0m)
+                                            {
+                                                <span class="pf-cal-in money">+@Format.Short(d.Income)</span>
+                                            }
+                                        </a>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <div class="pf-cal-legend" aria-hidden="true">
+                <span>Ít chi</span><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i><span>Nhiều chi</span>
+                @if (peak is not null)
+                {
+                    <span class="ms-auto">Chi nhiều nhất: ngày @peak.Date.ToString("dd/MM"), <span class="money">@Format.Money(peak.Expense)</span></span>
+                }
+            </div>
+        </section>
+    </div>
+    <div class="col-12 col-xxl-4">
+        <section class="pf-card flush">
+            <div class="pf-card-head">
+                @if (Model.Selected is DateOnly sel)
+                {
+                    var day = Model.Days[sel.Day - 1];
+                    <div>
+                        <h2 class="pf-card-title">@Format.DayHeading(sel, Model.Today)</h2>
+                        <p class="pf-card-sub">Chi <span class="money text-expense">@Format.Money(day.Expense)</span>, thu <span class="money text-income">@Format.Money(day.Income)</span></p>
+                    </div>
+                }
+                else
+                {
+                    <div>
+                        <h2 class="pf-card-title">Chọn một ngày</h2>
+                        <p class="pf-card-sub">Bấm vào ô ngày trên lịch để xem chi tiết</p>
+                    </div>
+                }
+            </div>
+            @if (Model.Selected is not null)
+            {
+                @* Danh sách gọn (cột hẹp): tên, hạng mục · tài khoản, số tiền. Đầu thẻ đã ghi ngày nên không lặp lại. *@
+                if (Model.SelectedTransactions.Count == 0)
+                {
+                    <div class="pf-empty">@Ui.Icon("inbox")@(Model.Selected == Model.Today ? "Hôm nay chưa có ghi chép nào." : "Ngày này không có giao dịch nào.")</div>
+                }
+                else
+                {
+                    <ul class="pf-day-list">
+                        @foreach (Transaction t in Model.SelectedTransactions)
+                        {
+                            string title = string.IsNullOrWhiteSpace(t.Note) ? (t.Category?.Name ?? Format.Of(t.Kind)) : t.Note;
+                            string subtitle = t.Kind == TransactionKind.Transfer ? $"Chuyển đến {t.CounterpartyName}" : t.CounterpartyName;
+                            <li>
+                                <span class="pf-tx-icon @Ui.KindCss(t.Kind)">@Ui.Icon(Ui.TransactionIcon(t))</span>
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="pf-tx-title text-truncate">@title</div>
+                                    <div class="pf-tx-sub text-truncate">@subtitle · @t.MainAccount.Name</div>
+                                </div>
+                                <span class="money text-nowrap @Ui.AmountCss(t.Kind)">@Ui.Sign(t.Kind)@Format.Money(t.Amount)</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            }
+        </section>
+    </div>
+</div>

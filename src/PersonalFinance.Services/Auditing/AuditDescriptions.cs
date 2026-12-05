@@ -3,6 +3,7 @@ using PersonalFinance.Domain.Bills;
 using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Goals;
 using PersonalFinance.Domain.Investments;
+using PersonalFinance.Domain.Rules;
 
 namespace PersonalFinance.Services.Auditing;
 
@@ -65,6 +66,11 @@ public static class AuditDescriptions
     public static string Goal(SavingsGoal goal)
     {
         return $"{goal.Name}, đã để dành {Money(goal.SavedAmount)}/{Money(goal.TargetAmount)}";
+    }
+
+    public static string Rule(CategoryRule rule)
+    {
+        return $"\"{rule.Keyword}\" → {rule.Category.Name}";
     }
 
     public static string Money(decimal amount)

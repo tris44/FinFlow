@@ -10,6 +10,10 @@
     <div>
         <p class="pf-subtitle">Ghi giao dịch mới; tìm và lọc theo ngày, loại, tài khoản, hạng mục, từ khoá</p>
     </div>
+    @if (Model.App.CanModify)
+    {
+        <a class="btn btn-sm btn-soft" asp-page="/frm019_nv_nhap_sao_ke">@Ui.Icon("upload", "ic-sm") Nhập sao kê</a>
+    }
 </div>
 <partial name="_Flash" />
 

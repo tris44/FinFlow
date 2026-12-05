@@ -1,7 +1,7 @@
 # Bảng ca kiểm thử chính
 
-Toàn bộ 252 unit test (không cần CSDL) và 8 test tích hợp (chạy trên SQL Server LocalDB) nằm trong `tests/PersonalFinance.Tests`, chạy bằng `dotnet test`.
-65 bước bấm thử giao diện tự động (Playwright cho .NET) nằm trong `tests/PersonalFinance.UiTests`.
+Toàn bộ 316 unit test (không cần CSDL) và 10 test tích hợp (chạy trên SQL Server LocalDB) nằm trong `tests/PersonalFinance.Tests`, chạy bằng `dotnet test`.
+83 bước bấm thử giao diện tự động (Playwright cho .NET) nằm trong `tests/PersonalFinance.UiTests`.
 Mỗi chức năng được lần theo đến test nào: xem [`MA-TRAN-TRUY-VET.md`](MA-TRAN-TRUY-VET.md).
 Bảng dưới chọn ra các ca tiêu biểu cho những phương thức xử lý chính, dùng làm minh chứng cho tiêu chí 18.
 
@@ -52,6 +52,23 @@ Bảng dưới chọn ra các ca tiêu biểu cho những phương thức xử l
 | 43 | `SavingsGoal.MonthlyNeeded` | Còn thiếu 12 triệu, còn 4 tháng tính cả tháng này | Mỗi tháng 3 triệu; không có hạn hoặc đã đủ thì không tính | `MonthlyNeeded_SplitsRemainingOverMonthsLeft_IncludingThisMonth`, `MonthlyNeeded_IsNull_WithoutDeadline_OrWhenReached` (SavingsGoalTests) |
 | 44 | `SavingsGoal.Withdraw`, `StatusOn` | Rút nhiều hơn số đã góp; quá hạn mà chưa đủ | Bị từ chối, số tiền giữ nguyên; trạng thái Quá hạn | `Withdraw_MoreThanSaved_IsRejected_AndKeepsAmount`, `PastDeadline_NotReached_IsOverdue` (SavingsGoalTests) |
 | 45 | `GoalService` | Hạn đã qua, tên trùng; người xem sửa mục tiêu | Bị từ chối; người xem nhận `PermissionDeniedException` | `GoalService_PastDeadline_And_DuplicateName_AreRejected`, `GoalService_Viewer_CannotChangeGoals` (SavingsGoalTests) |
+| 46 | `RegistrationService.Register` | Người mới đăng ký | Có sổ riêng: đúng 1 người dùng là chủ sổ, 9 hạng mục mặc định, chưa có tài khoản hay giao dịch; danh bạ ghi tên vào đúng sổ | `Register_CreatesOwnLedger_WithOwnerAndDefaultCategoriesOnly` (RegistrationTests) |
+| 47 | `InMemoryLedgerCatalog.Open` | Hai người đăng ký; người A thêm tài khoản | Sổ B và sổ gốc không thấy tài khoản, không thấy người dùng của A | `Ledgers_AreIsolated_DataOfOneLedgerNeverVisibleInAnother` (RegistrationTests) |
+| 48 | `RegistrationService.Register` | Tên đã có ở sổ khác (`owner`, `OWNER`); đăng ký trùng tên hai lần | Bị từ chối, không tạo sổ | `Register_UsernameTakenAnywhere_Rejected`, `Register_SameNameTwice_SecondRejected` (RegistrationTests) |
+| 49 | `RegistrationService.Register` | Chưa đồng ý điều khoản; thiếu tên; mật khẩu ngắn, thiếu chữ số, nhập lại không khớp; tên đăng nhập có dấu cách | Bị từ chối đúng lý do, không giữ chỗ tên, không tạo sổ | `Register_InvalidInput_RejectedAndNothingCreated` (RegistrationTests) |
+| 50 | `RegistrationService.Register` | Tạo CSDL hỏng giữa chừng; bản chạy thử đã đủ số sổ | Báo lỗi, trả lại tên đăng nhập, không còn sổ dở dang | `Register_ProvisioningFails_UsernameReleased`, `Catalog_CapacityReached_RegistrationFailsCleanly` (RegistrationTests) |
+| 51 | `LedgerLoginService.Login` | Người mới và chủ sổ gốc đăng nhập; sai mật khẩu; tên không tồn tại | Mỗi người vào đúng sổ của mình; hai trường hợp sai cùng một câu báo lỗi | `Login_FindsTheRightLedger`, `Login_WrongPasswordOrUnknownUser_SameMessage` (RegistrationTests) |
+| 52 | `MemberService.Add`, `Remove` (có danh bạ) | Chủ sổ mới thêm người; thêm tên đã có ở sổ khác; xoá người | Tên mới vào danh bạ; tên trùng bị từ chối; xoá thì tên ra khỏi danh bạ | `Members_AreRegisteredInDirectory_AndNamesAreUniqueAcrossLedgers` (RegistrationTests) |
+| 53 | `CategoryRule.Normalize`, `Matches` | "Ăn  trưa Đà Lạt", "GRAB", "gráb", "GOJEK" | Bỏ dấu, chữ thường, gộp khoảng trắng; khớp không phân biệt hoa thường và dấu | `Normalize_RemovesVietnameseMarks_LowercasesAndCollapsesSpaces`, `Matches_IgnoresCaseAndDiacritics` (CategoryRuleTests) |
+| 54 | `CategoryRuleService.Suggest` | Có "grab" → Đi lại và "grab food" → Ăn uống; quy tắc "lương" (khoản thu) | "GRAB FOOD COM TAM" → Ăn uống, "GRAB CAR" → Đi lại; quy tắc thu không áp cho khoản chi | `Suggest_LongestKeywordWins`, `Suggest_OnlyRulesOfTheSameKind` (CategoryRuleTests) |
+| 55 | `CategoryRuleService.Create`, `Update` | Thêm "GRÁB" khi đã có "Grab"; người xem thêm quy tắc; xoá hạng mục có quy tắc | Trùng bị từ chối; người xem bị chặn nhưng vẫn được gợi ý; quy tắc của hạng mục đã xoá hết hiệu lực | `Create_SameKeywordIgnoringMarksAndCase_Rejected`, `Viewer_CannotChangeRules_ButCanUseSuggestions`, `RulesOfDeletedCategory_NoLongerApply` (CategoryRuleTests) |
+| 56 | `StatementParser.Parse` | Sao kê có dòng thông tin ở trên; cột Ghi nợ/Ghi có với dấu chấm phẩy và giờ; ô có dấu phẩy, ngoặc kép | Tự tìm dòng tiêu đề; đọc đúng ngày, số tiền, chiều tiền, nội dung | `SignedAmountColumn_WithAccountInfoAboveHeader`, `DebitCreditColumns_SemicolonDelimiter_DateWithTime`, `QuotedFields_WithDelimitersAndQuotes` (StatementParserTests) |
+| 57 | `StatementParser.TryParseAmount` | "1.250.000", "1,250,000", "(45.000)", "1.250.000 đ", "1.234,56", "abc" | Đọc đúng kiểu Việt Nam và quốc tế; chữ thì trả về false | `TryParseAmount_VietnameseAndInternationalFormats`, `TryParseAmount_Garbage_False` (StatementParserTests) |
+| 58 | `StatementParser.Parse` | Dòng hỏng ngày/số tiền; file không có tiêu đề; file không phải UTF-8; hơn 500 dòng | Dòng hỏng bị bỏ qua kèm lý do; ba trường hợp còn lại báo lỗi dễ hiểu | `BadRows_AreSkippedWithReason_OthersKept`, `NoHeader_ExplainsWhichColumnsAreNeeded`, `NotUtf8_ToldHowToSaveAsCsvUtf8`, `MoreThanMaxLines_Rejected` (StatementParserTests) |
+| 59 | `StatementImportService.Preview` | Sao kê 3 dòng; xem trước lại sau khi đã nhập | Gợi ý hạng mục theo quy tắc, không ghi gì; lần sau mọi dòng bị đánh dấu có thể đã ghi | `Preview_SuggestsCategoriesByRule_InDateOrder`, `Preview_AfterImport_FlagsLikelyDuplicates` (StatementImportTests) |
+| 60 | `StatementImportService.Import` | Nhập 3 dòng; ví 0 đồng có khoản chi trước khoản thu | Số dư cập nhật như ghi tay; khoản thu được ghi trước nên không bị chặn giữa chừng | `Import_RecordsEachLine_AndUpdatesBalance`, `Import_IncomesFirst_SoBalanceNeverDipsBelowZeroMidway` (StatementImportTests) |
+| 61 | `StatementImportService.Import` | Tổng chi lớn hơn số được chi; ngày tương lai; hạng mục sai loại; người xem | Bị từ chối trước khi ghi, không dòng nào được ghi | `Import_TotalExpenseTooLarge_RejectedAndNothingRecorded`, `Import_FutureDate_Rejected`, `Import_WrongCategoryKind_Rejected`, `Viewer_CannotPreviewOrImport` (StatementImportTests) |
+| 62 | `ReportService.GetDailyTotals` | Tháng có thu, chi, chuyển khoản; tháng 2 năm thường và năm nhuận | Đủ mọi ngày; cộng lại khớp báo cáo tháng; chuyển khoản không tính | `GetDailyTotals_EveryDayOfMonth_SumsMatchMonthlySummary`, `GetDailyTotals_February_HasRightNumberOfDays` (DailyTotalsTests) |
 
 ## Bảng chuyển trạng thái hóa đơn (mẫu State)
 
@@ -69,7 +86,8 @@ Kỳ sau: hằng tháng +1, hằng quý +3, hằng năm +12 tháng; 31/01 + 1 th
 | # | Tình huống | Kết quả mong đợi | Tên test (file) |
 |---|---|---|---|
 | B1 | Script SQL có dòng `GO`, khối chỉ chứa chú thích | Tách đúng thành các khối lệnh | `SplitBatches_SplitsOnGoLines_AndSkipsCommentOnlyBlocks` (DatabaseScriptTests) |
-| B2 | Script đi kèm solution | Đủ 11 bảng, dữ liệu mẫu ≥ 60 bản ghi, hóa đơn mẫu đủ 4 trạng thái, 3 người dùng đủ 3 vai trò, có phần nâng cấp CSDL cũ | `SchemaAndSeedScripts_ShipWithTheSolution` (DatabaseScriptTests) |
+| B2 | Script đi kèm solution | Đủ 12 bảng, dữ liệu mẫu ≥ 60 bản ghi, hóa đơn mẫu đủ 4 trạng thái, 3 người dùng đủ 3 vai trò, có phần nâng cấp CSDL cũ | `SchemaAndSeedScripts_ShipWithTheSolution` (DatabaseScriptTests) |
+| B12 | Script danh bạ đăng nhập và quy tắc mẫu | Tên đăng nhập là khoá chính; chạy lại không chèn trùng; xoá hạng mục thì quy tắc xoá theo | `LedgerDirectoryAndRuleScripts_AreRerunnable` (DatabaseScriptTests) |
 | B3 | Mua tài sản khi CSDL hỏng lúc lưu | Báo `RepositoryException`, không ghi lệnh | `Buy_WhenSavingFails_ReportsError` (PortfolioServiceTests) |
 | B6 | Cộng 0,1 và 0,2 | Đúng bằng 0,3 nhờ kiểu `decimal` | `MoneyUsesDecimal_SoSmallAmountsAddUpExactly` (BusinessEdgeCaseTests) |
 | B7 | Xoá khoản thu khi tiền đã bị tiêu | Bị từ chối, dữ liệu giữ nguyên | `DeletingIncomeWhoseMoneyWasAlreadySpent_IsRejectedAndKeepsEverything` (BusinessEdgeCaseTests) |
@@ -112,14 +130,16 @@ dù có lỗi lập trình ở tầng trên, dữ liệu sai vẫn không vào �
 | `CK_Bills_Status`, `CK_Bills_Frequency` | Trạng thái / chu kỳ hóa đơn không thuộc danh sách cho phép |
 | `CK_Bills_PaidShape` | Hóa đơn "Đã thanh toán" mà thiếu ngày trả hoặc khoản chi; hóa đơn chưa trả mà lại có ngày trả |
 | `FK_Bills_PaymentTransaction` | Xoá khoản chi đang là khoản thanh toán của một hóa đơn |
+| `FK_CategoryRules_Categories ... ON DELETE CASCADE` | Quy tắc phân loại trỏ tới hạng mục đã xoá |
+| `PK_LedgerLogins` (07_ledger_directory.sql, CSDL gốc) | Hai người ở hai sổ khác nhau dùng cùng một tên đăng nhập, kể cả khi đăng ký cùng lúc |
 
 ## Test tích hợp trên SQL Server LocalDB
 
-File `tests/PersonalFinance.Tests/Integration/SqlServerIntegrationTests.cs`. Mỗi test tạo một CSDL riêng tên `FinFlowTest_...`, chạy đúng các script trong `Database/` như lúc chương trình khởi động, rồi xoá CSDL khi xong. Máy không có LocalDB thì các test này báo "bỏ qua" (Skipped) thay vì báo lỗi. Chỉ chạy nhóm này: `dotnet test --filter Category=Integration`.
+File `tests/PersonalFinance.Tests/Integration/SqlServerIntegrationTests.cs` và `SqlLedgerIntegrationTests.cs`. Mỗi test tạo một CSDL riêng tên `FinFlowTest_...`, chạy đúng các script trong `Database/` như lúc chương trình khởi động, rồi xoá CSDL khi xong. Máy không có LocalDB thì các test này báo "bỏ qua" (Skipped) thay vì báo lỗi. Chỉ chạy nhóm này: `dotnet test --filter Category=Integration`.
 
 | # | Tình huống | Kết quả mong đợi | Tên test |
 |---|---|---|---|
-| I1 | Khởi động lần đầu trên CSDL trống, rồi khởi động lại | Có đủ 11 bảng; 5 tài khoản, 9 hạng mục, 38 giao dịch, 3 người dùng, 6 hóa đơn, 4 mục tiêu; lần hai không tạo trùng | `FirstStart_CreatesElevenTables_AndLoadsSampleDataOnce` |
+| I1 | Khởi động lần đầu trên CSDL trống, rồi khởi động lại | Có đủ 12 bảng; 5 tài khoản, 9 hạng mục, 38 giao dịch, 3 người dùng, 6 hóa đơn, 4 mục tiêu, 7 quy tắc; lần hai không tạo trùng | `FirstStart_CreatesTwelveTables_AndLoadsSampleDataOnce` |
 | I2 | Ghi khoản chi 150.000 qua `TransactionService` | Mở kết nối mới vẫn đọc được giao dịch và số dư mới 850.000 | `Expense_ThroughService_IsSavedWithNewBalance` |
 | I3 | Lỗi xảy ra giữa một Unit of Work đã chạy câu INSERT | Giao dịch CSDL bị huỷ, không còn dòng nào | `ErrorInsideUnitOfWork_RollsBackEveryWrite` |
 | I4 | Gửi thẳng câu `UPDATE` đặt số dư âm, bỏ qua lớp `Account` | `CK_Accounts_Balance` chặn (lỗi 547), số dư giữ nguyên | `CheckConstraint_BlocksNegativeBalance_EvenWhenDomainIsBypassed` |
@@ -127,6 +147,8 @@ File `tests/PersonalFinance.Tests/Integration/SqlServerIntegrationTests.cs`. M�
 | I6 | Ghi chú chứa `x'); DROP TABLE dbo.Transactions; --` | Bảng vẫn còn, ghi chú lưu đúng từng ký tự | `SqlInjectionText_IsStoredAsPlainText` |
 | I7 | Thêm tài khoản qua kho đã bọc `AuditingRepository` | Bảng `AuditLogs` có đúng 1 dòng: thao tác Thêm, đúng mã, người dùng `owner` | `AuditingDecorator_WritesRowsIntoAuditLogsTable` |
 | I8 | Điều chỉnh số dư, góp vào mục tiêu, thêm người vai trò Thành viên, rồi đọc lại bằng kết nối mới | Qua được các ràng buộc mới; đọc lại đúng loại giao dịch, số dư, số đã góp, vai trò, tên hiển thị | `BalanceAdjustment_And_Goal_And_MemberRole_PassDatabaseConstraints` |
+| I9 | Chuẩn bị danh bạ, đăng ký người mới, đăng nhập | Danh bạ có 3 người của sổ gốc; người mới có CSDL riêng chỉ chứa mình và 9 hạng mục; sổ gốc vẫn 38 giao dịch; đăng nhập vào đúng sổ; tên trùng bị từ chối; CSDL thử được xoá | `Register_CreatesSeparateDatabase_AndLoginFindsIt` (SqlLedgerIntegrationTests) |
+| I10 | Xoá hạng mục có quy tắc phân loại | Quy tắc tự xoá theo nhờ ON DELETE CASCADE | `DeletingCategory_DeletesItsRules` (SqlLedgerIntegrationTests) |
 
 ## Kiểm thử giao diện tự động
 
@@ -137,3 +159,4 @@ File `tests/PersonalFinance.Tests/Integration/SqlServerIntegrationTests.cs`. M�
 | `Dot1GiaoDichTests` | 18 | Đăng nhập, ghi nhớ, đổi tháng, lỗi tại ô, cảnh báo ngân sách, chi quá số dư, chuyển khoản, lọc, phân trang, xoá, tài khoản, hạng mục, người xem gửi POST giả |
 | `Dot2NganSachHoaDonDauTuTests` | 23 | Ngân sách, hóa đơn (trả, hủy, thêm), dự báo thiếu tiền, đầu tư FIFO, báo cáo, xuất Excel, nhật ký, người xem bị chặn |
 | `Dot3HoGiaDinhMucTieuTests` | 24 | Hộp Thêm ghi chép, điều chỉnh số dư, ẩn số tiền, mục tiêu tiết kiệm, thành viên 3 vai trò, đổi mật khẩu, người xem gửi POST giả |
+| `Dot4DangKyQuyTacSaoKeLichTests` | 18 | Trang giới thiệu và đăng nhập gọn lại, đăng ký và sổ riêng, phần Bắt đầu, tên đăng nhập duy nhất, quy tắc phân loại, nhập sao kê CSV (xem trước, bỏ chọn, chặn trùng), lịch chi tiêu khớp Tổng quan, người xem không ghi được |

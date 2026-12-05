@@ -7,7 +7,7 @@ namespace PersonalFinance.Services.Security;
 public class AuthService
 {
     // Cùng một câu cho mọi trường hợp sai, để không lộ "tên đăng nhập này có tồn tại".
-    private const string InvalidCredentialsMessage = "Sai tên đăng nhập hoặc mật khẩu.";
+    public const string InvalidCredentialsMessage = "Sai tên đăng nhập hoặc mật khẩu.";
 
     private readonly IUserRepository _users;
     private readonly IPasswordHasher _hasher;

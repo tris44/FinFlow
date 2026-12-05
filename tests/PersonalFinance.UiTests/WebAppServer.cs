@@ -17,6 +17,9 @@ public sealed class WebAppServer : IAsyncLifetime
 
     public string BaseUrl { get; private set; } = string.Empty;
 
+    /// <summary>Thư mục dự án web (src/PersonalFinance.Web), để lấy file mẫu như wwwroot/files/mau-sao-ke.csv.</summary>
+    public string WebDirectory { get; } = Path.Combine(RepoRoot(), "src", "PersonalFinance.Web");
+
     public async Task InitializeAsync()
     {
         if (!UiFactAttribute.Enabled)
@@ -24,7 +27,7 @@ public sealed class WebAppServer : IAsyncLifetime
             return; // test bị bỏ qua thì không cần chạy web
         }
 
-        string webDir = Path.Combine(RepoRoot(), "src", "PersonalFinance.Web");
+        string webDir = WebDirectory;
         string dll = Path.Combine(webDir, "bin", Configuration(), "net10.0", "PersonalFinance.Web.dll");
         if (!File.Exists(dll))
         {

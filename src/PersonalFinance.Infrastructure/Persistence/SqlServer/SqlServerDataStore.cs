@@ -4,6 +4,7 @@ using PersonalFinance.Domain.Entities;
 using PersonalFinance.Domain.Goals;
 using PersonalFinance.Domain.Investments;
 using PersonalFinance.Domain.Repositories;
+using PersonalFinance.Domain.Rules;
 using PersonalFinance.Domain.Security;
 
 namespace PersonalFinance.Infrastructure.Persistence.SqlServer;
@@ -28,6 +29,7 @@ public sealed class SqlServerDataStore : IDataStore
         Trades = new SqlTradeRepository(session, holdings, accounts);
         Bills = new SqlBillRepository(session, accounts, categories);
         Goals = new SqlGoalRepository(session);
+        Rules = new SqlCategoryRuleRepository(session, categories);
         Users = new SqlUserRepository(session);
         AuditLog = new SqlAuditLog(session);
         UnitOfWork = new SqlUnitOfWork(session);
@@ -48,6 +50,8 @@ public sealed class SqlServerDataStore : IDataStore
     public IRepository<Bill> Bills { get; }
 
     public IRepository<SavingsGoal> Goals { get; }
+
+    public IRepository<CategoryRule> Rules { get; }
 
     public IUserRepository Users { get; }
 

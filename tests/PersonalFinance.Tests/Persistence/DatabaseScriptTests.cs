@@ -33,7 +33,7 @@ public class DatabaseScriptTests
         string schema = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.SchemaFileName));
         string seed = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.SeedFileName));
 
-        Assert.Equal(11, DatabaseInitializer.SplitBatches(schema).Count(batch => batch.Contains("CREATE TABLE")));
+        Assert.Equal(12, DatabaseInitializer.SplitBatches(schema).Count(batch => batch.Contains("CREATE TABLE")));
         Assert.True(seed.Split("INSERT INTO").Length - 1 >= 60, "Dữ liệu mẫu phải có ít nhất 60 bản ghi.");
 
         string users = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.DefaultUsersFileName));
@@ -56,6 +56,25 @@ public class DatabaseScriptTests
         Assert.Contains("IF NOT EXISTS", household);
         Assert.Contains("N'Member'", household);
         Assert.Contains("CK_Users_Role", schema[schema.IndexOf("Nâng cấp CSDL", StringComparison.Ordinal)..]);
+    }
+
+    [Fact]
+    public void LedgerDirectoryAndRuleScripts_AreRerunnable()
+    {
+        string root = FindSolutionRoot();
+        string schema = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.SchemaFileName));
+        string directory = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.LedgerDirectoryFileName));
+        string rules = File.ReadAllText(Path.Combine(root, "Database", DatabaseInitializer.SampleRulesFileName));
+
+        // Danh bạ đăng nhập: tên đăng nhập là khoá chính; người dùng sẵn có của sổ gốc được ghi vào, không trùng.
+        Assert.Contains("CONSTRAINT PK_LedgerLogins PRIMARY KEY", directory);
+        Assert.Contains("00000000-0000-0000-0000-000000000001", directory);
+        Assert.Contains("WHERE NOT EXISTS", directory);
+
+        // Quy tắc phân loại: xoá hạng mục thì quy tắc xoá theo; quy tắc mẫu không chèn trùng.
+        Assert.Contains("ON DELETE CASCADE", schema);
+        Assert.Contains("dbo.CategoryRules", schema);
+        Assert.Contains("NOT EXISTS", rules);
     }
 
     private static string FindSolutionRoot()
