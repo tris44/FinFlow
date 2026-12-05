@@ -77,7 +77,9 @@ public class Dot2NganSachHoaDonDauTuTests : IClassFixture<WebAppServer>
 
         // ---- Đầu tư: đổi cách tính giá vốn (Strategy), bán ----
         await ui.GoAsync("/dau-tu");
-        await pg.SelectOptionAsync("#costBasis", "FifoCostStrategy");
+        // Đổi lựa chọn là trang tự gửi biểu mẫu: chờ hẳn lượt chuyển trang, không chỉ chờ mạng rảnh
+        // (mạng có thể đang rảnh ngay trước khi chuyển trang bắt đầu, khiến bước sau đọc trang cũ).
+        await pg.RunAndWaitForNavigationAsync(() => pg.SelectOptionAsync("#costBasis", "FifoCostStrategy"));
         await pg.WaitForLoadStateAsync(LoadState.NetworkIdle);
         ui.Check("đầu tư: đổi sang FIFO (nhớ bằng cookie)",
             (await ui.AlertAsync("good")).Contains("FIFO") && await pg.Locator("#costBasis").InputValueAsync() == "FifoCostStrategy");
