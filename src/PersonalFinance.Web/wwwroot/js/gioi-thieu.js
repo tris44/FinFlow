@@ -2,7 +2,7 @@
 // Mọi chuyển động bắt đầu từ hàm update(): đọc tiến độ cuộn p (0 → 1) rồi suy ra vị trí, độ nghiêng và cảnh hiện tại.
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const N = document.querySelectorAll('.lp-scene').length; // 8 cảnh, đếm từ trang
+  const N = document.querySelectorAll('.lp-scene').length; // số cảnh, đếm từ trang
 
   /* ---- Hoa văn guilloché: mỗi dải là m đường r = R + A·sin(nθ + φ), lệch pha đều nhau ---- */
   function ring(R, A, n, phase, steps) {

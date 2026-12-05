@@ -8,8 +8,8 @@
   --ink-2: #4b4e57;
   --line: rgba(22, 24, 29, .12);
   --ease: cubic-bezier(.22, 1, .36, 1);
-  /* Màu mệnh giá: 10k nâu vàng, 100k xanh lá, 200k đỏ cam, 50k hồng tím, 5k xanh tím, 2k nâu xám, 500k xanh dầu, 20k xanh dương */
-  --c0: #7d5a14; --c1: #2c6a44; --c2: #a9431f; --c3: #9c3569; --c4: #4a4f97; --c5: #6b5848; --c6: #146c74; --c7: #2c5698;
+  /* Màu mệnh giá: 10k nâu vàng, 100k xanh lá, 200k đỏ cam, 50k hồng tím, 5k xanh tím, 2k nâu xám, 500k xanh dầu, 20k xanh dương; thêm xanh ô liu cho cảnh thứ 9 */
+  --c0: #7d5a14; --c1: #2c6a44; --c2: #a9431f; --c3: #9c3569; --c4: #4a4f97; --c5: #6b5848; --c6: #146c74; --c7: #2c5698; --c8: #5c6a1f;
   --scene: var(--c0);
   --mono: 'JetBrains Mono', ui-monospace, monospace;
 }
@@ -20,6 +20,7 @@ body[data-scene="4"] { --scene: var(--c4); }
 body[data-scene="5"] { --scene: var(--c5); }
 body[data-scene="6"] { --scene: var(--c6); }
 body[data-scene="7"] { --scene: var(--c7); }
+body[data-scene="8"] { --scene: var(--c8); }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -109,7 +110,6 @@ a { color: inherit; }
 .note-band { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 6px; }
 .note-band svg { width: 24px; height: 24px; flex: none; }
 .note-band .nm { font-weight: 500; font-size: 15px; }
-.note-serial { font-family: var(--mono); font-size: 13px; letter-spacing: .08em; opacity: .78; }
 .note-flip { margin-left: auto; position: relative; width: 180px; height: 28px; overflow: hidden; }
 .note-flip span {
   display: flex; align-items: baseline; gap: 10px; height: 28px; line-height: 28px; white-space: nowrap;
@@ -196,7 +196,7 @@ a { color: inherit; }
   .lp-note { right: auto; left: 4vw; width: 92vw; top: 76px; translate: none; padding: 0 8px; border-radius: 16px; }
   .note-window { aspect-ratio: auto; height: var(--win); border-radius: 10px; }
   .note-band { height: 40px; gap: 8px; }
-  .note-band .nm, .note-serial { display: none; }
+  .note-band .nm { display: none; }
   .note-flip b { font-size: 20px; }
   .note-micro { height: 20px; }
   .lp-copy { left: 20px; right: 20px; width: auto; top: calc(76px + 60px + var(--win) + 24px); translate: none; }
